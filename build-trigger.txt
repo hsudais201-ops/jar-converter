@@ -1,1 +1,1 @@
-Trigger Flame Pals Paper 1.21.11 build after workflow escaping fix.
+Trigger Flame Pals Paper 1.21.11 build after Maven POM namespace serialization fix.
