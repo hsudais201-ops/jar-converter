@@ -45,13 +45,13 @@ jobs:
           java_file = java_files[0]
           source = java_file.read_text()
           source = source.replace(
-              r"import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
-              "import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
+              r"import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
+              "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
           )
           if "import org.bukkit.World;" not in source:
               source = source.replace(
                   "import org.bukkit.NamespacedKey;",
-                  "import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
+                  "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
                   1,
               )
           source = source.replace(
@@ -89,10 +89,10 @@ jobs:
               raise SystemExit(f"Expected one plugin.yml, found {len(descriptors)}")
           descriptor = descriptors[0]
           yaml = descriptor.read_text()
-          if re.search(r"(?m)^api-version\\s*:", yaml):
-              yaml = re.sub(r"(?m)^api-version\\s*:.*$", "api-version: '1.21.11'", yaml, count=1)
+          if re.search(r"(?m)^api-version\s*:", yaml):
+              yaml = re.sub(r"(?m)^api-version\s*:.*$", "api-version: '1.21.11'", yaml, count=1)
           else:
-              yaml = yaml.rstrip() + "\\napi-version: '1.21.11'\\n"
+              yaml = yaml.rstrip() + "\napi-version: '1.21.11'\n"
           descriptor.write_text(yaml)
 
           print(f"Patched source: {java_file}")
