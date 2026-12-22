@@ -1,8 +1,11 @@
-name: Build VisSMP JAR
+name: Build Flame Pals 1.1.0 JAR
 
 on:
   push:
     branches: [main]
+    paths:
+      - 'flame-pals-v1.1.0-source.zip'
+      - '.github/workflows/build.yml'
   workflow_dispatch:
 
 permissions:
@@ -15,8 +18,14 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Unpack supplied VisSMP source
-        run: unzip -q VisSMP-2.0.zip -d source
+      - name: Verify and unpack Flame Pals source
+        run: |
+          test -f flame-pals-v1.1.0-source.zip
+          unzip -q flame-pals-v1.1.0-source.zip -d source
+          POM="$(find source -type f -name pom.xml -print -quit)"
+          test -n "$POM"
+          echo "POM_PATH=$POM" >> "$GITHUB_ENV"
+          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
 
       - name: Set up Java 21
         uses: actions/setup-java@v4
@@ -26,12 +35,20 @@ jobs:
           cache: maven
 
       - name: Build plugin with Maven
-        run: mvn -B -f source/VisSMP-2.0/pom.xml clean package
+        run: mvn -B -f "$POM_PATH" clean package
+
+      - name: Prepare plugin JAR
+        run: |
+          JAR="$(find "$PROJECT_DIR/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name 'original-*.jar' -print -quit)"
+          test -n "$JAR"
+          mkdir -p dist
+          cp "$JAR" dist/Flame-Pals-1.1.0.jar
+          ls -lh dist/Flame-Pals-1.1.0.jar
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: VisSMP-2.0
-          path: source/VisSMP-2.0/target/VisSMP-2.0.jar
+          name: Flame-Pals-1.1.0
+          path: dist/Flame-Pals-1.1.0.jar
           if-no-files-found: error
           retention-days: 30
