@@ -123,6 +123,22 @@ jobs:
           sha256sum dist/Flame-Pals-1.1.0-Paper-1.21.11.jar | tee dist/SHA256SUMS.txt
           ls -lh dist/
 
+      - name: Paper 1.21.11 runtime smoke test
+        run: |
+          set -euo pipefail
+          mkdir -p runtime/plugins
+          cp dist/Flame-Pals-1.1.0-Paper-1.21.11.jar runtime/plugins/
+          echo "eula=true" > runtime/eula.txt
+          BUILD="$(curl -fsSL https://api.papermc.io/v2/projects/paper/versions/1.21.11 | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][-1])')"
+          curl -fL "https://api.papermc.io/v2/projects/paper/versions/1.21.11/builds/$BUILD/downloads/paper-1.21.11-$BUILD.jar" -o runtime/paper.jar
+          cd runtime
+          timeout 60s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1 || STATUS=$?
+          cat server.log
+          grep -q "Done (" server.log
+          grep -Eqi "FlamePals|Flame Pals" server.log
+          ! grep -Eqi "Could not load 'plugins/Flame-Pals|Error occurred while enabling FlamePals|Unsupported API version" server.log
+          echo "Paper runtime smoke test passed (server booted and Flame Pals enabled)."
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
