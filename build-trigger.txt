@@ -1,1 +1,1 @@
-Trigger Flame Pals Paper 1.21.11 build after Maven POM namespace serialization fix.
+Trigger Paper 1.21.11 runtime smoke test for Flame Pals 1.1.0.
