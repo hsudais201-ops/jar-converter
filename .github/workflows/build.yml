@@ -81,6 +81,8 @@ jobs:
                   changed += 1
           if changed != 1:
               raise SystemExit(f"Expected exactly one io.papermc.paper:paper-api dependency, updated {changed}")
+          if ns_uri:
+              ET.register_namespace("", ns_uri)
           tree.write(pom_path, encoding="UTF-8", xml_declaration=True)
 
           # Declare the minimum supported Bukkit/Paper API level accurately.
