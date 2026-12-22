@@ -129,15 +129,20 @@ jobs:
           mkdir -p runtime/plugins
           cp dist/Flame-Pals-1.1.0-Paper-1.21.11.jar runtime/plugins/
           echo "eula=true" > runtime/eula.txt
-          BUILD="$(curl -fsSL https://api.papermc.io/v2/projects/paper/versions/1.21.11 | python3 -c 'import json,sys; print(json.load(sys.stdin)["builds"][-1])')"
-          curl -fL "https://api.papermc.io/v2/projects/paper/versions/1.21.11/builds/$BUILD/downloads/paper-1.21.11-$BUILD.jar" -o runtime/paper.jar
+          META="$(curl -fsSL -H 'User-Agent: FlamePals-CI (https://github.com/hsudais201-ops/jar-converter)' 'https://fill.papermc.io/v3/projects/paper/versions/1.21.11/builds/latest')"
+          python3 -c 'import json,os,sys; d=json.loads(sys.argv[1])["downloads"]["server:default"]; open("runtime/download.url","w").write(d["url"]); open("runtime/download.sha256","w").write(d["checksums"]["sha256"]); print("Paper build:", json.loads(sys.argv[1])["id"], "channel:", json.loads(sys.argv[1])["channel"])' "$META"
+          curl -fL -H 'User-Agent: FlamePals-CI (https://github.com/hsudais201-ops/jar-converter)' "$(cat runtime/download.url)" -o runtime/paper.jar
+          echo "$(cat runtime/download.sha256)  runtime/paper.jar" | sha256sum -c -
           cd runtime
-          timeout 60s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1 || STATUS=$?
+          set +e
+          timeout 90s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1
+          STATUS=$?
+          set -e
           cat server.log
           grep -q "Done (" server.log
-          grep -Eqi "FlamePals|Flame Pals" server.log
-          ! grep -Eqi "Could not load 'plugins/Flame-Pals|Error occurred while enabling FlamePals|Unsupported API version" server.log
-          echo "Paper runtime smoke test passed (server booted and Flame Pals enabled)."
+          grep -Eqi "Enabling FlamePals|Enabling Flame Pals" server.log
+          ! grep -Eqi "Could not load.*Flame-Pals|Error occurred while enabling FlamePals|Unsupported API version|Could not load.*plugin" server.log
+          echo "Paper runtime smoke test passed (server booted and Flame Pals enabled; exit=$STATUS)."
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
