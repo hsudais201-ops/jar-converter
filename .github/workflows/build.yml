@@ -39,10 +39,15 @@ jobs:
               raise SystemExit(f"Expected one FlamePalsPlugin.java, found {len(files)}")
           path = files[0]
           source = path.read_text()
+          # Repair a literal backslash-n if present; otherwise add the missing import.
+          source = source.replace(
+              r"import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
+              "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
+          )
           if "import org.bukkit.World;" not in source:
               source = source.replace(
                   "import org.bukkit.NamespacedKey;",
-                  "import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
+                  "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
                   1,
               )
           source = source.replace(
