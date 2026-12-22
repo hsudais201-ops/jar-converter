@@ -6,6 +6,7 @@ on:
     paths:
       - 'flame-pals-v1.1.0-source.zip'
       - '.github/workflows/build.yml'
+      - 'build-trigger.txt'
   workflow_dispatch:
 
 permissions:
