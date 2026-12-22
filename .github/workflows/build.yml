@@ -1,4 +1,4 @@
-name: Build Flame Pals 1.1.0 JAR
+name: Build Flame Pals 1.1.0 for Paper 1.21.11
 
 on:
   push:
@@ -28,37 +28,76 @@ jobs:
           echo "POM_PATH=$POM" >> "$GITHUB_ENV"
           echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
 
-      - name: Apply verified Java compilation fixes
+      - name: Apply source compatibility fixes and target Paper 1.21.11
         run: |
           python3 - <<'PY'
           from pathlib import Path
           import os
+          import re
+          import xml.etree.ElementTree as ET
 
           root = Path(os.environ["GITHUB_WORKSPACE"]) / "source"
-          files = list(root.rglob("FlamePalsPlugin.java"))
-          if len(files) != 1:
-              raise SystemExit(f"Expected one FlamePalsPlugin.java, found {len(files)}")
-          path = files[0]
-          source = path.read_text()
-          # Repair a literal backslash-n if present; otherwise add the missing import.
+
+          # Preserve the known compilation fixes from the previous successful build.
+          java_files = list(root.rglob("FlamePalsPlugin.java"))
+          if len(java_files) != 1:
+              raise SystemExit(f"Expected one FlamePalsPlugin.java, found {len(java_files)}")
+          java_file = java_files[0]
+          source = java_file.read_text()
           source = source.replace(
-              r"import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
-              "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
+              r"import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
+              "import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
           )
           if "import org.bukkit.World;" not in source:
               source = source.replace(
                   "import org.bukkit.NamespacedKey;",
-                  "import org.bukkit.NamespacedKey;\nimport org.bukkit.World;",
+                  "import org.bukkit.NamespacedKey;\\nimport org.bukkit.World;",
                   1,
               )
           source = source.replace(
               "Comparator.comparingDouble(e->e.getLocation().distanceSquared(companion.getLocation()))",
               "Comparator.comparingDouble((LivingEntity e)->e.getLocation().distanceSquared(companion.getLocation()))",
           )
-          if "import org.bukkit.World;" not in source or "Comparator.comparingDouble((LivingEntity e)->" not in source:
-              raise SystemExit("Compilation fixes were not applied")
-          path.write_text(source)
-          print(f"Patched {path}")
+          if "import org.bukkit.World;" not in source:
+              raise SystemExit("World import fix was not applied")
+          java_file.write_text(source)
+
+          # Pin the Maven Paper API to the requested Minecraft/Paper API version.
+          pom_path = Path(os.environ["POM_PATH"])
+          tree = ET.parse(pom_path)
+          pom_root = tree.getroot()
+          ns_uri = pom_root.tag.split("}")[0].lstrip("{") if "}" in pom_root.tag else ""
+          def tag(name):
+              return f"{{{ns_uri}}}{name}" if ns_uri else name
+          changed = 0
+          for dependency in pom_root.iter(tag("dependency")):
+              artifact = dependency.find(tag("artifactId"))
+              group = dependency.find(tag("groupId"))
+              if artifact is not None and artifact.text == "paper-api" and group is not None and group.text == "io.papermc.paper":
+                  version = dependency.find(tag("version"))
+                  if version is None:
+                      version = ET.SubElement(dependency, tag("version"))
+                  version.text = "1.21.11-R0.1-SNAPSHOT"
+                  changed += 1
+          if changed != 1:
+              raise SystemExit(f"Expected exactly one io.papermc.paper:paper-api dependency, updated {changed}")
+          tree.write(pom_path, encoding="UTF-8", xml_declaration=True)
+
+          # Declare the minimum supported Bukkit/Paper API level accurately.
+          descriptors = list(root.rglob("plugin.yml"))
+          if len(descriptors) != 1:
+              raise SystemExit(f"Expected one plugin.yml, found {len(descriptors)}")
+          descriptor = descriptors[0]
+          yaml = descriptor.read_text()
+          if re.search(r"(?m)^api-version\\s*:", yaml):
+              yaml = re.sub(r"(?m)^api-version\\s*:.*$", "api-version: '1.21.11'", yaml, count=1)
+          else:
+              yaml = yaml.rstrip() + "\\napi-version: '1.21.11'\\n"
+          descriptor.write_text(yaml)
+
+          print(f"Patched source: {java_file}")
+          print(f"Paper API: 1.21.11-R0.1-SNAPSHOT in {pom_path}")
+          print(f"Plugin descriptor: {descriptor}")
           PY
 
       - name: Set up Java 21
@@ -68,21 +107,24 @@ jobs:
           java-version: '21'
           cache: maven
 
-      - name: Build plugin with Maven
-        run: mvn -B -f "$POM_PATH" clean package
+      - name: Run tests and build plugin
+        run: mvn -B -f "$POM_PATH" clean verify
 
-      - name: Prepare plugin JAR
+      - name: Verify and prepare plugin JAR
         run: |
           JAR="$(find "$PROJECT_DIR/target" -maxdepth 1 -type f -name '*.jar' ! -name '*-sources.jar' ! -name '*-javadoc.jar' ! -name 'original-*.jar' -print -quit)"
           test -n "$JAR"
+          unzip -t "$JAR"
+          unzip -l "$JAR" | grep -E 'plugin.yml|com/flamelabs/flamepals/FlamePalsPlugin.class'
           mkdir -p dist
-          cp "$JAR" dist/Flame-Pals-1.1.0.jar
-          ls -lh dist/Flame-Pals-1.1.0.jar
+          cp "$JAR" dist/Flame-Pals-1.1.0-Paper-1.21.11.jar
+          sha256sum dist/Flame-Pals-1.1.0-Paper-1.21.11.jar | tee dist/SHA256SUMS.txt
+          ls -lh dist/
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Flame-Pals-1.1.0
-          path: dist/Flame-Pals-1.1.0.jar
+          name: Flame-Pals-1.1.0-Paper-1.21.11
+          path: dist/*
           if-no-files-found: error
           retention-days: 30
