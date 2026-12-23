@@ -97,7 +97,7 @@ public final class GenerationEngine implements Listener {
                 Location at = null;
 
                 try {
-                    OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height());
+                    OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height(), structure.name());
                     if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
                     at = new Location(world, x, baseY.getAsInt(), z);
                     Location spawn = world.getSpawnLocation();
@@ -249,11 +249,11 @@ public final class GenerationEngine implements Listener {
         if (overlapsExisting(at, width, depth))
             return "The structure footprint overlaps a previously placed structure.";
         OptionalInt expectedBaseY = findPlacementBaseY(world, at.getBlockX(), at.getBlockZ(),
-                width, depth, structure.height());
+                width, depth, structure.height(), structure.name());
         if (expectedBaseY.isEmpty())
             return "Terrain is too steep or there is not enough vertical room for this placement mode.";
         if (expectedBaseY.getAsInt() != at.getBlockY())
-            return "The target Y does not match the configured " + placementMode().name().toLowerCase(Locale.ROOT)
+            return "The target Y does not match the configured " + placementMode(structure.name()).name().toLowerCase(Locale.ROOT)
                     + " placement height; use the automatically selected placement height.";
         if (!spaceOkay(at, structure, rotation, mirror))
             return "The target area is blocked, contains protected liquids, or is not replaceable.";
@@ -405,6 +405,11 @@ public final class GenerationEngine implements Listener {
     /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
     public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
                                           int structureHeight) {
+        return findPlacementBaseY(world, startX, startZ, width, depth, structureHeight, null);
+    }
+
+    public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
+                                          int structureHeight, String structureName) {
         if (world == null || width < 1 || depth < 1 || structureHeight < 1) return OptionalInt.empty();
         int maxDelta = Math.max(0, plugin.getConfig().getInt("generation.max-terrain-delta", 4));
         int[] surfaceHeights = new int[Math.multiplyExact(width, depth)];
@@ -414,7 +419,7 @@ public final class GenerationEngine implements Listener {
                 surfaceHeights[index++] = world.getHighestBlockYAt(startX + x, startZ + z);
             }
         }
-        return PlacementModeCalculator.baseY(surfaceHeights, structureHeight, maxDelta, placementMode(),
+        return PlacementModeCalculator.baseY(surfaceHeights, structureHeight, maxDelta, placementMode(structureName),
                 Math.max(0, plugin.getConfig().getInt("generation.sky-clearance", 12)),
                 Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3)));
     }
@@ -424,8 +429,9 @@ public final class GenerationEngine implements Listener {
         return findPlacementBaseY(world, startX, startZ, width, depth, 1);
     }
 
-    private PlacementModeCalculator.Mode placementMode() {
-        String configured = plugin.getConfig().getString("generation.placement-mode", "LAND");
+    private PlacementModeCalculator.Mode placementMode(String structureName) {
+        String configured = structureName == null ? null : store.placementMode(structureName);
+        if (configured == null) configured = plugin.getConfig().getString("generation.placement-mode", "LAND");
         try {
             return PlacementModeCalculator.Mode.valueOf(
                     configured == null ? "LAND" : configured.trim().toUpperCase(Locale.ROOT));
@@ -442,7 +448,7 @@ public final class GenerationEngine implements Listener {
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
                               StructureRotation rotation, Mirror mirror) {
         World world = at.getWorld();
-        if (placementMode() == PlacementModeCalculator.Mode.UNDERGROUND) {
+        if (placementMode(structure.name()) == PlacementModeCalculator.Mode.UNDERGROUND) {
             int cover = Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3));
             int roofStart = at.getBlockY() + structure.height();
             if (roofStart < world.getMinHeight() || roofStart + cover > world.getMaxHeight()) return false;
