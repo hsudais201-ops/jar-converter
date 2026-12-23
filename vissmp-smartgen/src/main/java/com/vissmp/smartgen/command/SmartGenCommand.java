@@ -79,40 +79,17 @@ public final class SmartGenCommand implements CommandExecutor {
             }
             case "tune"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|rotation|mirror> <value>"));return true;}
-                String key=a[1].toLowerCase(Locale.ROOT),value=a[2];
                 try{
-                    switch(key){
-                        case "chance"->{
-                            double n=Double.parseDouble(value);
-                            if(!Double.isFinite(n)||n<0||n>1)throw new IllegalArgumentException("Chance must be between 0 and 1.");
-                            plugin.getConfig().set("generation.chance-per-chunk",n);
-                        }
-                        case "spacing","mindistance","maxdistance"->{
-                            double n=Double.parseDouble(value);
-                            if(!Double.isFinite(n)||n<0||n>10000000)throw new IllegalArgumentException("Distance must be between 0 and 10000000.");
-                            String path=key.equals("spacing")?"generation.min-spacing":"generation."+ (key.equals("mindistance")?"min-distance-from-spawn":"max-distance-from-spawn");
-                            double other=plugin.getConfig().getDouble(key.equals("mindistance")?"generation.max-distance-from-spawn":"generation.min-distance-from-spawn");
-                            if((key.equals("mindistance")&&n>other)||(key.equals("maxdistance")&&n<other))
-                                throw new IllegalArgumentException("Minimum spawn distance cannot exceed maximum distance.");
-                            plugin.getConfig().set(path,n);
-                        }
-                        case "terrain"->{
-                            int n=Integer.parseInt(value);
-                            if(n<0||n>64)throw new IllegalArgumentException("Terrain delta must be between 0 and 64.");
-                            plugin.getConfig().set("generation.max-terrain-delta",n);
-                        }
-                        case "rotation"->{
-                            if(!value.equalsIgnoreCase("RANDOM"))StructureRotation.valueOf(value.toUpperCase(Locale.ROOT));
-                            plugin.getConfig().set("generation.rotation",value.toUpperCase(Locale.ROOT));
-                        }
-                        case "mirror"->{
-                            if(!value.equalsIgnoreCase("true")&&!value.equalsIgnoreCase("false"))throw new IllegalArgumentException("Mirror must be true or false.");
-                            plugin.getConfig().set("generation.random-mirror",Boolean.parseBoolean(value));
-                        }
-                        default->{sender.sendMessage(plugin.msg("&cUnknown setting. Use chance, spacing, mindistance, maxdistance, terrain, rotation or mirror."));return true;}
-                    }
+                    var setting=com.vissmp.smartgen.generation.GenerationSettingsValidator.parse(a[1],a[2]);
+                    if(setting.path().equals("generation.min-distance-from-spawn")
+                            && ((Number)setting.value()).doubleValue()>plugin.getConfig().getDouble("generation.max-distance-from-spawn"))
+                        throw new IllegalArgumentException("Minimum spawn distance cannot exceed maximum distance.");
+                    if(setting.path().equals("generation.max-distance-from-spawn")
+                            && ((Number)setting.value()).doubleValue()<plugin.getConfig().getDouble("generation.min-distance-from-spawn"))
+                        throw new IllegalArgumentException("Maximum spawn distance cannot be below minimum distance.");
+                    plugin.getConfig().set(setting.path(),setting.value());
                     plugin.saveConfig();
-                    sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+key+"&a to &f"+value+"&a."));
+                    sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+a[1]+"&a to &f"+a[2]+"&a."));
                 }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
             }
             case "paste","generate"->{
