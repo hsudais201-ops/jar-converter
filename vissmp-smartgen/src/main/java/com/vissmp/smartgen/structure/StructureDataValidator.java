@@ -29,6 +29,13 @@ public final class StructureDataValidator {
         }
     }
 
+    /** Entity origins must be inside the half-open block-volume bounds. */
+    public static boolean isEntityWithinBounds(double x, double y, double z,
+                                               int width, int height, int depth) {
+        return Double.isFinite(x) && Double.isFinite(y) && Double.isFinite(z)
+                && x >= 0 && x < width && y >= 0 && y < height && z >= 0 && z < depth;
+    }
+
     public static void validate(String name, int width, int height, int depth,
                                 List<StructureStore.BlockEntry> blocks,
                                 double rarity, Set<String> biomes) {
