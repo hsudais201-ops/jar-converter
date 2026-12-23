@@ -62,7 +62,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
-        if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
+        if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();plugin.mobSpawns().load();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
             case "loot"->{lootCommand(p,a,label);}
