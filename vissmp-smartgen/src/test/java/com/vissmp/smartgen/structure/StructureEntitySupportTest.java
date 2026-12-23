@@ -46,6 +46,14 @@ class StructureEntitySupportTest {
     }
 
     @Test
+    void validatesMobSpecificMetadataSize() {
+        assertDoesNotThrow(() -> StructureDataValidator.validateMobData(null));
+        assertDoesNotThrow(() -> StructureDataValidator.validateMobData("age: 0"));
+        assertThrows(IllegalArgumentException.class, () ->
+                StructureDataValidator.validateMobData("x".repeat(16_385)));
+    }
+
+    @Test
     void validatesPaintingFacingAndArtSeparatelyFromItemFrameRotation() {
         assertDoesNotThrow(() ->
                 StructureStore.validateEntityOrientation("PAINTING", "NORTH", "KEBAB"));
