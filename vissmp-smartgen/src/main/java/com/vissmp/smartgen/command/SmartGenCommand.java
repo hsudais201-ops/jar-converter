@@ -61,6 +61,38 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
+            case "remove"->{
+                var region=selections.get(p);
+                if(region==null){sender.sendMessage(plugin.msg("&cSelect two corners of the world structure first."));return true;}
+                if(!region.first().getWorld().equals(p.getWorld())){
+                    sender.sendMessage(plugin.msg("&cYour selection must be in your current world."));return true;
+                }
+                if(a.length<2||!a[1].equalsIgnoreCase("confirm")){
+                    sender.sendMessage(plugin.msg("&eThis clears every block in the selected cuboid in &f"+p.getWorld().getName()+"&e."));
+                    sender.sendMessage(plugin.msg("&7The change is undoable with /"+label+" undo, but entities are not removed."));
+                    sender.sendMessage(plugin.msg("&cMake sure the selection is correct. Confirm with: &f/"+label+" remove confirm"));
+                    return true;
+                }
+                PlacementUndoManager.Snapshot snapshot;
+                try{snapshot=undo.beginRegion(p,region.first(),region.second());}
+                catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCannot remove region: "+ex.getMessage()));return true;}
+                int removed=0;
+                try{
+                    for(int x=region.minX();x<=region.maxX();x++)
+                        for(int y=region.minY();y<=region.maxY();y++)
+                            for(int z=region.minZ();z<=region.maxZ();z++){
+                                var block=p.getWorld().getBlockAt(x,y,z);
+                                if(!block.getType().isAir()){block.setType(org.bukkit.Material.AIR,false);removed++;}
+                            }
+                    undo.commit(p,snapshot,false);
+                    sender.sendMessage(plugin.msg("&aCleared "+removed+" non-air block(s) from the selected region."));
+                    sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
+                }catch(RuntimeException ex){
+                    undo.commit(p,snapshot,false);
+                    undo.undo(p,1,engine);
+                    sender.sendMessage(plugin.msg("&cRegion removal failed; the captured blocks were restored: "+ex.getMessage()));
+                }
+            }
             case "undo"->{
                 int amount=1;
                 if(a.length>1)try{amount=Integer.parseInt(a[1]);}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cUsage: /"+label+" undo [1-5]"));return true;}
@@ -279,5 +311,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
