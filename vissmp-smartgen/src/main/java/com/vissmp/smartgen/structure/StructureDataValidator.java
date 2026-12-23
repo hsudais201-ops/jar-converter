@@ -29,6 +29,12 @@ public final class StructureDataValidator {
         }
     }
 
+    /** Bounds optional species-specific YAML so a crafted structure cannot exhaust memory. */
+    public static void validateMobData(String payload) {
+        if (payload != null && payload.length() > 16_384)
+            throw new IllegalArgumentException("mob-specific entity data exceeds 16 KiB");
+    }
+
     /** Entity origins must be inside the half-open block-volume bounds. */
     public static boolean isEntityWithinBounds(double x, double y, double z,
                                                int width, int height, int depth) {
