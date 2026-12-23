@@ -84,8 +84,6 @@ public final class GenerationEngine implements Listener {
         for (StructureStore.Structure structure : order) {
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
                 testedPositions++;
-                int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
-                int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
                 StructureRotation rotation = chooseRotation();
                 Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
                         ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
@@ -94,6 +92,10 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
+                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth);
+                if (candidate == null) { reject(rejections, "terrain-fit"); continue; }
+                int x = candidate[0];
+                int z = candidate[1];
                 Location at = null;
 
                 try {
@@ -400,6 +402,56 @@ public final class GenerationEngine implements Listener {
         double padding = plugin.getConfig().getDouble("generation.world-border-padding", 16.0);
         return WorldBorderCheck.contains(border.getCenter().getX(), border.getCenter().getZ(),
                 border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
+    }
+
+    /**
+     * Samples several X/Z origins in the newly generated chunk and chooses the footprint
+     * with the smoothest transition to its surroundings. This avoids taking the first
+     * merely-valid random point when a more natural clearing or plateau is nearby.
+     */
+    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth) {
+        int samples = Math.max(1, Math.min(64,
+                plugin.getConfig().getInt("generation.terrain-search-samples", 20)));
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int[] best = null;
+        double bestScore = Double.POSITIVE_INFINITY;
+        for (int sample = 0; sample < samples; sample++) {
+            int x = (chunk.getX() << 4) + random.nextInt(16);
+            int z = (chunk.getZ() << 4) + random.nextInt(16);
+            try {
+                int[] heights = new int[Math.multiplyExact(width, depth)];
+                int wet = 0;
+                for (int dx = 0; dx < width; dx++) {
+                    for (int dz = 0; dz < depth; dz++) {
+                        int surface = world.getHighestBlockYAt(x + dx, z + dz);
+                        heights[dx * depth + dz] = surface;
+                        Material top = world.getBlockAt(x + dx, surface, z + dz).getType();
+                        if (top == Material.WATER || top == Material.LAVA) wet++;
+                    }
+                }
+                int[] surroundings = new int[2 * width + 2 * depth];
+                int index = 0;
+                for (int dx = -1; dx <= width; dx++) {
+                    surroundings[index++] = world.getHighestBlockYAt(x + dx, z - 1);
+                    surroundings[index++] = world.getHighestBlockYAt(x + dx, z + depth);
+                }
+                for (int dz = 0; dz < depth; dz++) {
+                    surroundings[index++] = world.getHighestBlockYAt(x - 1, z + dz);
+                    surroundings[index++] = world.getHighestBlockYAt(x + width, z + dz);
+                }
+                // The two extra corner samples above are trimmed to the allocated perimeter
+                // length by using the actual populated prefix.
+                int[] perimeter = Arrays.copyOf(surroundings, index);
+                double score = TerrainFitScorer.score(heights, width, depth, perimeter, wet);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = new int[]{x, z};
+                }
+            } catch (RuntimeException ex) {
+                // A single unavailable or out-of-range sample must not abort the chunk pass.
+            }
+        }
+        return best;
     }
 
     /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
