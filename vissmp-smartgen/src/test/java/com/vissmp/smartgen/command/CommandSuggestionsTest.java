@@ -17,6 +17,12 @@ class CommandSuggestionsTest {
         assertEquals(List.of("castle"), CommandSuggestions.complete(new String[]{"paste", "c"}, names));
     }
 
+    @Test void suggestsCopyCommandAndReplacementConfirmation() {
+        assertTrue(CommandSuggestions.complete(new String[]{"co"}, List.of()).contains("copy"));
+        assertEquals(List.of("confirm"), CommandSuggestions.complete(
+                new String[]{"copy", "castle", "con"}, List.of("castle")));
+    }
+
     @Test void suggestsCaptureReplacementConfirmation() {
         assertEquals(List.of("confirm"), CommandSuggestions.complete(
                 new String[]{"capture", "castle", "con"}, List.of("castle")));
