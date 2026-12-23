@@ -132,13 +132,13 @@ public final class MobSpawnManager {
                     }
                     if (block.getType() == Material.WATER) {
                         Block above = block.getRelative(0, 1, 0);
-                        if (isSafeWaterSpawn(block.getType(), above.getType()))
+                        if (isSafeWaterSpawn(block.getType(), above.isPassable(), above.getType()))
                             waterSpots.add(block.getLocation().add(0.5, 0, 0.5));
                     } else if (block.getType().isAir()) {
                         Block below = block.getRelative(0, -1, 0);
                         Block above = block.getRelative(0, 1, 0);
                         Block aboveTwo = block.getRelative(0, 2, 0);
-                        if (isSafeLandSpawn(below.getType(), block.getType(), above.getType())
+                        if (isSafeLandSpawn(below.getType(), block.getType(), above.isPassable(), above.getType())
                                 && aboveTwo.isPassable() && !isHazard(aboveTwo.getType()))
                             safeSpots.add(block.getLocation().add(0.5, 0, 0.5));
                     }
@@ -209,15 +209,15 @@ public final class MobSpawnManager {
             Material.WITHER_ROSE
     );
 
-    static boolean isSafeLandSpawn(Material floor, Material feet, Material head) {
+    static boolean isSafeLandSpawn(Material floor, Material feet, boolean headPassable, Material head) {
         return floor != null && floor.isSolid() && !isHazard(floor)
                 && feet != null && feet.isAir()
-                && head != null && head.isPassable() && !isHazard(head);
+                && head != null && headPassable && !isHazard(head);
     }
 
-    static boolean isSafeWaterSpawn(Material water, Material above) {
+    static boolean isSafeWaterSpawn(Material water, boolean abovePassable, Material above) {
         return water == Material.WATER && above != null
-                && (above == Material.WATER || (above.isPassable() && !isHazard(above)));
+                && (above == Material.WATER || (abovePassable && !isHazard(above)));
     }
 
     private static boolean isHazard(Material material) {
