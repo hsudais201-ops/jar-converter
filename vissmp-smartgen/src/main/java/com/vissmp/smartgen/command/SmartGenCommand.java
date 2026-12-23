@@ -28,8 +28,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         String sub=a[0].toLowerCase(Locale.ROOT);
-        String requiredPermission=(sub.equals("pos1")||sub.equals("pos2"))
-                ?"vissmpgen.use":"vissmpgen.admin";
+        String requiredPermission=CommandAccessPolicy.requiredPermission(sub);
         if(!sender.hasPermission(requiredPermission)){
             sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
             return true;
@@ -245,12 +244,10 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     }
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (sender.hasPermission("vissmpgen.admin"))
-            return CommandSuggestions.complete(args, store.all().stream()
-                    .map(StructureStore.Structure::name).toList());
-        if (!sender.hasPermission("vissmpgen.use") || args.length > 1) return java.util.List.of();
-        return CommandSuggestions.complete(args, java.util.List.of()).stream()
-                .filter(value -> value.equals("pos1") || value.equals("pos2")).toList();
+        java.util.List<String> suggestions=CommandSuggestions.complete(args,
+                store.all().stream().map(StructureStore.Structure::name).toList());
+        return CommandAccessPolicy.visibleSuggestions(suggestions,
+                sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
     private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
