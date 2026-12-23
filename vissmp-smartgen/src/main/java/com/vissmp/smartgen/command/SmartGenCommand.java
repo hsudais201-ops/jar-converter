@@ -330,13 +330,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         var inventory=container.getInventory();
         if(args[1].equalsIgnoreCase("mark")){
             for(var item:inventory.getContents()){
-                if(item!=null&&!item.getType().isAir()&&!LootRandomizer.isMarker(item)){
+                if(item!=null&&!item.getType().isAir()&&!LootRandomizer.isMarker(plugin,item)){
                     player.sendMessage(plugin.msg("&cThis container is not empty. Empty it before marking it as a SmartGen loot container."));
                     return;
                 }
             }
             inventory.clear();
-            inventory.setItem(0,LootRandomizer.createMarker());
+            inventory.setItem(0,LootRandomizer.createMarker(plugin));
             if(!container.update(true,false)){
                 player.sendMessage(plugin.msg("&cCould not save the loot marker to this container."));
                 return;
@@ -345,7 +345,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         }else{
             boolean removed=false;
             for(int slot=0;slot<inventory.getSize();slot++){
-                if(LootRandomizer.isMarker(inventory.getItem(slot))){
+                if(LootRandomizer.isMarker(plugin,inventory.getItem(slot))){
                     inventory.setItem(slot,null);
                     removed=true;
                 }
