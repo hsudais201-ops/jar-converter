@@ -19,7 +19,9 @@ public final class VisSMP extends JavaPlugin {
         this.generation = new GenerationEngine(this, structures);
         getServer().getPluginManager().registerEvents(generation, this);
         getServer().getPluginManager().registerEvents(selections, this);
-        getCommand("vissmpgen").setExecutor(new SmartGenCommand(this, structures, selections, generation));
+        SmartGenCommand command = new SmartGenCommand(this, structures, selections, generation);
+        getCommand("vissmpgen").setExecutor(command);
+        getCommand("vissmpgen").setTabCompleter(command);
         getLogger().info("VisSMP SmartGen enabled. Loaded " + structures.count() + " structures.");
     }
     @Override public void onDisable() { if (generation != null) generation.flush(); }
