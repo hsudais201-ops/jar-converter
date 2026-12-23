@@ -67,7 +67,9 @@ selection:
   max-blocks: 50000
   wand-material: GOLDEN_AXE
 loot:
-  # Containers marked with /vissmpgen loot mark are randomized each time the structure is placed.
+  # Automatically randomize captured chests, trapped chests, barrels and shulker boxes.
+  # Only the saved structure snapshot is marked; the original world inventory is untouched.
+  auto-detect: true
   min-items: 3
   max-items: 8
   max-stack-size: 4
