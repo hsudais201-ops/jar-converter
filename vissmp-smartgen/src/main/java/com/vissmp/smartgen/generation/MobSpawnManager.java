@@ -138,7 +138,7 @@ public final class MobSpawnManager {
                         Block below = block.getRelative(0, -1, 0);
                         Block above = block.getRelative(0, 1, 0);
                         Block aboveTwo = block.getRelative(0, 2, 0);
-                        if (isSafeLandSpawn(below.getType(), block.getType(), above.isPassable(), above.getType())
+                        if (isSafeLandSpawn(below.getType().isSolid(), below.getType(), block.getType(), above.isPassable(), above.getType())
                                 && aboveTwo.isPassable() && !isHazard(aboveTwo.getType()))
                             safeSpots.add(block.getLocation().add(0.5, 0, 0.5));
                     }
@@ -209,8 +209,8 @@ public final class MobSpawnManager {
             Material.WITHER_ROSE
     );
 
-    static boolean isSafeLandSpawn(Material floor, Material feet, boolean headPassable, Material head) {
-        return floor != null && floor.isSolid() && !isHazard(floor)
+    static boolean isSafeLandSpawn(boolean floorSolid, Material floor, Material feet, boolean headPassable, Material head) {
+        return floorSolid && floor != null && !isHazard(floor)
                 && feet != null && feet.isAir()
                 && head != null && headPassable && !isHazard(head);
     }
