@@ -19,6 +19,21 @@ class GenerationSettingsValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("terrain", "65"));
     }
 
+    @Test void parsesAndBoundsPlacementAttemptsAndCandidateCount() {
+        var attempts = GenerationSettingsValidator.parse("attempts", "8");
+        assertEquals("generation.placement-attempts-per-structure", attempts.path());
+        assertEquals(8, attempts.value());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("attempts", "0"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("attempts", "17"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("attempts", "2.5"));
+
+        var candidates = GenerationSettingsValidator.parse("candidates", "10");
+        assertEquals("generation.max-candidates-per-chunk", candidates.path());
+        assertEquals(10, candidates.value());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("candidates", "0"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("candidates", "21"));
+    }
+
     @Test void parsesAndValidatesRepeatCooldown() {
         var cooldown = GenerationSettingsValidator.parse("repeatcooldown", "5");
         assertEquals("generation.structure-repeat-cooldown", cooldown.path());
