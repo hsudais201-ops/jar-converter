@@ -80,7 +80,9 @@ public final class SmartGenCommand implements CommandExecutor {
                 }else{
                     try{
                         store.paste(st,at,rotation,mirror,false);
-                        engine.recordManualPlacement(at,st.name());
+                        engine.recordManualPlacement(at,st.name(),
+                                com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
+                                com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
                         sender.sendMessage(plugin.msg("&7This chunk is now protected by the generation spacing ledger."));
                     }catch(Exception ex){sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));}
