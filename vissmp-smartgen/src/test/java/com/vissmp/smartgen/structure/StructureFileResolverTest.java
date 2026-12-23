@@ -27,6 +27,15 @@ class StructureFileResolverTest {
                 () -> StructureFileResolver.resolve(folder, null));
     }
 
+    @Test void rejectsYamlNameThatDoesNotMatchItsFilename() {
+        assertThrows(IllegalArgumentException.class,
+                () -> StructureFileResolver.validateStoredName("castle", "different"));
+    }
+
+    @Test void acceptsCaseDifferencesForExistingNames() {
+        assertDoesNotThrow(() -> StructureFileResolver.validateStoredName("castle", "Castle"));
+    }
+
     @Test void rejectsSymlinkThatTargetsOutsideFolder() throws Exception {
         File folder = temporaryDirectory.resolve("structures").toFile();
         java.nio.file.Files.createDirectories(folder.toPath());
