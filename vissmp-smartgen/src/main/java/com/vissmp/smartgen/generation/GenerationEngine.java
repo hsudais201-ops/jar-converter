@@ -109,6 +109,9 @@ public final class GenerationEngine implements Listener {
                                 StructureRotation rotation, Mirror mirror) {
         if (at == null || at.getWorld() == null) return "World is unavailable.";
         World world = at.getWorld();
+        String targetChunkKey = key(world, at.getBlockX() >> 4, at.getBlockZ() >> 4);
+        if (generated.contains(targetChunkKey))
+            return "This chunk already has a generated structure; choose another chunk.";
         List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
         if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName()))
             return "This world is not enabled for structure generation.";
@@ -260,6 +263,20 @@ public final class GenerationEngine implements Listener {
         if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");
         attempted.remove(chunkKey);
         tryGenerate(chunk);
+    }
+
+    /**
+     * Records a successful administrator-triggered spawn in the same ledger used by
+     * random generation, so later placements respect duplicate-chunk and spacing rules.
+     * Call only after StructureStore.paste has completed successfully.
+     */
+    public void recordManualPlacement(Location at) {
+        if (at == null || at.getWorld() == null) throw new IllegalArgumentException("A valid world location is required.");
+        String chunkKey = key(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
+        if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");
+        generated.add(chunkKey);
+        attempted.add(chunkKey);
+        save();
     }
 
     public int generatedCount() { return generated.size(); }
