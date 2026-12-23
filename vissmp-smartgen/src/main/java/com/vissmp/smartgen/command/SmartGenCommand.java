@@ -15,7 +15,7 @@ import java.io.IOException;
 import java.util.Locale;
 import java.util.Set;
 
-public final class SmartGenCommand implements CommandExecutor {
+public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine;
     public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
@@ -132,5 +132,12 @@ public final class SmartGenCommand implements CommandExecutor {
             default->help(sender);
         }return true;
     }
+    @Override
+    public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
+        if (!sender.hasPermission("vissmpgen.admin")) return java.util.List.of();
+        return CommandSuggestions.complete(args, store.all().stream()
+                .map(StructureStore.Structure::name).toList());
+    }
+
     private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name>, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
