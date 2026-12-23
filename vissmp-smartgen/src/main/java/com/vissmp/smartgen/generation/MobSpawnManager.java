@@ -152,10 +152,16 @@ public final class MobSpawnManager {
         Collections.shuffle(waterSpots);
         int spawned = 0;
         for (int i = 0; i < count; i++) {
-            String chosen = habitatChoices.get(random.nextInt(habitatChoices.size()));
+            List<String> availableChoices = new ArrayList<>();
+            for (String choice : habitatChoices) {
+                EntityType candidate = EntityType.valueOf(choice);
+                if (requiresWater(candidate) ? !waterSpots.isEmpty() : !safeSpots.isEmpty())
+                    availableChoices.add(choice);
+            }
+            if (availableChoices.isEmpty()) break;
+            String chosen = availableChoices.get(random.nextInt(availableChoices.size()));
             EntityType type = EntityType.valueOf(chosen);
             List<Location> habitat = requiresWater(type) ? waterSpots : safeSpots;
-            if (habitat.isEmpty()) continue;
             Location spot = habitat.remove(habitat.size() - 1);
             try {
                 if (world.getNearbyEntities(spot, 1.5, 1.5, 1.5).stream()
