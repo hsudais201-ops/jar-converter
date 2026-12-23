@@ -57,6 +57,15 @@ class CommandSuggestionsTest {
                 new String[]{"tune", "mode", "u"}, List.of()));
     }
 
+    @Test void suggestsStructureNamesAndPlacementModesForModeCommand() {
+        assertEquals(List.of("Castle", "Dungeon"), CommandSuggestions.complete(
+                new String[]{"mode", ""}, List.of("Castle", "Dungeon")));
+        assertEquals(List.of("SKY", "LAND", "UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"mode", "Castle", ""}, List.of("Castle", "Dungeon")));
+        assertEquals(List.of("UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"mode", "Castle", "u"}, List.of("Castle", "Dungeon")));
+    }
+
     @Test void returnsNoSuggestionsForUnknownOrExcessArguments() {
         assertTrue(CommandSuggestions.complete(new String[]{"unknown", "x"}, List.of()).isEmpty());
         assertTrue(CommandSuggestions.complete(new String[]{"spawn", "castle", "NONE", "NONE", "extra"}, List.of()).isEmpty());
