@@ -2,8 +2,8 @@ package com.vissmp.smartgen.generation;
 
 import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
+import com.vissmp.smartgen.structure.StructureTransform;
 import org.bukkit.*;
-import org.bukkit.block.Biome;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.event.*;
@@ -15,77 +15,199 @@ import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public final class GenerationEngine implements Listener {
-    private final VisSMP plugin; private final StructureStore store; private final Set<String> generated=new HashSet<>(); private final File ledger;
+    private final VisSMP plugin;
+    private final StructureStore store;
+    private final Set<String> generated = new HashSet<>();
+    private final Set<String> attempted = new HashSet<>();
+    private final File ledger;
     private YamlConfiguration data;
-    public GenerationEngine(VisSMP plugin,StructureStore store){this.plugin=plugin;this.store=store;ledger=new File(plugin.getDataFolder(),"generated.yml");data=YamlConfiguration.loadConfiguration(ledger);generated.addAll(data.getStringList("locations"));}
-    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
-    public void onChunkLoad(ChunkLoadEvent event){
-        if(!event.isNewChunk() || !plugin.getConfig().getBoolean("generation.enabled",true))return;
-        Chunk chunk=event.getChunk(); World world=chunk.getWorld();
-        if(!plugin.getConfig().getStringList("generation.worlds").isEmpty()&&!plugin.getConfig().getStringList("generation.worlds").contains(world.getName()))return;
-        if(ThreadLocalRandom.current().nextDouble()>=plugin.getConfig().getDouble("generation.chance-per-chunk",0.015))return;
-        Bukkit.getScheduler().runTask(plugin,()->tryGenerate(chunk));
+
+    public GenerationEngine(VisSMP plugin, StructureStore store) {
+        this.plugin = plugin;
+        this.store = store;
+        ledger = new File(plugin.getDataFolder(), "generated.yml");
+        data = YamlConfiguration.loadConfiguration(ledger);
+        generated.addAll(data.getStringList("locations"));
+        attempted.addAll(data.getStringList("attempted"));
+        attempted.addAll(generated);
     }
-    public void tryGenerate(Chunk chunk){
-        if(!plugin.isEnabled())return;
-        String key=key(chunk.getWorld(),chunk.getX(),chunk.getZ()); if(generated.contains(key))return;
-        List<StructureStore.Structure> candidates=new ArrayList<>();
-        for(var s:store.all()) if(s.rarity()>0)candidates.add(s);
-        if(candidates.isEmpty())return;
-        Location spawn=chunk.getWorld().getSpawnLocation(); int x=(chunk.getX()<<4)+ThreadLocalRandom.current().nextInt(16),z=(chunk.getZ()<<4)+ThreadLocalRandom.current().nextInt(16);
-        int y=chunk.getWorld().getHighestBlockYAt(x,z)+1; Location at=new Location(chunk.getWorld(),x,y,z);
-        double distance=at.distance(spawn); if(distance<plugin.getConfig().getDouble("generation.min-distance-from-spawn",500)||distance>plugin.getConfig().getDouble("generation.max-distance-from-spawn",10000))return;
-        if(tooClose(at))return;
-        StructureStore.Structure s=weighted(candidates); if(s==null)return;
-        try{
-            if(!s.biomes().isEmpty()&&!s.biomes().contains(chunk.getWorld().getBiome(x,y-1,z).name()))return;
-            if(!terrainOkay(at,s))return;
-            if(!spaceOkay(at,s))return;
-            StructureRotation rotation=chooseRotation();
-            Mirror mirror=plugin.getConfig().getBoolean("generation.random-mirror",false)
-                    ? (ThreadLocalRandom.current().nextBoolean()?Mirror.LEFT_RIGHT:Mirror.FRONT_BACK) : Mirror.NONE;
-            store.paste(s,at,rotation,mirror,false);generated.add(key);save();
-            plugin.getLogger().info("Generated "+s.name()+" at "+chunk.getWorld().getName()+" "+x+" "+y+" "+z);
-        }catch(Exception ex){plugin.getLogger().warning("SmartGen placement failed: "+ex.getMessage());}
+
+    @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
+    public void onChunkLoad(ChunkLoadEvent event) {
+        if (!plugin.getConfig().getBoolean("generation.enabled", true)) return;
+        if (plugin.getConfig().getBoolean("generation.new-chunks-only", true) && !event.isNewChunk()) return;
+        Chunk chunk = event.getChunk();
+        World world = chunk.getWorld();
+        List<String> worlds = plugin.getConfig().getStringList("generation.worlds");
+        if (!worlds.isEmpty() && !worlds.contains(world.getName())) return;
+        Bukkit.getScheduler().runTask(plugin, () -> tryGenerate(chunk));
     }
-    private StructureRotation chooseRotation(){
-        String setting=plugin.getConfig().getString("generation.rotation","RANDOM");
-        if(setting==null||setting.equalsIgnoreCase("RANDOM")){
-            StructureRotation[] values={StructureRotation.NONE,StructureRotation.CLOCKWISE_90,StructureRotation.CLOCKWISE_180,StructureRotation.COUNTERCLOCKWISE_90};
+
+    public void tryGenerate(Chunk chunk) {
+        if (!plugin.isEnabled()) return;
+        String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
+        if (!attempted.add(key)) return;
+        save();
+
+        if (ThreadLocalRandom.current().nextDouble()
+                >= plugin.getConfig().getDouble("generation.chance-per-chunk", 0.015)) return;
+
+        List<StructureStore.Structure> candidates = new ArrayList<>();
+        for (var structure : store.all()) {
+            if (structure.rarity() > 0) candidates.add(structure);
+        }
+        if (candidates.isEmpty()) return;
+
+        World world = chunk.getWorld();
+        StructureStore.Structure structure = weighted(candidates);
+        if (structure == null) return;
+
+        int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
+        int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
+        StructureRotation rotation = chooseRotation();
+        Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
+                ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
+                : Mirror.NONE;
+        int footprintWidth = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int footprintDepth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        Location at = new Location(world, x, world.getHighestBlockYAt(x, z) + 1, z);
+        Location spawn = world.getSpawnLocation();
+
+        double distance = at.distance(spawn);
+        if (distance < plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500)
+                || distance > plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000)) return;
+        if (tooClose(at)) return;
+
+        try {
+            if (!structure.biomes().isEmpty()
+                    && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) return;
+            if (at.getBlockY() < world.getMinHeight()
+                    || at.getBlockY() + structure.height() > world.getMaxHeight()) return;
+            if (!terrainOkay(at, footprintWidth, footprintDepth)) return;
+            if (!spaceOkay(at, structure, rotation, mirror)) return;
+
+            store.paste(structure, at, rotation, mirror, false);
+            generated.add(key);
+            save();
+            plugin.getLogger().info("Generated " + structure.name() + " at "
+                    + world.getName() + " " + x + " " + at.getBlockY() + " " + z
+                    + " (" + rotation + ", " + mirror + ")");
+        } catch (Exception ex) {
+            plugin.getLogger().warning("SmartGen placement failed: " + ex.getMessage());
+        }
+    }
+
+    private StructureRotation chooseRotation() {
+        String setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
+        if (setting == null || setting.equalsIgnoreCase("RANDOM")) {
+            StructureRotation[] values = {
+                    StructureRotation.NONE, StructureRotation.CLOCKWISE_90,
+                    StructureRotation.CLOCKWISE_180, StructureRotation.COUNTERCLOCKWISE_90
+            };
             return values[ThreadLocalRandom.current().nextInt(values.length)];
         }
-        try{return StructureRotation.valueOf(setting.toUpperCase(Locale.ROOT));}
-        catch(IllegalArgumentException ex){plugin.getLogger().warning("Invalid generation.rotation '"+setting+"'; using NONE.");return StructureRotation.NONE;}
+        try {
+            return StructureRotation.valueOf(setting.toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            plugin.getLogger().warning("Invalid generation.rotation '" + setting + "'; using NONE.");
+            return StructureRotation.NONE;
+        }
     }
-    private StructureStore.Structure weighted(List<StructureStore.Structure> list){
-        double total=list.stream().mapToDouble(StructureStore.Structure::rarity).sum();if(total<=0)return null;
-        double roll=ThreadLocalRandom.current().nextDouble(total);
-        for(var s:list){roll-=s.rarity();if(roll<=0)return s;}return list.get(list.size()-1);
+
+    private StructureStore.Structure weighted(List<StructureStore.Structure> list) {
+        double total = list.stream().mapToDouble(StructureStore.Structure::rarity).sum();
+        if (total <= 0) return null;
+        double roll = ThreadLocalRandom.current().nextDouble(total);
+        for (var structure : list) {
+            roll -= structure.rarity();
+            if (roll <= 0) return structure;
+        }
+        return list.get(list.size() - 1);
     }
-    private boolean tooClose(Location at){
-        double min=plugin.getConfig().getDouble("generation.min-spacing",300);if(min<=0)return false;
-        for(String k:generated){String[] p=k.split(":");if(p.length!=4||!p[0].equals(at.getWorld().getName()))continue;try{double dx=(Double.parseDouble(p[1])*16.0+8.0)-at.getX(),dz=(Double.parseDouble(p[2])*16.0+8.0)-at.getZ();if(dx*dx+dz*dz<min*min)return true;}catch(NumberFormatException ignored){}}
+
+    private boolean tooClose(Location at) {
+        double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
+        if (min <= 0) return false;
+        for (String value : generated) {
+            String[] parts = value.split(":");
+            if (parts.length != 4 || !parts[0].equals(at.getWorld().getName())) continue;
+            try {
+                double dx = (Double.parseDouble(parts[1]) * 16.0 + 8.0) - at.getX();
+                double dz = (Double.parseDouble(parts[2]) * 16.0 + 8.0) - at.getZ();
+                if (dx * dx + dz * dz < min * min) return true;
+            } catch (NumberFormatException ignored) {
+                // Ignore malformed legacy ledger entries.
+            }
+        }
         return false;
     }
-    private boolean terrainOkay(Location at,StructureStore.Structure s){
-        int max=plugin.getConfig().getInt("generation.max-terrain-delta",4),minY=Integer.MAX_VALUE,maxY=Integer.MIN_VALUE;
-        for(int x=0;x<s.width();x++)for(int z=0;z<s.depth();z++){int h=at.getWorld().getHighestBlockYAt(at.getBlockX()+x,at.getBlockZ()+z);minY=Math.min(minY,h);maxY=Math.max(maxY,h);}
-        return maxY-minY<=max;
+
+    private boolean terrainOkay(Location at, int width, int depth) {
+        int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
+        int minY = Integer.MAX_VALUE;
+        int maxY = Integer.MIN_VALUE;
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                int height = at.getWorld().getHighestBlockYAt(at.getBlockX() + x, at.getBlockZ() + z);
+                minY = Math.min(minY, height);
+                maxY = Math.max(maxY, height);
+            }
+        }
+        return maxY - minY <= maxDelta;
     }
-    private boolean spaceOkay(Location at,StructureStore.Structure s){
-        World w=at.getWorld();
-        for(var e:s.blocks()){
-            Material m;try{m=Bukkit.createBlockData(e.data()).getMaterial();}catch(Exception ex){return false;}
-            if(m.isAir())continue;
-            var target=w.getBlockAt(at.getBlockX()+e.x(),at.getBlockY()+e.y(),at.getBlockZ()+e.z());
-            if(plugin.getConfig().getBoolean("generation.avoid-water",true)&&(target.isLiquid()||target.getType()==Material.WATER))return false;
-            if(plugin.getConfig().getBoolean("generation.avoid-lava",true)&&target.getType()==Material.LAVA)return false;
-            if(plugin.getConfig().getBoolean("generation.avoid-existing-blocks",true)&&!target.isEmpty()&&!target.isReplaceable())return false;
-        }return true;
+
+    private boolean spaceOkay(Location at, StructureStore.Structure structure,
+                              StructureRotation rotation, Mirror mirror) {
+        World world = at.getWorld();
+        for (var entry : structure.blocks()) {
+            Material material;
+            try {
+                material = Bukkit.createBlockData(entry.data()).getMaterial();
+            } catch (IllegalArgumentException ex) {
+                return false;
+            }
+            if (material.isAir()) continue;
+            StructureTransform.Offset offset = StructureTransform.apply(
+                    entry.x(), entry.z(), structure.width(), structure.depth(), rotation, mirror);
+            int y = at.getBlockY() + entry.y();
+            if (y < world.getMinHeight() || y >= world.getMaxHeight()) return false;
+            var target = world.getBlockAt(at.getBlockX() + offset.x(), y, at.getBlockZ() + offset.z());
+            if (plugin.getConfig().getBoolean("generation.avoid-water", true) && target.isLiquid()) return false;
+            if (plugin.getConfig().getBoolean("generation.avoid-lava", true)
+                    && target.getType() == Material.LAVA) return false;
+            if (plugin.getConfig().getBoolean("generation.avoid-existing-blocks", true)
+                    && !target.isEmpty() && !target.isReplaceable()) return false;
+        }
+        return true;
     }
-    private String key(World w,int cx,int cz){return w.getName()+":"+cx+":"+cz+":0";}
-    private void save(){data.set("locations",new ArrayList<>(generated));try{data.save(ledger);}catch(IOException e){plugin.getLogger().severe("Could not save generation ledger: "+e.getMessage());}}
-    public void flush(){save();}
-    public void reloadLedger(){data=YamlConfiguration.loadConfiguration(ledger);generated.clear();generated.addAll(data.getStringList("locations"));}
-    public int generatedCount(){return generated.size();}
+
+    private String key(World world, int chunkX, int chunkZ) {
+        return world.getName() + ":" + chunkX + ":" + chunkZ + ":0";
+    }
+
+    private void save() {
+        if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
+        data.set("locations", new ArrayList<>(generated));
+        data.set("attempted", new ArrayList<>(attempted));
+        try {
+            if (!ledger.getParentFile().exists()) ledger.getParentFile().mkdirs();
+            data.save(ledger);
+        } catch (IOException ex) {
+            plugin.getLogger().severe("Could not save generation ledger: " + ex.getMessage());
+        }
+    }
+
+    public void flush() { save(); }
+
+    public void reloadLedger() {
+        data = YamlConfiguration.loadConfiguration(ledger);
+        generated.clear();
+        attempted.clear();
+        generated.addAll(data.getStringList("locations"));
+        attempted.addAll(data.getStringList("attempted"));
+        attempted.addAll(generated);
+    }
+
+    public int generatedCount() { return generated.size(); }
+    public int attemptedCount() { return attempted.size(); }
 }
