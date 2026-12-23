@@ -517,6 +517,40 @@ public final class StructureStore {
             data.set("villager.level",villager.getVillagerLevel());
             data.set("villager.experience",villager.getVillagerExperience());
         }
+        if(living instanceof Horse horse) {
+            data.set("horse.color",horse.getColor().name());
+            data.set("horse.style",horse.getStyle().name());
+            data.set("horse.domestication",horse.getDomestication());
+            data.set("horse.maxDomestication",horse.getMaxDomestication());
+            data.set("horse.jumpStrength",horse.getJumpStrength());
+        }
+        if(living instanceof Cat cat) {
+            data.set("cat.type",cat.getCatType().name());
+            data.set("cat.collar",cat.getCollarColor().name());
+        }
+        if(living instanceof Wolf wolf) {
+            data.set("wolf.collar",wolf.getCollarColor().name());
+            data.set("wolf.angry",wolf.isAngry());
+        }
+        if(living instanceof Rabbit rabbit) data.set("rabbit.type",rabbit.getRabbitType().name());
+        if(living instanceof Parrot parrot) data.set("parrot.variant",parrot.getVariant().name());
+        if(living instanceof Fox fox) data.set("fox.type",fox.getFoxType().name());
+        if(living instanceof Axolotl axolotl) data.set("axolotl.variant",axolotl.getVariant().name());
+        if(living instanceof Frog frog) data.set("frog.variant",frog.getVariant().name());
+        if(living instanceof Goat goat) data.set("goat.screaming",goat.isScreaming());
+        if(living instanceof Panda panda) {
+            data.set("panda.mainGene",panda.getMainGene().name());
+            data.set("panda.hiddenGene",panda.getHiddenGene().name());
+        }
+        if(living instanceof Llama llama) {
+            data.set("llama.color",llama.getColor().name());
+            data.set("llama.strength",llama.getStrength());
+        }
+        if(living instanceof TropicalFish fish) {
+            data.set("tropicalFish.pattern",fish.getPattern().name());
+            data.set("tropicalFish.bodyColor",fish.getBodyColor().name());
+            data.set("tropicalFish.patternColor",fish.getPatternColor().name());
+        }
         return data.saveToString();
     }
 
@@ -550,6 +584,64 @@ public final class StructureStore {
             if(villagerType!=null) villager.setVillagerType(Villager.Type.valueOf(villagerType));
             if(data.contains("villager.level")) villager.setVillagerLevel(data.getInt("villager.level"));
             if(data.contains("villager.experience")) villager.setVillagerExperience(data.getInt("villager.experience"));
+        }
+        if(living instanceof Horse horse) {
+            String color=data.getString("horse.color"), style=data.getString("horse.style");
+            if(color!=null) horse.setColor(Horse.Color.valueOf(color));
+            if(style!=null) horse.setStyle(Horse.Style.valueOf(style));
+            if(data.contains("horse.maxDomestication")) horse.setMaxDomestication(data.getInt("horse.maxDomestication"));
+            if(data.contains("horse.domestication")) horse.setDomestication(data.getInt("horse.domestication"));
+            if(data.contains("horse.jumpStrength")) horse.setJumpStrength(data.getDouble("horse.jumpStrength"));
+        }
+        if(living instanceof Cat cat) {
+            String type=data.getString("cat.type"), collar=data.getString("cat.collar");
+            if(type!=null) cat.setCatType(Cat.Type.valueOf(type));
+            if(collar!=null) cat.setCollarColor(DyeColor.valueOf(collar));
+        }
+        if(living instanceof Wolf wolf) {
+            String collar=data.getString("wolf.collar");
+            if(collar!=null) wolf.setCollarColor(DyeColor.valueOf(collar));
+            if(data.contains("wolf.angry")) wolf.setAngry(data.getBoolean("wolf.angry"));
+        }
+        if(living instanceof Rabbit rabbit) {
+            String type=data.getString("rabbit.type");
+            if(type!=null) rabbit.setRabbitType(Rabbit.Type.valueOf(type));
+        }
+        if(living instanceof Parrot parrot) {
+            String variant=data.getString("parrot.variant");
+            if(variant!=null) parrot.setVariant(Parrot.Variant.valueOf(variant));
+        }
+        if(living instanceof Fox fox) {
+            String type=data.getString("fox.type");
+            if(type!=null) fox.setFoxType(Fox.Type.valueOf(type));
+        }
+        if(living instanceof Axolotl axolotl) {
+            String variant=data.getString("axolotl.variant");
+            if(variant!=null) axolotl.setVariant(Axolotl.Variant.valueOf(variant));
+        }
+        if(living instanceof Frog frog) {
+            String variant=data.getString("frog.variant");
+            if(variant!=null) frog.setVariant(Frog.Variant.valueOf(variant));
+        }
+        if(living instanceof Goat goat&&data.contains("goat.screaming"))
+            goat.setScreaming(data.getBoolean("goat.screaming"));
+        if(living instanceof Panda panda) {
+            String main=data.getString("panda.mainGene"), hidden=data.getString("panda.hiddenGene");
+            if(main!=null) panda.setMainGene(Panda.Gene.valueOf(main));
+            if(hidden!=null) panda.setHiddenGene(Panda.Gene.valueOf(hidden));
+        }
+        if(living instanceof Llama llama) {
+            String color=data.getString("llama.color");
+            if(color!=null) llama.setColor(Llama.Color.valueOf(color));
+            if(data.contains("llama.strength")) llama.setStrength(data.getInt("llama.strength"));
+        }
+        if(living instanceof TropicalFish fish) {
+            String pattern=data.getString("tropicalFish.pattern");
+            String body=data.getString("tropicalFish.bodyColor");
+            String patternColor=data.getString("tropicalFish.patternColor");
+            if(pattern!=null) fish.setPattern(TropicalFish.Pattern.valueOf(pattern));
+            if(body!=null) fish.setBodyColor(DyeColor.valueOf(body));
+            if(patternColor!=null) fish.setPatternColor(DyeColor.valueOf(patternColor));
         }
     }
 
