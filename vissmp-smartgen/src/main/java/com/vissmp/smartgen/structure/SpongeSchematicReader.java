@@ -1,6 +1,9 @@
 package com.vissmp.smartgen.structure;
 
 import org.bukkit.Bukkit;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.util.io.BukkitObjectOutputStream;
 import java.io.*;
 import java.nio.file.Files;
 import java.util.*;
@@ -8,8 +11,8 @@ import java.util.zip.GZIPInputStream;
 
 /**
  * Minimal, bounded reader for Sponge Schematic v2/v3 (.schem) files.
- * It intentionally imports block states only; unsupported block-entity payloads
- * are not deserialized into live inventories/signs.
+ * Imports block states plus supported sign text and basic container item stacks.
+ * Unsupported block-entity payloads are ignored rather than interpreted unsafely.
  */
 public final class SpongeSchematicReader {
     public record Parsed(int width, int height, int length, List<StructureStore.BlockEntry> blocks) {}
@@ -52,12 +55,19 @@ public final class SpongeSchematicReader {
             for (Map.Entry<?, ?> entry : palette.entrySet()) {
                 if (!(entry.getKey() instanceof String state) || !(entry.getValue() instanceof Number id))
                     throw new IOException("Invalid schematic palette.");
-                int paletteId = id.intValue();
-                if (paletteId < 0 || states.put(paletteId, state) != null)
-                    throw new IOException("Duplicate or negative palette id.");
+                double rawId = id.doubleValue();
+                if (!Double.isFinite(rawId) || rawId != Math.rint(rawId)
+                        || rawId < 0 || rawId > MAX_COLLECTION)
+                    throw new IOException("Invalid or excessive palette id.");
+                int paletteId = (int) rawId;
+                if (states.put(paletteId, state) != null)
+                    throw new IOException("Duplicate palette id.");
                 try { Bukkit.createBlockData(state); }
                 catch (IllegalArgumentException ex) { throw new IOException("Unsupported block state in palette: " + state, ex); }
             }
+            Map<Long, BlockEntityData> blockEntities = readBlockEntities(
+                    schematic.get("BlockEntities") != null ? schematic.get("BlockEntities") : blocks.get("BlockEntities"),
+                    schematic.get("TileEntities"), width, height, length);
             List<StructureStore.BlockEntry> result = new ArrayList<>((int) volume);
             int cursor = 0;
             for (int y = 0; y < height; y++) for (int z = 0; z < length; z++) for (int x = 0; x < width; x++) {
@@ -65,19 +75,146 @@ public final class SpongeSchematicReader {
                 while (true) {
                     if (cursor >= packed.length || shift > 28) throw new IOException("Truncated or invalid VarInt block data.");
                     int next = packed[cursor++] & 0xff;
+                    if (shift == 28 && (next & 0xf0) != 0)
+                        throw new IOException("Block data VarInt exceeds 32-bit range.");
                     value |= (next & 0x7f) << shift;
                     if ((next & 0x80) == 0) break;
                     shift += 7;
                 }
                 String state = states.get(value);
                 if (state == null) throw new IOException("Block data references missing palette id " + value + ".");
-                result.add(new StructureStore.BlockEntry(x, y, z, state, null, null));
+                BlockEntityData blockEntity = blockEntities.get(positionKey(x, y, z));
+                result.add(new StructureStore.BlockEntry(x, y, z, state,
+                        blockEntity == null ? null : blockEntity.inventory(),
+                        blockEntity == null ? null : blockEntity.signLines()));
             }
             if (cursor != packed.length) throw new IOException("Unexpected trailing bytes in schematic block data.");
             return new Parsed(width, height, length, List.copyOf(result));
         } catch (EOFException ex) {
             throw new IOException("Schematic NBT data is truncated.", ex);
         }
+    }
+
+
+    private record BlockEntityData(String inventory, String[] signLines) {}
+
+    private static Map<Long, BlockEntityData> readBlockEntities(Object modern, Object legacy,
+            int width, int height, int length) throws IOException {
+        Object raw = modern instanceof List<?> ? modern : legacy;
+        if (raw == null) return Map.of();
+        if (!(raw instanceof List<?> list) || list.size() > 100_000)
+            throw new IOException("Invalid or excessive schematic block-entity list.");
+        Map<Long, BlockEntityData> result = new HashMap<>();
+        for (Object value : list) {
+            if (!(value instanceof Map<?, ?> data)) throw new IOException("Invalid block-entity entry.");
+            int[] pos = null;
+            if (data.get("Pos") instanceof int[] p && p.length == 3) pos = p;
+            if (pos == null && data.get("Pos") instanceof List<?> coordinates && coordinates.size() == 3
+                    && coordinates.get(0) instanceof Number x && coordinates.get(1) instanceof Number y
+                    && coordinates.get(2) instanceof Number z) {
+                pos = new int[]{x.intValue(), y.intValue(), z.intValue()};
+            }
+            if (pos == null && data.get("x") instanceof Number x
+                    && data.get("y") instanceof Number y && data.get("z") instanceof Number z) {
+                pos = new int[]{x.intValue(), y.intValue(), z.intValue()};
+            }
+            if (pos == null || pos[0] < 0 || pos[0] >= width || pos[1] < 0 || pos[1] >= height
+                    || pos[2] < 0 || pos[2] >= length) continue;
+            Map<?, ?> payload = data.get("Data") instanceof Map<?, ?> nested ? nested : data;
+            String id = data.get("Id") instanceof String v ? v
+                    : data.get("id") instanceof String v ? v
+                    : payload.get("Id") instanceof String v ? v
+                    : payload.get("id") instanceof String v ? v : "";
+            String inventory = null;
+            if (payload.get("Items") instanceof List<?> items) {
+                inventory = readContainerItems(id, items);
+            }
+            String[] sign = readSignLines(payload);
+            if (inventory != null || sign != null) {
+                long key = positionKey(pos[0], pos[1], pos[2]);
+                if (result.put(key, new BlockEntityData(inventory, sign)) != null)
+                    throw new IOException("Duplicate schematic block-entity position.");
+            }
+        }
+        return result;
+    }
+
+    private static String readContainerItems(String id, List<?> items) throws IOException {
+        if (items.size() > 256) throw new IOException("Container item list is excessive.");
+        int size = switch (id.toLowerCase(Locale.ROOT)) {
+            case "minecraft:hopper" -> 5;
+            case "minecraft:dispenser", "minecraft:dropper" -> 9;
+            case "minecraft:furnace", "minecraft:blast_furnace", "minecraft:smoker" -> 3;
+            case "minecraft:brewing_stand" -> 5;
+            default -> 27;
+        };
+        ItemStack[] contents = new ItemStack[size];
+        for (Object value : items) {
+            if (!(value instanceof Map<?, ?> item)) throw new IOException("Invalid schematic container item.");
+            Object rawId = item.get("id");
+            Object rawCount = item.get("Count") instanceof Number ? item.get("Count") : item.get("count");
+            Object rawSlot = item.get("Slot") instanceof Number ? item.get("Slot") : item.get("slot");
+            if (!(rawId instanceof String materialId) || !(rawCount instanceof Number count)
+                    || !(rawSlot instanceof Number slot)) throw new IOException("Incomplete schematic item data.");
+            int index = slot.intValue(), amount = count.intValue();
+            if (index < 0 || index >= size || amount < 1 || amount > 127)
+                throw new IOException("Schematic container item slot or count is out of range.");
+            Material material = Material.matchMaterial(materialId);
+            if (material == null || !material.isItem()) continue;
+            contents[index] = new ItemStack(material, Math.min(amount, material.getMaxStackSize()));
+        }
+        try {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            try (BukkitObjectOutputStream out = new BukkitObjectOutputStream(bytes)) {
+                out.writeObject(contents);
+            }
+            return Base64.getEncoder().encodeToString(bytes.toByteArray());
+        } catch (IOException ex) {
+            throw new IOException("Could not serialize imported container contents.", ex);
+        }
+    }
+
+    private static String[] readSignLines(Map<?, ?> data) throws IOException {
+        String[] lines = new String[8];
+        boolean found = false;
+        found |= copySignMessages(data.get("front_text"), lines, 0);
+        found |= copySignMessages(data.get("back_text"), lines, 4);
+        if (!found) {
+            for (int i = 0; i < 4; i++) {
+                Object legacy = data.get("Text" + (i + 1));
+                if (legacy instanceof String text) {
+                    lines[i] = plainSignText(text);
+                    found = true;
+                }
+            }
+        }
+        if (!found) return null;
+        for (int i = 0; i < lines.length; i++) if (lines[i] == null) lines[i] = "";
+        return lines;
+    }
+
+    private static boolean copySignMessages(Object raw, String[] target, int offset) throws IOException {
+        if (!(raw instanceof Map<?, ?> side) || !(side.get("messages") instanceof List<?> messages)) return false;
+        if (messages.size() > 4) throw new IOException("Sign contains too many text lines.");
+        for (int i = 0; i < messages.size(); i++) {
+            if (!(messages.get(i) instanceof String text)) throw new IOException("Invalid sign text.");
+            target[offset + i] = plainSignText(text);
+        }
+        return true;
+    }
+
+    private static String plainSignText(String raw) {
+        try {
+            var component = net.kyori.adventure.text.serializer.gson.GsonComponentSerializer.gson().deserialize(raw);
+            return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
+                    .serialize(component);
+        } catch (RuntimeException ignored) {
+            return raw.replaceAll("<[^>]*>", "").replace(String.valueOf((char) 0), "");
+        }
+    }
+
+    private static long positionKey(int x, int y, int z) {
+        return (((long) x) << 42) | (((long) y) << 21) | z;
     }
 
     private static InputStream decompressed(BufferedInputStream in) throws IOException {
