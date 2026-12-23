@@ -23,7 +23,7 @@ public final class CommandSuggestions {
             "repeatcooldown", "attempts", "candidates", "rotation", "mirror"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
-            "test", "spawn", "paste", "generate", "random", "info", "delete", "rarity", "biome"
+            "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome"
     );
     private static final Set<String> PLACEMENT_COMMANDS = Set.of(
             "test", "spawn", "paste", "generate"
@@ -43,7 +43,7 @@ public final class CommandSuggestions {
         }
 
         if (args.length == 3) {
-            if (sub.equals("capture")) return matching(List.of("confirm"), args[2]);
+            if (sub.equals("capture") || sub.equals("copy")) return matching(List.of("confirm"), args[2]);
             if (sub.equals("delete")) return matching(List.of("confirm"), args[2]);
             if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
             if (sub.equals("biome")) return matching(List.of("all"), args[2]);
