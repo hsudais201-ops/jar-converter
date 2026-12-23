@@ -7,6 +7,10 @@ generation:
   min-spacing: 300
   # Skip the most recently placed structure types when alternatives are available.
   structure-repeat-cooldown: 3
+  # Number of random positions tested for each selected structure type.
+  placement-attempts-per-structure: 4
+  # Weighted candidates checked at most once each per chunk attempt.
+  max-candidates-per-chunk: 5
   max-terrain-delta: 4
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
