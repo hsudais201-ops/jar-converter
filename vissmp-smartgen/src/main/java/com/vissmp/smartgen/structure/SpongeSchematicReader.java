@@ -62,7 +62,8 @@ public final class SpongeSchematicReader {
                 try { Bukkit.createBlockData(state); }
                 catch (IllegalArgumentException ex) { throw new IOException("Unsupported block state in palette: " + state, ex); }
             }
-            Map<Long, BlockEntityData> blockEntities = readBlockEntities(schematic.get("BlockEntities"),
+            Map<Long, BlockEntityData> blockEntities = readBlockEntities(
+                    schematic.get("BlockEntities") != null ? schematic.get("BlockEntities") : blocks.get("BlockEntities"),
                     schematic.get("TileEntities"), width, height, length);
             List<StructureStore.BlockEntry> result = new ArrayList<>((int) volume);
             int cursor = 0;
@@ -109,13 +110,16 @@ public final class SpongeSchematicReader {
             }
             if (pos == null || pos[0] < 0 || pos[0] >= width || pos[1] < 0 || pos[1] >= height
                     || pos[2] < 0 || pos[2] >= length) continue;
+            Map<?, ?> payload = data.get("Data") instanceof Map<?, ?> nested ? nested : data;
             String id = data.get("Id") instanceof String v ? v
-                    : data.get("id") instanceof String v ? v : "";
+                    : data.get("id") instanceof String v ? v
+                    : payload.get("Id") instanceof String v ? v
+                    : payload.get("id") instanceof String v ? v : "";
             String inventory = null;
-            if (data.get("Items") instanceof List<?> items) {
+            if (payload.get("Items") instanceof List<?> items) {
                 inventory = readContainerItems(id, items);
             }
-            String[] sign = readSignLines(data);
+            String[] sign = readSignLines(payload);
             if (inventory != null || sign != null) {
                 long key = positionKey(pos[0], pos[1], pos[2]);
                 if (result.put(key, new BlockEntityData(inventory, sign)) != null)
