@@ -22,7 +22,7 @@ public final class StructureStore {
     public record BlockEntry(int x,int y,int z,String data,String inventory,String[] signLines) {}
     public record EntityEntry(String type,double x,double y,double z,float yaw,float pitch,
             String customName,boolean customNameVisible,boolean invulnerable,boolean gravity,
-            boolean small,boolean arms,boolean basePlate,String facing,String itemRotation,String itemData) {}
+            boolean small,boolean arms,boolean basePlate,String facing,String itemRotation,String itemData,String mobData) {}
     public record Structure(String name,int width,int height,int depth,List<BlockEntry> blocks,
             List<EntityEntry> entities,double rarity,Set<String> biomes) {}
     private final VisSMP plugin;
@@ -89,16 +89,16 @@ public final class StructureStore {
                     stand.getCustomName(),stand.isCustomNameVisible(),stand.isInvulnerable(),stand.hasGravity(),
                     stand.isSmall(),stand.hasArms(),stand.hasBasePlate(),null,null,
                     encodeItems(new ItemStack[]{equipment.getHelmet(),equipment.getChestplate(),equipment.getLeggings(),
-                        equipment.getBoots(),equipment.getItemInMainHand(),equipment.getItemInOffHand()})));
+                        equipment.getBoots(),equipment.getItemInMainHand(),equipment.getItemInOffHand()}),null));
             }else if(entity instanceof ItemFrame frame){
                 String type=entity instanceof GlowItemFrame?"GLOW_ITEM_FRAME":"ITEM_FRAME";
                 entities.add(new EntityEntry(type,rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
                     frame.isInvulnerable(),frame.hasGravity(),false,false,false,frame.getFacing().name(),
-                    frame.getRotation().name(),encodeItems(new ItemStack[]{frame.getItem()})));
+                    frame.getRotation().name(),encodeItems(new ItemStack[]{frame.getItem()}),null));
             }else if(entity instanceof Painting painting){
                 entities.add(new EntityEntry("PAINTING",rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
                     painting.isInvulnerable(),painting.hasGravity(),false,false,false,
-                    painting.getFacing().name(),painting.getArt().name(),null));
+                    painting.getFacing().name(),painting.getArt().name(),null,null));
             }else if(entity instanceof LivingEntity living && !(entity instanceof ArmorStand)){
                 EntityEquipment equipment=living.getEquipment();
                 ItemStack[] gear=equipment==null?new ItemStack[0]:new ItemStack[]{
@@ -108,7 +108,7 @@ public final class StructureStore {
                 boolean persistent=living.isPersistent();
                 entities.add(new EntityEntry(entity.getType().name(),rx,ry,rz,at.getYaw(),at.getPitch(),
                     living.getCustomName(),living.isCustomNameVisible(),living.isInvulnerable(),living.hasGravity(),
-                    living.isSilent(),hasAi,persistent,null,null,encodeItems(gear)));
+                    living.isSilent(),hasAi,persistent,null,null,encodeItems(gear),encodeMobData(living)));
             }
         }
         if(entities.size()>10000)throw new IllegalArgumentException("Selection contains too many supported entities.");
@@ -128,7 +128,7 @@ public final class StructureStore {
             m.put("yaw",e.yaw());m.put("pitch",e.pitch());m.put("customName",e.customName());
             m.put("customNameVisible",e.customNameVisible());m.put("invulnerable",e.invulnerable());
             m.put("gravity",e.gravity());m.put("small",e.small());m.put("arms",e.arms());m.put("basePlate",e.basePlate());
-            m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());entityRows.add(m);}
+            m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());m.put("mobData",e.mobData());entityRows.add(m);}
         yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); saveAtomically(yml,out);
         Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);return true;
     }
@@ -251,7 +251,8 @@ public final class StructureStore {
                 entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
-                    Boolean.TRUE.equals(m.get("arms")),!Boolean.FALSE.equals(m.get("basePlate")),facing,itemRotation,itemData));
+                    Boolean.TRUE.equals(m.get("arms")),!Boolean.FALSE.equals(m.get("basePlate")),facing,itemRotation,itemData,
+                    m.get("mobData") instanceof String mob?v: null));
             }
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
@@ -452,6 +453,7 @@ public final class StructureStore {
                         equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);
                         equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);
                     }
+                    restoreMobData(living,entry.mobData());
                 }else{
                     EntityType type=entry.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
                     ItemFrame frame=(ItemFrame)world.spawnEntity(at,type);
@@ -494,6 +496,60 @@ public final class StructureStore {
                 }
             }
             throw new IllegalStateException("Structure placement failed and was rolled back: "+failure.getMessage(),failure);
+        }
+    }
+
+    private static String encodeMobData(LivingEntity living) throws IOException {
+        YamlConfiguration data=new YamlConfiguration();
+        if(living instanceof Ageable ageable) data.set("age",ageable.getAge());
+        if(living instanceof Tameable tameable) {
+            data.set("tamed",tameable.isTamed());
+            if(tameable.isTamed()&&tameable.getOwner()!=null)
+                data.set("owner",tameable.getOwner().getUniqueId().toString());
+        }
+        if(living instanceof Sheep sheep) {
+            data.set("sheep.color",sheep.getColor().name());
+            data.set("sheep.sheared",sheep.isSheared());
+        }
+        if(living instanceof Villager villager) {
+            data.set("villager.profession",villager.getProfession().name());
+            data.set("villager.type",villager.getVillagerType().name());
+            data.set("villager.level",villager.getVillagerLevel());
+            data.set("villager.experience",villager.getVillagerExperience());
+        }
+        return data.saveToString();
+    }
+
+    private static void restoreMobData(LivingEntity living,String encoded) {
+        if(encoded==null||encoded.isBlank()) return;
+        YamlConfiguration data=new YamlConfiguration();
+        try { data.loadFromString(encoded); }
+        catch(org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IllegalStateException("Invalid saved mob-specific data.",ex);
+        }
+        if(living instanceof Ageable ageable&&data.contains("age"))
+            ageable.setAge(data.getInt("age"));
+        if(living instanceof Tameable tameable&&data.contains("tamed")) {
+            boolean tamed=data.getBoolean("tamed");
+            tameable.setTamed(tamed);
+            String owner=data.getString("owner");
+            if(tamed&&owner!=null) {
+                try { tameable.setOwner(Bukkit.getOfflinePlayer(UUID.fromString(owner))); }
+                catch(IllegalArgumentException ex) { throw new IllegalStateException("Invalid tame owner UUID.",ex); }
+            }
+        }
+        if(living instanceof Sheep sheep) {
+            String color=data.getString("sheep.color");
+            if(color!=null) sheep.setColor(DyeColor.valueOf(color));
+            if(data.contains("sheep.sheared")) sheep.setSheared(data.getBoolean("sheep.sheared"));
+        }
+        if(living instanceof Villager villager) {
+            String profession=data.getString("villager.profession");
+            String villagerType=data.getString("villager.type");
+            if(profession!=null) villager.setProfession(Villager.Profession.valueOf(profession));
+            if(villagerType!=null) villager.setVillagerType(Villager.Type.valueOf(villagerType));
+            if(data.contains("villager.level")) villager.setVillagerLevel(data.getInt("villager.level"));
+            if(data.contains("villager.experience")) villager.setVillagerExperience(data.getInt("villager.experience"));
         }
     }
 
