@@ -313,7 +313,8 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         java.util.List<String> suggestions=CommandSuggestions.complete(args,
-                store.all().stream().map(StructureStore.Structure::name).toList());
+                store.all().stream().map(StructureStore.Structure::name).toList(),
+                plugin.mobSpawns().availableMobs());
         return CommandAccessPolicy.visibleSuggestions(suggestions,
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
