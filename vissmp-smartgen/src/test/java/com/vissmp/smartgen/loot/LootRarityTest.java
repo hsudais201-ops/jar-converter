@@ -7,6 +7,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class LootRarityTest {
     @Test
+    void automaticallyRecognizesLootContainers() {
+        assertTrue(LootRandomizer.isLootContainer(org.bukkit.Material.CHEST));
+        assertTrue(LootRandomizer.isLootContainer(org.bukkit.Material.TRAPPED_CHEST));
+        assertTrue(LootRandomizer.isLootContainer(org.bukkit.Material.BARREL));
+        assertTrue(LootRandomizer.isLootContainer(org.bukkit.Material.SHULKER_BOX));
+        assertTrue(LootRandomizer.isLootContainer(org.bukkit.Material.BLUE_SHULKER_BOX));
+        assertFalse(LootRandomizer.isLootContainer(org.bukkit.Material.HOPPER));
+        assertFalse(LootRandomizer.isLootContainer(org.bukkit.Material.FURNACE));
+    }
+
+    @Test
     void usesMinecraftRarityWeightBandsInOrder() {
         assertEquals(LootRarity.COMMON, LootRarity.fromRoll(0, 70, 22, 7, 1));
         assertEquals(LootRarity.COMMON, LootRarity.fromRoll(69, 70, 22, 7, 1));
