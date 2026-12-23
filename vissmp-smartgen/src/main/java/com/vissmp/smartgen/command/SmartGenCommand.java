@@ -91,9 +91,10 @@ public final class SmartGenCommand implements CommandExecutor {
                             double n=Double.parseDouble(value);
                             if(!Double.isFinite(n)||n<0||n>10000000)throw new IllegalArgumentException("Distance must be between 0 and 10000000.");
                             String path=key.equals("spacing")?"generation.min-spacing":"generation."+ (key.equals("mindistance")?"min-distance-from-spawn":"max-distance-from-spawn");
-                            plugin.getConfig().set(path,n);
-                            if(plugin.getConfig().getDouble("generation.min-distance-from-spawn")>plugin.getConfig().getDouble("generation.max-distance-from-spawn"))
+                            double other=plugin.getConfig().getDouble(key.equals("mindistance")?"generation.max-distance-from-spawn":"generation.min-distance-from-spawn");
+                            if((key.equals("mindistance")&&n>other)||(key.equals("maxdistance")&&n<other))
                                 throw new IllegalArgumentException("Minimum spawn distance cannot exceed maximum distance.");
+                            plugin.getConfig().set(path,n);
                         }
                         case "terrain"->{
                             int n=Integer.parseInt(value);
@@ -112,7 +113,7 @@ public final class SmartGenCommand implements CommandExecutor {
                     }
                     plugin.saveConfig();
                     sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+key+"&a to &f"+value+"&a."));
-                }catch(NumberFormatException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
+                }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
             }
             case "paste","generate"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
