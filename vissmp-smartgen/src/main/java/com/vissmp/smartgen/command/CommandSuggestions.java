@@ -11,7 +11,7 @@ import java.util.Set;
 public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
-            "pos1", "pos2", "random", "rarity", "reload", "retry", "spawn", "status",
+            "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
             "test", "tune", "undo", "mode"
     );
     private static final List<String> ROTATIONS = List.of(
@@ -37,6 +37,7 @@ public final class CommandSuggestions {
         if (args.length == 1) return matching(COMMANDS, args[0]);
 
         if (args.length == 2) {
+            if (sub.equals("remove")) return matching(List.of("confirm"), args[1]);
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
             if (sub.equals("mode")) return matching(sorted(structureNames), args[1]);
