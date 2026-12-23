@@ -6,6 +6,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.Container;
 import org.bukkit.entity.Entity;
@@ -57,7 +58,8 @@ public final class PlacementUndoManager {
             Block block = world.getBlockAt(x, y, z);
             BlockState state = block.getState();
             ItemStack[] contents = null;
-            if (state instanceof Container container) contents = cloneItems(container.getInventory().getContents());
+            if (state instanceof Chest chest) contents = cloneItems(chest.getBlockInventory().getContents());
+            else if (state instanceof Container container) contents = cloneItems(container.getInventory().getContents());
             blocks.add(new SavedBlock(state, contents));
         }
         return new Snapshot(world, center, width, structure.height(), depth,
@@ -101,7 +103,11 @@ public final class PlacementUndoManager {
                 }
                 if (saved.inventory != null) {
                     Block restored = snapshot.world.getBlockAt(state.getX(), state.getY(), state.getZ());
-                    if (restored.getState() instanceof Container container) {
+                    BlockState restoredState=restored.getState();
+                    if (restoredState instanceof Chest chest) {
+                        chest.getBlockInventory().setContents(cloneItems(saved.inventory));
+                        chest.update(true,false);
+                    } else if (restoredState instanceof Container container) {
                         container.getInventory().setContents(cloneItems(saved.inventory));
                         container.update(true, false);
                     }
