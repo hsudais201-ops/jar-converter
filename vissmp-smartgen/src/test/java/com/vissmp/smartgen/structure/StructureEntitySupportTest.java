@@ -16,6 +16,20 @@ class StructureEntitySupportTest {
     }
 
     @Test
+    void acceptsHostilePassiveAquaticAndBossLivingEntityTypes() {
+        assertTrue(StructureStore.isSupportedEntityType("ZOMBIE"));
+        assertTrue(StructureStore.isSupportedEntityType("CREEPER"));
+        assertTrue(StructureStore.isSupportedEntityType("COW"));
+        assertTrue(StructureStore.isSupportedEntityType("SHEEP"));
+        assertTrue(StructureStore.isSupportedEntityType("VILLAGER"));
+        assertTrue(StructureStore.isSupportedEntityType("DOLPHIN"));
+        assertTrue(StructureStore.isSupportedEntityType("ENDER_DRAGON"));
+        assertFalse(StructureStore.isSupportedEntityType("PLAYER"));
+        assertFalse(StructureStore.isSupportedEntityType("BOAT"));
+        assertFalse(StructureStore.isSupportedEntityType("NOT_A_REAL_ENTITY"));
+    }
+
+    @Test
     void validatesPaintingFacingAndArtSeparatelyFromItemFrameRotation() {
         assertDoesNotThrow(() ->
                 StructureStore.validateEntityOrientation("PAINTING", "NORTH", "KEBAB"));
