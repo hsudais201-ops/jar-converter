@@ -12,7 +12,7 @@ public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune"
+            "test", "tune", "undo"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
@@ -39,6 +39,7 @@ public final class CommandSuggestions {
         if (args.length == 2) {
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
+            if (sub.equals("undo")) return matching(List.of("1", "2", "3", "4", "5"), args[1]);
         }
 
         if (args.length == 3) {
