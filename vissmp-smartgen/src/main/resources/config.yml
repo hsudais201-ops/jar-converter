@@ -7,6 +7,9 @@ generation:
   min-spacing: 300
   max-structures-per-chunk: 1
   max-terrain-delta: 4
+  # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
+  rotation: RANDOM
+  random-mirror: false
   worlds:
     - world
   avoid-water: true
