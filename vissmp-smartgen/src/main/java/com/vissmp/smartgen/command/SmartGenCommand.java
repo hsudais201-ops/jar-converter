@@ -148,14 +148,16 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     var report=engine.inspectPlacement(st,at,rotation,mirror);
                     if(!report.valid())continue;
                     com.vissmp.smartgen.structure.PlacementUndoManager.Snapshot snapshot=null;
+                    boolean pasted=false;
                     try{
                         snapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),width,depth);
                         undo.commit(p,snapshot,true);
                         placed++;
                     }catch(Exception ex){
-                        if(snapshot!=null)undo.commit(p,snapshot,false);
+                        if(snapshot!=null&&pasted)undo.commit(p,snapshot,false);
                         sender.sendMessage(plugin.msg("&cRandom generation stopped after a placement error: "+ex.getMessage()));
                         break;
                     }
@@ -201,9 +203,11 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         return true;
                     }
                     com.vissmp.smartgen.structure.PlacementUndoManager.Snapshot undoSnapshot=null;
+                    boolean pasted=false;
                     try{
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
@@ -211,7 +215,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
                         sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
                     }catch(Exception ex){
-                        if(undoSnapshot!=null)undo.commit(p,undoSnapshot,false);
+                        if(undoSnapshot!=null&&pasted)undo.commit(p,undoSnapshot,false);
                         sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));
                     }
                 }
