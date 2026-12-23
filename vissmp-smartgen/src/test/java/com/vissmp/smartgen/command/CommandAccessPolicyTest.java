@@ -1,0 +1,24 @@
+package com.vissmp.smartgen.command;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class CommandAccessPolicyTest {
+    @Test void onlyPositionCommandsUseSelectionPermission() {
+        assertEquals("vissmpgen.use", CommandAccessPolicy.requiredPermission("pos1"));
+        assertEquals("vissmpgen.use", CommandAccessPolicy.requiredPermission("POS2"));
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("copy"));
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("reload"));
+    }
+
+    @Test void limitsNonAdminSuggestionsToSelectionCommands() {
+        var suggestions = List.of("pos1", "pos2", "paste", "copy");
+        assertEquals(suggestions, CommandAccessPolicy.visibleSuggestions(suggestions, true, true));
+        assertEquals(List.of("pos1", "pos2"),
+                CommandAccessPolicy.visibleSuggestions(suggestions, false, true));
+        assertTrue(CommandAccessPolicy.visibleSuggestions(suggestions, false, false).isEmpty());
+    }
+}
