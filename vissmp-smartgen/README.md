@@ -15,6 +15,8 @@ This is a test build, not a production release. The automated tests do not repla
 Captured block data, container inventories, front/back sign text, armor stands and item frames (including glow item frames) are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support currently preserves armor-stand size/arms/base-plate flags, custom name and six equipment slots, plus item-frame facing, rotation and displayed item. Other entity types are intentionally ignored.
 
 ## Commands
+
+Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type.
 - `/vissmpgen list`
 - `/vissmpgen info <name>`
 - `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; displays footprint dimensions, terrain surface range/delta, blocked and liquid block counts, and a green (valid) or red (invalid) particle outline without changing blocks or entities.
