@@ -32,7 +32,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("import")){
-            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename> [confirm] [confirm]"));return true;}
+            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename> [confirm]"));return true;}
             if(store.get(a[1])!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
                 sender.sendMessage(plugin.msg("&eA structure named &f"+a[1]+"&e already exists."));
                 sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+a[1]+" confirm"));
