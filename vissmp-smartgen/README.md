@@ -16,7 +16,7 @@ Captured block data, container inventories, front/back sign text, armor stands a
 
 ## Commands
 
-Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type.
+Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type. The `vissmpgen.use` permission grants only `/vissmpgen pos1` and `/vissmpgen pos2` plus the selection wand; `vissmpgen.admin` grants the full command set and automatically includes selection access. Non-admin players only see selection commands in tab completion.
 - `/vissmpgen import <filename>` — import a Sponge `.schem` file from `plugins/VisSMP-SmartGen/schematics/` into SmartGen's native YAML structure store. No WorldEdit or other plugin is required.
 - `/vissmpgen imports` — list available `.schem` files in the import folder.
 - `/vissmpgen list`
