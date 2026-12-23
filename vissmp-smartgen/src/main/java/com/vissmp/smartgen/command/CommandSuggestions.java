@@ -42,6 +42,7 @@ public final class CommandSuggestions {
         }
 
         if (args.length == 3) {
+            if (sub.equals("capture")) return matching(List.of("confirm"), args[2]);
             if (sub.equals("delete")) return matching(List.of("confirm"), args[2]);
             if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
             if (sub.equals("biome")) return matching(List.of("all"), args[2]);
