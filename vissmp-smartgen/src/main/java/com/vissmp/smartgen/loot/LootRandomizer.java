@@ -8,7 +8,9 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
 
 /**
@@ -46,7 +48,8 @@ public final class LootRandomizer {
         int min = Math.min(result.length, Math.max(0, plugin.getConfig().getInt("loot.min-items", 3)));
         int max = Math.min(result.length, Math.max(min, plugin.getConfig().getInt("loot.max-items", 8)));
         int count = random.nextInt(min, max + 1);
-        int maxStack = Math.max(1, plugin.getConfig().getInt("loot.max-stack-size", 4));
+        int maxStack = Math.max(1, Math.min(64, plugin.getConfig().getInt("loot.max-stack-size", 4)));
+        Map<LootRarity, List<Material>> pools = new EnumMap<>(LootRarity.class);
 
         for (int i = 0; i < count; i++) {
             int common = weight(plugin, "common", 70);
@@ -57,8 +60,13 @@ public final class LootRandomizer {
                 common = 70; uncommon = 22; rare = 7; epic = 1;
             }
             LootRarity tier = LootRarity.roll(random, common, uncommon, rare, epic);
-            List<Material> pool = pool(plugin, tier);
-            if (pool.isEmpty()) pool = fallbackPool(plugin);
+            List<Material> pool = pools.computeIfAbsent(tier, value -> pool(plugin, value));
+            if (pool.isEmpty()) {
+                for (LootRarity fallback : LootRarity.values()) {
+                    List<Material> candidate = pools.computeIfAbsent(fallback, value -> pool(plugin, value));
+                    if (!candidate.isEmpty()) { pool = candidate; break; }
+                }
+            }
             if (pool.isEmpty()) break;
 
             Material material = pool.get(random.nextInt(pool.size()));
@@ -71,7 +79,8 @@ public final class LootRandomizer {
     }
 
     private static int weight(VisSMP plugin, String tier, int fallback) {
-        return Math.max(0, plugin.getConfig().getInt("loot.rarity-weights." + tier, fallback));
+        return Math.max(0, Math.min(1_000_000,
+                plugin.getConfig().getInt("loot.rarity-weights." + tier, fallback)));
     }
 
     private static List<Material> pool(VisSMP plugin, LootRarity tier) {
@@ -101,14 +110,6 @@ public final class LootRandomizer {
             if (tier.name().equalsIgnoreCase(rarity)) materials.add(material);
         }
         return materials;
-    }
-
-    private static List<Material> fallbackPool(VisSMP plugin) {
-        for (LootRarity tier : new LootRarity[]{LootRarity.COMMON, LootRarity.UNCOMMON, LootRarity.RARE, LootRarity.EPIC}) {
-            List<Material> materials = pool(plugin, tier);
-            if (!materials.isEmpty()) return materials;
-        }
-        return List.of();
     }
 
     private static int emptySlot(ItemStack[] contents, ThreadLocalRandom random) {
