@@ -49,7 +49,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biomes: "+ex.getMessage()));}
             }
             case "delete"->{
-                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" delete <name>"));return true;}
+                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" delete <name> confirm"));return true;}
+                if(store.get(a[1])==null){sender.sendMessage(plugin.msg("&cUnknown structure: "+a[1]));return true;}
+                if(a.length<3||!a[2].equalsIgnoreCase("confirm")){
+                    sender.sendMessage(plugin.msg("&eThis permanently deletes &f"+a[1]+"&e."));
+                    sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" delete "+a[1]+" confirm"));
+                    return true;
+                }
                 try{store.delete(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
