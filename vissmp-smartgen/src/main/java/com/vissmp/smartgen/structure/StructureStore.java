@@ -60,7 +60,8 @@ public final class StructureStore {
         for(int x=s.minX();x<=s.maxX();x++) for(int y=s.minY();y<=s.maxY();y++) for(int z=s.minZ();z<=s.maxZ();z++){
             Block b=w.getBlockAt(x,y,z); BlockState state=b.getState();
             String inv=null; String[] lines=null;
-            if(state instanceof Container c) inv=encodeItems(c.getInventory().getContents());
+            if(state instanceof Chest chest) inv=encodeItems(chest.getBlockInventory().getContents());
+            else if(state instanceof Container c) inv=encodeItems(c.getInventory().getContents());
             if(state instanceof Sign sign){lines=new String[8]; for(int i=0;i<4;i++){lines[i]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.FRONT).line(i));lines[i+4]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.BACK).line(i));}}
             entries.add(new BlockEntry(x-s.minX(),y-s.minY(),z-s.minZ(),b.getBlockData().getAsString(),inv,lines));
         }
@@ -310,7 +311,7 @@ public final class StructureStore {
                 b.setBlockData(blockData,false);
             }catch(IllegalArgumentException ex){plugin.getLogger().warning("Skipped invalid block data in "+s.name()+": "+e.data());continue;}
             BlockState state=b.getState();
-            if(e.inventory()!=null && state instanceof Container c)try{c.getInventory().setContents(decodeItems(e.inventory()));c.update(true,false);}catch(Exception ex){plugin.getLogger().warning("Could not restore container in "+s.name()+": "+ex.getMessage());}
+            if(e.inventory()!=null && state instanceof Container c)try{ItemStack[] contents=decodeItems(e.inventory());if(state instanceof Chest chest)chest.getBlockInventory().setContents(contents);else c.getInventory().setContents(contents);c.update(true,false);}catch(Exception ex){plugin.getLogger().warning("Could not restore container in "+s.name()+": "+ex.getMessage());}
             if(e.signLines()!=null && state instanceof Sign sign){for(int i=0;i<4;i++){sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i]));sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i+4]));}sign.update(true,false);}
         }
         for(EntityEntry e:s.entities()){
