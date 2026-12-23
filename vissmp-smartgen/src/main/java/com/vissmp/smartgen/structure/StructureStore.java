@@ -48,7 +48,13 @@ public final class StructureStore {
     public synchronized void delete(String name) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
+        File schematicsFolder=new File(plugin.getDataFolder(),"schematics");
+        File source=SchematicFileResolver.resolve(schematicsFolder,name);
         if(!file.delete())throw new IOException("Could not delete "+file.getName());
+        if(source!=null) {
+            File marker=new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled");
+            Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "+java.time.Instant.now()+"\\n",StandardCharsets.UTF_8);
+        }
         cache.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
@@ -114,10 +120,8 @@ public final class StructureStore {
             throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
         File schematicsFolder = new File(plugin.getDataFolder(), "schematics");
         Files.createDirectories(schematicsFolder.toPath());
-        File source = new File(schematicsFolder, name + ".schem");
-        if (!source.getCanonicalFile().toPath().startsWith(schematicsFolder.getCanonicalFile().toPath()))
-            throw new IOException("Invalid schematic path.");
-        if (!source.isFile()) throw new FileNotFoundException("Missing " + name + ".schem in plugins/VisSMP-SmartGen/schematics/.");
+        File source = SchematicFileResolver.resolve(schematicsFolder,name);
+        if (source==null) throw new FileNotFoundException("Missing "+name+".schem in plugins/VisSMP-SmartGen/schematics/.");
         long maxBlocks = plugin.getConfig().getLong("selection.max-blocks", 50000);
         SpongeSchematicReader.Parsed parsed = SpongeSchematicReader.read(source, maxBlocks);
         StructureDataValidator.validate(name, parsed.width(), parsed.height(), parsed.length(),
@@ -137,6 +141,8 @@ public final class StructureStore {
             Map<String,Object> row = new LinkedHashMap<>();
             row.put("x", entry.x()); row.put("y", entry.y()); row.put("z", entry.z());
             row.put("data", entry.data());
+            if(entry.inventory()!=null) row.put("inventory",entry.inventory());
+            if(entry.signLines()!=null) row.put("sign",Arrays.asList(entry.signLines()));
             rows.add(row);
         }
         yaml.set("blocks", rows);
@@ -147,6 +153,7 @@ public final class StructureStore {
         Structure imported = new Structure(name, parsed.width(), parsed.height(), parsed.length(),
                 parsed.blocks(), List.of(), rarity, Set.copyOf(biomes));
         cache.put(name, imported);
+        Files.deleteIfExists(new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled").toPath());
         return imported;
     }
 
@@ -159,14 +166,16 @@ public final class StructureStore {
         if (files == null) return List.of();
         return Arrays.stream(files).map(file -> file.getName().substring(0, file.getName().length() - 6))
                 .filter(name -> name.matches("[A-Za-z0-9_-]{1,32}"))
-                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+                .collect(java.util.stream.Collectors.toCollection(() -> new TreeSet<>(String.CASE_INSENSITIVE_ORDER)))
+                .stream().toList();
     }
 
     public synchronized void loadAll(){
         cache.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
-        File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));if(files==null)return;
+        File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));
+        if(files==null) files=new File[0];
         for(File f:files)try{
             String fileName=f.getName();
             String fallback=fileName.substring(0,fileName.length()-4);
@@ -241,6 +250,8 @@ public final class StructureStore {
         try {
             for (String name : availableSchematics()) {
                 if (cache.containsKey(name)) continue;
+                File marker=new File(new File(plugin.getDataFolder(),"schematics"),name.toLowerCase(Locale.ROOT)+".disabled");
+                if(marker.isFile()) continue;
                 try {
                     Structure structure = importSchematic(name);
                     imported++;
