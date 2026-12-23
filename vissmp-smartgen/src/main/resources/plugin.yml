@@ -13,6 +13,8 @@ permissions:
   vissmpgen.admin:
     description: Full SmartGen administration.
     default: op
+    children:
+      vissmpgen.use: true
   vissmpgen.use:
     description: Use SmartGen selection wand and position commands.
     default: op
