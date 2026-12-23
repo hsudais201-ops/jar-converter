@@ -1,3 +1,7 @@
+schematics:
+  # Automatically import new .schem files at startup/reload for natural terrain generation.
+  # Existing saved structures with the same name are preserved.
+  auto-import: true
 generation:
   enabled: true
   # Evaluated only when a new chunk is generated; this is a post-generation placer.
