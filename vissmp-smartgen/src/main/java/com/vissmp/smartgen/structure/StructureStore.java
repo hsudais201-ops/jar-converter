@@ -81,16 +81,8 @@ public final class StructureStore {
         World w=origin.getWorld(); if(w==null)throw new IllegalArgumentException("World is unavailable.");
         for(BlockEntry e:s.blocks()){
             if(clearAir==false && Bukkit.createBlockData(e.data()).getMaterial().isAir()) continue;
-            int x=e.x(), z=e.z();
-            if(mirror==Mirror.LEFT_RIGHT) z=s.depth()-1-z;
-            else if(mirror==Mirror.FRONT_BACK) x=s.width()-1-x;
-            int tx=x,tz=z;
-            switch(rotation){
-                case CLOCKWISE_90 -> {tx=s.depth()-1-z;tz=x;}
-                case CLOCKWISE_180 -> {tx=s.width()-1-x;tz=s.depth()-1-z;}
-                case COUNTERCLOCKWISE_90 -> {tx=z;tz=s.width()-1-x;}
-                default -> {}
-            }
+            StructureTransform.Offset offset=StructureTransform.apply(e.x(),e.z(),s.width(),s.depth(),rotation,mirror);
+            int tx=offset.x(),tz=offset.z();
             Block b=w.getBlockAt(origin.getBlockX()+tx,origin.getBlockY()+e.y(),origin.getBlockZ()+tz);
             try{
                 org.bukkit.block.data.BlockData blockData=Bukkit.createBlockData(e.data());
