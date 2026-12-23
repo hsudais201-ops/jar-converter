@@ -21,6 +21,15 @@ class MobSpawnManagerTest {
     }
 
     @Test
+    void aquaticMobsRequireWaterWhileLandMobsUseGround() {
+        assertTrue(MobSpawnManager.requiresWater(EntityType.COD));
+        assertTrue(MobSpawnManager.requiresWater(EntityType.AXOLOTL));
+        assertTrue(MobSpawnManager.requiresWater(EntityType.TROPICAL_FISH));
+        assertFalse(MobSpawnManager.requiresWater(EntityType.ZOMBIE));
+        assertFalse(MobSpawnManager.requiresWater(EntityType.COW));
+    }
+
+    @Test
     void ordinaryMobsAreSelectableButBossesAndPlayersAreNot() {
         assertTrue(MobSpawnManager.isAllowed(EntityType.ZOMBIE));
         assertTrue(MobSpawnManager.isAllowed(EntityType.COW));
