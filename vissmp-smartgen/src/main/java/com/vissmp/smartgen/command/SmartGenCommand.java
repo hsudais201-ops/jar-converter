@@ -67,17 +67,28 @@ public final class SmartGenCommand implements CommandExecutor {
                     sender.sendMessage(plugin.msg("&cRotation: NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, RANDOM. Mirror: NONE, LEFT_RIGHT, FRONT_BACK."));return true;
                 }
                 Location at=p.getLocation().getBlock().getLocation();
-                String problem=engine.testPlacement(st,at,rotation,mirror);
-                if(problem!=null){sender.sendMessage(plugin.msg("&cTest failed: "+problem));return true;}
+                var report=engine.inspectPlacement(st,at,rotation,mirror);
                 if(sub.equals("test")){
-                    engine.showPlacementPreview(st,at,rotation,mirror);
-                    int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
-                    int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
-                    sender.sendMessage(plugin.msg("&aTest passed: &f"+st.name()+" &acan fit here."));
-                    sender.sendMessage(plugin.msg("&7Preview: "+width+"x"+st.height()+"x"+depth+" at "+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ()+" in "+at.getWorld().getName()+"."));
-                    sender.sendMessage(plugin.msg("&7Temporary outline shown with particles. No blocks or entities were changed."));
-                    sender.sendMessage(plugin.msg("&7Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
+                    engine.showPlacementPreview(st,at,rotation,mirror,report.valid());
+                    sender.sendMessage(plugin.msg((report.valid()?"&aTest passed: &f":"&cTest failed: &f")+st.name()));
+                    sender.sendMessage(plugin.msg("&7Footprint: "+report.width()+"x"+report.height()+"x"+report.depth()
+                            +" at "+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ()+" in "+at.getWorld().getName()+"."));
+                    sender.sendMessage(plugin.msg("&7Terrain: surface Y "+report.minSurfaceY()+" to "+report.maxSurfaceY()
+                            +" (delta "+report.terrainDelta()+", limit "+plugin.getConfig().getInt("generation.max-terrain-delta",4)+")."));
+                    sender.sendMessage(plugin.msg("&7Collision scan: "+report.blockedBlocks()+" blocked block(s), "
+                            +report.protectedLiquidBlocks()+" liquid block(s)."));
+                    if(report.valid()){
+                        sender.sendMessage(plugin.msg("&aGreen outline: all placement checks passed."));
+                        sender.sendMessage(plugin.msg("&7Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
+                    }else{
+                        for(String issue:report.issues())sender.sendMessage(plugin.msg("&cIssue: "+issue));
+                        sender.sendMessage(plugin.msg("&cRed outline: placement is currently unsafe. No blocks or entities were changed."));
+                    }
                 }else{
+                    if(!report.valid()){
+                        sender.sendMessage(plugin.msg("&cSpawn blocked: "+report.issues().get(0)));
+                        return true;
+                    }
                     try{
                         store.paste(st,at,rotation,mirror,false);
                         engine.recordManualPlacement(at,st.name(),
