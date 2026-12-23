@@ -21,10 +21,13 @@ Captured block data, container inventories, front/back sign text, armor stands a
 ## Commands
 - `/vissmpgen list`
 - `/vissmpgen info <name>`
-- `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; displays the transformed footprint dimensions and a temporary particle outline without changing blocks or entities.\n- `/vissmpgen spawn <name> [rotation] [mirror]` — place a structure at your current block location after the generation safety checks pass.\n- `/vissmpgen paste <name> [rotation] [mirror]` — direct administrative paste (bypasses generation safety checks).
+- `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; displays the transformed footprint dimensions and a temporary particle outline without changing blocks or entities.
+- `/vissmpgen spawn <name> [rotation] [mirror]` — place a structure at your current block location after the generation safety checks pass.
+- `/vissmpgen paste <name> [rotation] [mirror]` — direct administrative paste (bypasses generation safety checks).
 - `/vissmpgen generate <name>` — safe manual placement alias (same checks as `spawn`).
 - `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.
-- `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.\n- `/vissmpgen tune <setting> <value>` — adjust generation live and save the setting: `chance` (0–1), `spacing` (blocks), `mindistance`, `maxdistance`, `terrain` (0–64), `repeatcooldown` (0–100), `attempts` (1–16 positions per structure), `candidates` (1–20 weighted structure types), `rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, `RANDOM`) or `mirror` (`true`/`false`).
+- `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
+- `/vissmpgen tune <setting> <value>` — adjust generation live and save the setting: `chance` (0–1), `spacing` (blocks), `mindistance`, `maxdistance`, `terrain` (0–64), `repeatcooldown` (0–100), `attempts` (1–16 positions per structure), `candidates` (1–20 weighted structure types), `rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, `RANDOM`) or `mirror` (`true`/`false`).
 - `/vissmpgen reload`
 
 ## Generation
