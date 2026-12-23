@@ -18,6 +18,7 @@ public final class SpongeSchematicReader {
     public record Parsed(int width, int height, int length, List<StructureStore.BlockEntry> blocks) {}
     private static final int MAX_NBT_DEPTH = 64;
     private static final int MAX_COLLECTION = 2_000_000;
+    private static final long MAX_DECOMPRESSED_BYTES = 128L * 1024 * 1024;
 
     private SpongeSchematicReader() {}
 
@@ -27,7 +28,7 @@ public final class SpongeSchematicReader {
         long size = Files.size(file.toPath());
         if (size <= 0 || size > 64L * 1024 * 1024) throw new IOException("Schematic must be between 1 byte and 64 MiB.");
         try (BufferedInputStream raw = new BufferedInputStream(Files.newInputStream(file.toPath()));
-             InputStream decoded = decompressed(raw);
+             InputStream decoded = new BoundedInputStream(decompressed(raw), MAX_DECOMPRESSED_BYTES);
              DataInputStream in = new DataInputStream(decoded)) {
             int rootType = in.readUnsignedByte();
             if (rootType != 10) throw new IOException("Invalid NBT root tag.");
@@ -215,6 +216,28 @@ public final class SpongeSchematicReader {
 
     private static long positionKey(int x, int y, int z) {
         return (((long) x) << 42) | (((long) y) << 21) | z;
+    }
+
+    /** Caps gzip expansion so a small compressed file cannot exhaust server memory. */
+    private static final class BoundedInputStream extends FilterInputStream {
+        private long remaining;
+        private BoundedInputStream(InputStream input,long limit){super(input);remaining=limit;}
+        @Override public int read() throws IOException {
+            if(remaining==0){
+                if(super.read()==-1)return -1;
+                throw new IOException("Decompressed schematic exceeds the 128 MiB safety limit.");
+            }
+            int value=super.read();
+            if(value!=-1)remaining--;
+            return value;
+        }
+        @Override public int read(byte[] buffer,int offset,int length) throws IOException {
+            if(length==0)return 0;
+            if(remaining==0)return read()==-1?-1:0;
+            int count=super.read(buffer,offset,(int)Math.min((long)length,remaining));
+            if(count>0)remaining-=count;
+            return count;
+        }
     }
 
     private static InputStream decompressed(BufferedInputStream in) throws IOException {
