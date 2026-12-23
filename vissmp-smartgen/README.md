@@ -20,10 +20,10 @@ Captured block data, container inventories, front/back sign text, armor stands a
 ## Commands
 - `/vissmpgen list`
 - `/vissmpgen info <name>`
-- `/vissmpgen paste <name>` — place at your current block location.
+- `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; does not change blocks or entities.\n- `/vissmpgen spawn <name> [rotation] [mirror]` — place a structure at your current block location after the generation safety checks pass.\n- `/vissmpgen paste <name> [rotation] [mirror]` — direct administrative paste (bypasses generation safety checks).
 - `/vissmpgen generate <name>` — manual placement alias.
 - `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.
-- `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
+- `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.\n- `/vissmpgen tune <setting> <value>` — adjust generation live and save the setting: `chance` (0–1), `spacing` (blocks), `mindistance`, `maxdistance`, `terrain` (0–64), `rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, `RANDOM`) or `mirror` (`true`/`false`).
 - `/vissmpgen reload`
 
 ## Generation
