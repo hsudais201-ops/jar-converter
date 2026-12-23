@@ -5,6 +5,7 @@ import com.vissmp.smartgen.selection.SelectionManager;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.generation.GenerationEngine;
 import org.bukkit.Location;
+import org.bukkit.block.Biome;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
 import org.bukkit.block.structure.StructureRotation;
@@ -26,6 +27,27 @@ public final class SmartGenCommand implements CommandExecutor {
         switch(sub){
             case "pos1","pos2"->{if(a.length<4){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <x> <y> <z>"));return true;}try{selections.set(p,sub.equals("pos1")?1:2,new Location(p.getWorld(),Integer.parseInt(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3])));sender.sendMessage(plugin.msg("&a"+sub+" set."));}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cCoordinates must be integers."));}}
             case "capture"->{if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" capture <name>"));return true;}var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&aCaptured structure &f"+a[1]+"&a. Use /"+label+" list."));}catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}}
+            case "rarity"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rarity <name> <weight>"));return true;}
+                try{double weight=Double.parseDouble(a[2]);store.setRarity(a[1],weight);sender.sendMessage(plugin.msg("&aUpdated "+a[1]+" rarity to "+weight+"."));}
+                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update rarity: "+ex.getMessage()));}
+            }
+            case "biome"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" biome <name> <BIOME[,BIOME...]|all>"));return true;}
+                try{
+                    Set<String> allowed=new java.util.TreeSet<>();
+                    if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
+                        String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
+                    }
+                    store.setBiomes(a[1],allowed);
+                    sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" biomes: "+String.join(", ",allowed)));
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biomes: "+ex.getMessage()));}
+            }
+            case "delete"->{
+                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" delete <name>"));return true;}
+                try{store.delete(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
+                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
+            }
             case "paste","generate"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
                 var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure."));return true;}
@@ -44,5 +66,5 @@ public final class SmartGenCommand implements CommandExecutor {
             default->help(sender);
         }return true;
     }
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, paste <name> [rotation] [mirror], generate <name>, list, info <name>, status, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, paste <name> [rotation] [mirror], generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name>, list, info <name>, status, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
