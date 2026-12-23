@@ -54,7 +54,7 @@ public final class SmartGenCommand implements CommandExecutor {
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
 
-            case "test","spawn"->{
+            case "test","spawn","generate"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
                 var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure. Use /"+label+" list."));return true;}
                 StructureRotation rotation=StructureRotation.NONE;Mirror mirror=Mirror.NONE;
@@ -96,7 +96,7 @@ public final class SmartGenCommand implements CommandExecutor {
                     sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+a[1]+"&a to &f"+a[2]+"&a."));
                 }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
             }
-            case "paste","generate"->{
+            case "paste"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
                 var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure."));return true;}
                 StructureRotation rotation=StructureRotation.NONE; Mirror mirror=Mirror.NONE;
