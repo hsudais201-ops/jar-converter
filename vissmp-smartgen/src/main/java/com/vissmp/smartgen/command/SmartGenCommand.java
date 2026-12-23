@@ -5,6 +5,9 @@ import com.vissmp.smartgen.selection.SelectionManager;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.structure.PlacementUndoManager;
 import com.vissmp.smartgen.generation.GenerationEngine;
+import com.vissmp.smartgen.loot.LootRandomizer;
+import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.command.*;
@@ -61,6 +64,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
+            case "loot"->{lootCommand(p,a,label);}
             case "remove"->{
                 var region=selections.get(p);
                 if(region==null){sender.sendMessage(plugin.msg("&cSelect two corners of the world structure first."));return true;}
@@ -311,5 +315,52 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+
+    private void lootCommand(Player player,String[] args,String label){
+        if(args.length<2||(!args[1].equalsIgnoreCase("mark")&&!args[1].equalsIgnoreCase("unmark"))){
+            player.sendMessage(plugin.msg("&eUsage: /"+label+" loot <mark|unmark>"));
+            player.sendMessage(plugin.msg("&7Look at an empty chest, barrel or shulker box within 6 blocks."));
+            return;
+        }
+        Block target=player.getTargetBlockExact(6);
+        if(target==null||!(target.getState() instanceof Container container)){
+            player.sendMessage(plugin.msg("&cLook directly at a chest, barrel or shulker box within 6 blocks."));
+            return;
+        }
+        var inventory=container.getInventory();
+        if(args[1].equalsIgnoreCase("mark")){
+            for(var item:inventory.getContents()){
+                if(item!=null&&!item.getType().isAir()&&!LootRandomizer.isMarker(item)){
+                    player.sendMessage(plugin.msg("&cThis container is not empty. Empty it before marking it as a SmartGen loot container."));
+                    return;
+                }
+            }
+            inventory.clear();
+            inventory.setItem(0,LootRandomizer.createMarker());
+            if(!container.update(true,false)){
+                player.sendMessage(plugin.msg("&cCould not save the loot marker to this container."));
+                return;
+            }
+            player.sendMessage(plugin.msg("&aMarked this container as a SmartGen random-loot container. Capture the structure to save it."));
+        }else{
+            boolean removed=false;
+            for(int slot=0;slot<inventory.getSize();slot++){
+                if(LootRandomizer.isMarker(inventory.getItem(slot))){
+                    inventory.setItem(slot,null);
+                    removed=true;
+                }
+            }
+            if(!removed){
+                player.sendMessage(plugin.msg("&cThis container is not marked as a SmartGen loot container."));
+                return;
+            }
+            if(!container.update(true,false)){
+                player.sendMessage(plugin.msg("&cCould not remove the loot marker."));
+                return;
+            }
+            player.sendMessage(plugin.msg("&aRemoved the SmartGen loot marker."));
+        }
+    }
+
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
