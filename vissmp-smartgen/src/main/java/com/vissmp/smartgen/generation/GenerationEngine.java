@@ -164,6 +164,70 @@ public final class GenerationEngine implements Listener {
 
 
     /**
+     * Builds an administrator-facing report. This performs no world modifications.
+     * Surface and collision measurements are informational; the authoritative validity
+     * result comes from the same safety checks used by actual placement.
+     */
+    public PlacementReport inspectPlacement(StructureStore.Structure structure, Location at,
+                                            StructureRotation rotation, Mirror mirror) {
+        int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        if (at == null || at.getWorld() == null) {
+            return new PlacementReport(false, width, structure.height(), depth, 0, 0, 0, 0,
+                    List.of("World is unavailable."));
+        }
+
+        World world = at.getWorld();
+        int minSurface = Integer.MAX_VALUE;
+        int maxSurface = Integer.MIN_VALUE;
+        try {
+            for (int x = 0; x < width; x++) {
+                for (int z = 0; z < depth; z++) {
+                    int surface = world.getHighestBlockYAt(at.getBlockX() + x, at.getBlockZ() + z);
+                    minSurface = Math.min(minSurface, surface);
+                    maxSurface = Math.max(maxSurface, surface);
+                }
+            }
+        } catch (RuntimeException ex) {
+            minSurface = at.getBlockY();
+            maxSurface = at.getBlockY();
+        }
+
+        int blocked = 0;
+        int liquids = 0;
+        List<String> replaceable = plugin.getConfig().getStringList("generation.replaceable-materials");
+        for (var entry : structure.blocks()) {
+            Material material;
+            try {
+                material = materialCache.computeIfAbsent(entry.data(),
+                        value -> Bukkit.createBlockData(value).getMaterial());
+            } catch (IllegalArgumentException ex) {
+                blocked++;
+                continue;
+            }
+            if (material.isAir()) continue;
+            StructureTransform.Offset offset = StructureTransform.apply(
+                    entry.x(), entry.z(), structure.width(), structure.depth(), rotation, mirror);
+            int y = at.getBlockY() + entry.y();
+            if (y < world.getMinHeight() || y >= world.getMaxHeight()) {
+                blocked++;
+                continue;
+            }
+            var target = world.getBlockAt(at.getBlockX() + offset.x(), y, at.getBlockZ() + offset.z());
+            if (target.isLiquid()) liquids++;
+            if (!target.isEmpty() && !target.isReplaceable() && !replaceable.contains(target.getType().name()))
+                blocked++;
+        }
+
+        String failure = testPlacement(structure, at, rotation, mirror);
+        List<String> issues = failure == null ? List.of() : List.of(failure);
+        return new PlacementReport(failure == null, width, structure.height(), depth,
+                minSurface == Integer.MAX_VALUE ? at.getBlockY() : minSurface,
+                maxSurface == Integer.MIN_VALUE ? at.getBlockY() : maxSurface,
+                blocked, liquids, issues);
+    }
+
+    /**
      * Performs the same safety checks used by random generation without changing the world.
      * Returns null when the selected structure can be placed at the requested location.
      */
@@ -208,6 +272,12 @@ public final class GenerationEngine implements Listener {
      */
     public void showPlacementPreview(StructureStore.Structure structure, Location at,
                                      StructureRotation rotation, Mirror mirror) {
+        showPlacementPreview(structure, at, rotation, mirror, true);
+    }
+
+    /** Shows a green outline for valid placement or a red outline when validation fails. */
+    public void showPlacementPreview(StructureStore.Structure structure, Location at,
+                                     StructureRotation rotation, Mirror mirror, boolean valid) {
         if (at == null || at.getWorld() == null) return;
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
@@ -217,25 +287,26 @@ public final class GenerationEngine implements Listener {
         World world = at.getWorld();
         int baseY = at.getBlockY();
         for (int x = 0; x <= width; x += step) {
-            particle(world, at.getBlockX() + x, baseY, at.getBlockZ());
-            particle(world, at.getBlockX() + x, baseY, at.getBlockZ() + depth);
-            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ());
-            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ() + depth);
+            particle(world, at.getBlockX() + x, baseY, at.getBlockZ(), valid);
+            particle(world, at.getBlockX() + x, baseY, at.getBlockZ() + depth, valid);
+            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ(), valid);
+            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ() + depth, valid);
         }
         for (int z = 0; z <= depth; z += step) {
-            particle(world, at.getBlockX(), baseY, at.getBlockZ() + z);
-            particle(world, at.getBlockX() + width, baseY, at.getBlockZ() + z);
-            particle(world, at.getBlockX(), baseY + height, at.getBlockZ() + z);
-            particle(world, at.getBlockX() + width, baseY + height, at.getBlockZ() + z);
+            particle(world, at.getBlockX(), baseY, at.getBlockZ() + z, valid);
+            particle(world, at.getBlockX() + width, baseY, at.getBlockZ() + z, valid);
+            particle(world, at.getBlockX(), baseY + height, at.getBlockZ() + z, valid);
+            particle(world, at.getBlockX() + width, baseY + height, at.getBlockZ() + z, valid);
         }
         for (int[] corner : new int[][]{{0,0},{width,0},{0,depth},{width,depth}}) {
             for (int y = 1; y < height; y += Math.max(1, height / 12))
-                particle(world, at.getBlockX() + corner[0], baseY + y, at.getBlockZ() + corner[1]);
+                particle(world, at.getBlockX() + corner[0], baseY + y, at.getBlockZ() + corner[1], valid);
         }
     }
 
-    private void particle(World world, int x, int y, int z) {
-        world.spawnParticle(Particle.END_ROD, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, 0);
+    private void particle(World world, int x, int y, int z, boolean valid) {
+        Particle.DustOptions dust = new Particle.DustOptions(valid ? Color.LIME : Color.RED, 1.0f);
+        world.spawnParticle(Particle.REDSTONE, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, dust);
     }
 
     private StructureRotation chooseRotation() {
