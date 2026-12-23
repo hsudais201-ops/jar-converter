@@ -1,0 +1,47 @@
+package com.vissmp.smartgen.structure;
+
+import org.junit.jupiter.api.Test;
+import java.util.List;
+import java.util.Set;
+import static org.junit.jupiter.api.Assertions.*;
+
+class StructureDataValidatorTest {
+    private static StructureStore.BlockEntry block(int x, int y, int z) {
+        return new StructureStore.BlockEntry(x, y, z, "minecraft:stone", null, null);
+    }
+
+    @Test void acceptsValidStructure() {
+        assertDoesNotThrow(() -> StructureDataValidator.validate(
+                "castle_1", 2, 3, 4, List.of(block(0, 0, 0), block(1, 2, 3)), 1, Set.of()));
+    }
+
+    @Test void rejectsInvalidDimensionsAndExcessiveVolume() {
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 0, 1, 1, List.of(block(0, 0, 0)), 1, Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 512, 512, 512, List.of(block(0, 0, 0)), 1, Set.of()));
+    }
+
+    @Test void rejectsOutOfBoundsAndDuplicateCoordinates() {
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 2, 2, 2, List.of(block(2, 0, 0)), 1, Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 2, 2, 2, List.of(block(0, 0, 0), block(0, 0, 0)), 1, Set.of()));
+    }
+
+    @Test void rejectsInvalidNamesRarityBlockDataAndSigns() {
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "../castle", 1, 1, 1, List.of(block(0, 0, 0)), 1, Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 1, 1, 1, List.of(block(0, 0, 0)), Double.NaN, Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0," ",null,null)), 1, Set.of()));
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0,"minecraft:oak_sign",null,new String[]{"one"})), 1, Set.of()));
+    }
+
+    @Test void rejectsInvalidInventoryPayload() {
+        assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
+                "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0,"minecraft:chest","not base64",null)), 1, Set.of()));
+    }
+}
