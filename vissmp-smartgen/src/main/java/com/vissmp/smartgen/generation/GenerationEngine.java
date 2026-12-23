@@ -238,6 +238,13 @@ public final class GenerationEngine implements Listener {
         return eligible.get(eligible.size() - 1);
     }
 
+    private boolean withinSpawnDistance(Location at, Location spawn) {
+        double distanceSquared = at.distanceSquared(spawn);
+        double min = plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500);
+        double max = plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000);
+        return distanceSquared >= min * min && distanceSquared <= max * max;
+    }
+
     private boolean tooClose(Location at) {
         double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
         if (min <= 0) return false;
