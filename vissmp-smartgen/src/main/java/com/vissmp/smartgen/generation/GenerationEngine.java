@@ -402,6 +402,11 @@ public final class GenerationEngine implements Listener {
                 border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
     }
 
+    /** Returns the median surface base Y for a complete structure footprint, or empty on steep terrain. */
+    public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
+        return terrainBaseY(world, startX, startZ, width, depth);
+    }
+
     private OptionalInt terrainBaseY(World world, int startX, int startZ, int width, int depth) {
         int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
         int[] surfaceHeights = new int[Math.multiplyExact(width, depth)];
