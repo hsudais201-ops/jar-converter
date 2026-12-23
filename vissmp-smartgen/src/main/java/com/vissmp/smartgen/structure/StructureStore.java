@@ -14,6 +14,8 @@ import org.bukkit.util.io.BukkitObjectInputStream;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import java.io.*;
 import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.charset.StandardCharsets;
 import java.util.*;
 
 public final class StructureStore {
@@ -34,13 +36,13 @@ public final class StructureStore {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); y.save(file);
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),rarity,old.biomes()));
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); y.save(file);
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),Set.copyOf(biomes)));
     }
     public synchronized void delete(String name) throws IOException {
@@ -101,7 +103,7 @@ public final class StructureStore {
             m.put("customNameVisible",e.customNameVisible());m.put("invulnerable",e.invulnerable());
             m.put("gravity",e.gravity());m.put("small",e.small());m.put("arms",e.arms());m.put("basePlate",e.basePlate());
             m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());entityRows.add(m);}
-        yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
+        yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); saveAtomically(yml,out);
         Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);return true;
     }
     public synchronized void loadAll(){
@@ -168,6 +170,24 @@ public final class StructureStore {
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
         }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
     }
+    /** Writes a complete YAML snapshot before replacing the previous valid file. */
+    private static void saveAtomically(YamlConfiguration yaml, File destination) throws IOException {
+        File parent = destination.getParentFile();
+        if (parent != null) Files.createDirectories(parent.toPath());
+        File temporary = File.createTempFile(destination.getName(), ".tmp", parent);
+        try {
+            Files.writeString(temporary.toPath(), yaml.saveToString(), StandardCharsets.UTF_8);
+            try {
+                Files.move(temporary.toPath(), destination.toPath(),
+                        StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+            } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                Files.move(temporary.toPath(), destination.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally {
+            Files.deleteIfExists(temporary.toPath());
+        }
+    }
+
     private static int requiredInt(YamlConfiguration y,String path){
         Object value=y.get(path);
         if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
