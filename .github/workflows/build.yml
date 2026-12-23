@@ -333,22 +333,14 @@ jobs:
           # A defeated companion leaves the saved party selection; it can be summoned again manually.
           combat_path = source_root / "PalCombatListener.java"
           combat_text = combat_path.read_text()
-          old_death = """            try {
-                plugin.activePals().remove(UUID.fromString(deadPalId));
-            } catch (IllegalArgumentException ignored) {
-                plugin.getLogger().warning("A summoned Pal had an invalid persistent ID.");
-            }"""
-          new_death = """            try {
-                UUID palId = UUID.fromString(deadPalId);
+          old_death_line = "plugin.activePals().remove(UUID.fromString(deadPalId));"
+          new_death_line = """UUID palId = UUID.fromString(deadPalId);
                 String ownerValue = dead.getPersistentDataContainer().get(plugin.summonedOwnerKey(), PersistentDataType.STRING);
                 plugin.activePals().remove(palId);
-                if (ownerValue != null) plugin.setPalActive(UUID.fromString(ownerValue), palId, false);
-            } catch (IllegalArgumentException ignored) {
-                plugin.getLogger().warning("A summoned Pal had invalid owner or Pal metadata.");
-            }"""
-          if old_death not in combat_text:
+                if (ownerValue != null) plugin.setPalActive(UUID.fromString(ownerValue), palId, false);"""
+          if old_death_line not in combat_text:
               raise SystemExit("Pal death cleanup insertion point missing")
-          combat_path.write_text(combat_text.replace(old_death, new_death, 1))
+          combat_path.write_text(combat_text.replace(old_death_line, new_death_line, 1))
           print("Added persistent party cleanup when a summoned Pal dies")
 
 
