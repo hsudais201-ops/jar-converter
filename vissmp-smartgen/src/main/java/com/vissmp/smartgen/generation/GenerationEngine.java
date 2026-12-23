@@ -100,6 +100,41 @@ public final class GenerationEngine implements Listener {
         }
     }
 
+
+    /**
+     * Performs the same safety checks used by random generation without changing the world.
+     * Returns null when the selected structure can be placed at the requested location.
+     */
+    public String testPlacement(StructureStore.Structure structure, Location at,
+                                StructureRotation rotation, Mirror mirror) {
+        if (at == null || at.getWorld() == null) return "World is unavailable.";
+        World world = at.getWorld();
+        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
+        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName()))
+            return "This world is not enabled for structure generation.";
+        int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        if (at.getBlockY() < world.getMinHeight()
+                || at.getBlockY() + structure.height() > world.getMaxHeight())
+            return "The structure would exceed the world's height limits.";
+        if (!insideWorldBorder(at, width, depth))
+            return "The structure would cross the world border or its safety padding.";
+        if (!terrainOkay(at, width, depth))
+            return "Terrain slope is too steep for the configured maximum terrain delta.";
+        if (!spaceOkay(at, structure, rotation, mirror))
+            return "The target area is blocked, contains protected liquids, or is not replaceable.";
+        if (!structure.biomes().isEmpty()
+                && !structure.biomes().contains(world.getBiome(at.getBlockX(), at.getBlockY() - 1,
+                        at.getBlockZ()).name()))
+            return "The current biome is not allowed for this structure.";
+        double distance = at.distance(world.getSpawnLocation());
+        if (distance < plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500)
+                || distance > plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000))
+            return "This location is outside the configured spawn-distance range.";
+        if (tooClose(at)) return "Another generated structure is inside the configured minimum spacing.";
+        return null;
+    }
+
     private StructureRotation chooseRotation() {
         String setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
         if (setting == null || setting.equalsIgnoreCase("RANDOM")) {
