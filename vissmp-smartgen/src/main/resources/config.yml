@@ -5,6 +5,8 @@ generation:
   min-distance-from-spawn: 500
   max-distance-from-spawn: 10000
   min-spacing: 300
+  # Skip the most recently placed structure types when alternatives are available.
+  structure-repeat-cooldown: 3
   max-terrain-delta: 4
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
