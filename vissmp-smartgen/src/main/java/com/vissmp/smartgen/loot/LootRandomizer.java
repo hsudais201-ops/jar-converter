@@ -6,6 +6,8 @@ import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.NamespacedKey;
+import org.bukkit.persistence.PersistentDataType;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
@@ -20,6 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class LootRandomizer {
     public static final String MARKER_NAME = "SmartGen Loot Chest";
     private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+    private static final String MARKER_KEY = "random_loot_container";
 
     private LootRandomizer() {}
 
@@ -36,28 +39,29 @@ public final class LootRandomizer {
         ItemStack[] copy = cloneContents(source == null ? new ItemStack[0] : source);
         if (!plugin.getConfig().getBoolean("loot.auto-detect", true) || !isLootContainer(type) || copy.length == 0)
             return copy;
-        copy[0] = createMarker();
+        copy[0] = createMarker(plugin);
         return copy;
     }
 
-    public static ItemStack createMarker() {
+    public static ItemStack createMarker(VisSMP plugin) {
         ItemStack marker = new ItemStack(Material.PAPER);
         ItemMeta meta = marker.getItemMeta();
         meta.displayName(Component.text(MARKER_NAME));
+        meta.getPersistentDataContainer().set(new NamespacedKey(plugin, MARKER_KEY), PersistentDataType.BYTE, (byte) 1);
         marker.setItemMeta(meta);
         return marker;
     }
 
-    public static boolean isMarker(ItemStack item) {
+    public static boolean isMarker(VisSMP plugin, ItemStack item) {
         if (item == null || item.getType() != Material.PAPER || !item.hasItemMeta()) return false;
-        Component name = item.getItemMeta().displayName();
-        return name != null && MARKER_NAME.equals(PLAIN.serialize(name));
+        return item.getItemMeta().getPersistentDataContainer().has(
+                new NamespacedKey(plugin, MARKER_KEY), PersistentDataType.BYTE);
     }
 
     public static ItemStack[] randomizeIfMarked(VisSMP plugin, ItemStack[] source) {
         if (source == null) return new ItemStack[0];
         boolean marked = false;
-        for (ItemStack item : source) if (isMarker(item)) { marked = true; break; }
+        for (ItemStack item : source) if (isMarker(plugin, item)) { marked = true; break; }
         if (!marked) return cloneContents(source);
 
         ItemStack[] result = new ItemStack[source.length];
