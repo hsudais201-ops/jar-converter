@@ -55,9 +55,13 @@ public final class SpongeSchematicReader {
             for (Map.Entry<?, ?> entry : palette.entrySet()) {
                 if (!(entry.getKey() instanceof String state) || !(entry.getValue() instanceof Number id))
                     throw new IOException("Invalid schematic palette.");
-                int paletteId = id.intValue();
-                if (paletteId < 0 || states.put(paletteId, state) != null)
-                    throw new IOException("Duplicate or negative palette id.");
+                double rawId = id.doubleValue();
+                if (!Double.isFinite(rawId) || rawId != Math.rint(rawId)
+                        || rawId < 0 || rawId > MAX_COLLECTION)
+                    throw new IOException("Invalid or excessive palette id.");
+                int paletteId = (int) rawId;
+                if (states.put(paletteId, state) != null)
+                    throw new IOException("Duplicate palette id.");
                 try { Bukkit.createBlockData(state); }
                 catch (IllegalArgumentException ex) { throw new IOException("Unsupported block state in palette: " + state, ex); }
             }
@@ -71,6 +75,8 @@ public final class SpongeSchematicReader {
                 while (true) {
                     if (cursor >= packed.length || shift > 28) throw new IOException("Truncated or invalid VarInt block data.");
                     int next = packed[cursor++] & 0xff;
+                    if (shift == 28 && (next & 0xf0) != 0)
+                        throw new IOException("Block data VarInt exceeds 32-bit range.");
                     value |= (next & 0x7f) << shift;
                     if ((next & 0x80) == 0) break;
                     shift += 7;
