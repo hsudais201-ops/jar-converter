@@ -17,6 +17,8 @@ Captured block data, container inventories, front/back sign text, armor stands a
 ## Commands
 
 Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type.
+- `/vissmpgen import <filename>` — import a Sponge `.schem` file from `plugins/VisSMP-SmartGen/schematics/` into SmartGen's native YAML structure store. No WorldEdit or other plugin is required.
+- `/vissmpgen imports` — list available `.schem` files in the import folder.
 - `/vissmpgen list`
 - `/vissmpgen capture <name> [confirm]` — capture a new structure; if the name already exists, the first request displays a confirmation command and does not overwrite the saved structure. Confirm with `/vissmpgen capture <name> confirm`.
 - `/vissmpgen info <name>` — inspect dimensions, volume, captured blocks/entities, rarity and biome restrictions.
@@ -40,3 +42,9 @@ Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in 
 
 ## Current limitations
 Entity capture, scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. Rotation and mirroring are supported by the placement engine. Containers, sign text, armor stands and item frames are supported. Entity placement is attempted after blocks; item frames may fail to attach if their supporting block is missing or unsuitable. Other entity types are not captured. Test on a disposable world before production.
+
+
+## Built-in schematic import
+SmartGen creates `plugins/VisSMP-SmartGen/schematics/` for uploaded schematic files. Upload Sponge Schematic Format `.schem` files there using the hosting file manager, then run `/vissmpgen imports` and `/vissmpgen import castle` (without the file extension). The importer is built into SmartGen and does not require WorldEdit or any other plugin. It supports Sponge schematic NBT with palette/block data (v2 root layout and v3 Blocks compound layout), validates palette states and dimensions, and converts imported block states into SmartGen's native structure YAML. Imported structures are then usable by the existing test, spawn, biome, rarity and natural generation systems.
+
+The first importer version imports block states only. Block-entity data such as container contents, sign text, command block data, and schematic entity payloads are not yet imported. Legacy WorldEdit `.schematic` files are not supported; use Sponge `.schem` format. Import size is limited by `selection.max-blocks` (default 50,000) and the file safety limit (64 MiB). Back up your world and test imported structures before enabling natural generation.
