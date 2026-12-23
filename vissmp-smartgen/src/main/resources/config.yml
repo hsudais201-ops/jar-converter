@@ -1,0 +1,23 @@
+generation:
+  enabled: true
+  # Evaluated only when a new chunk is generated; this is a post-generation placer.
+  chance-per-chunk: 0.015
+  min-distance-from-spawn: 500
+  max-distance-from-spawn: 10000
+  min-spacing: 300
+  max-structures-per-chunk: 1
+  max-terrain-delta: 4
+  worlds:
+    - world
+  avoid-water: true
+  avoid-lava: true
+  avoid-existing-blocks: true
+  # Set true to place only in chunks generated after SmartGen is installed.
+  new-chunks-only: true
+selection:
+  max-blocks: 50000
+  wand-material: GOLDEN_AXE
+storage:
+  save-generated-locations: true
+messages:
+  prefix: '&8[&6SmartGen&8] &r'
