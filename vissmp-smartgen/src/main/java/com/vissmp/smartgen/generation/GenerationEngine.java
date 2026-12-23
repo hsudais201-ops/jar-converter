@@ -82,6 +82,7 @@ public final class GenerationEngine implements Listener {
         Map<String, Integer> rejections = new LinkedHashMap<>();
         int testedPositions = 0;
         for (StructureStore.Structure structure : order) {
+            Set<Long> rejectedCandidates = new HashSet<>();
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
                 testedPositions++;
                 StructureRotation rotation = chooseRotation();
@@ -92,7 +93,6 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
-                Set<Long> rejectedCandidates = new HashSet<>();
                 int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth, structure.height(), structure.name(), rejectedCandidates);
                 if (candidate == null) { reject(rejections, "terrain-fit"); continue; }
                 int x = candidate[0];
