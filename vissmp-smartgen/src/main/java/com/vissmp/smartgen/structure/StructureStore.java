@@ -78,6 +78,7 @@ public final class StructureStore {
             throw new IOException("Could not delete "+file.getName());
         }
         cache.remove(old.name());
+        placementModes.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
