@@ -30,6 +30,26 @@ class MobSpawnManagerTest {
     }
 
     @Test
+    void landSpawnSpotsRejectHazardousFloorsAndDangerousHeadroom() {
+        assertTrue(MobSpawnManager.isSafeLandSpawn(Material.STONE, Material.AIR, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.CACTUS, Material.AIR, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.MAGMA_BLOCK, Material.AIR, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.CAMPFIRE, Material.AIR, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.STONE, Material.AIR, Material.FIRE));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.STONE, Material.AIR, Material.LAVA));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(Material.STONE, Material.WATER, Material.AIR));
+    }
+
+    @Test
+    void aquaticSpawnSpotsRejectLavaAndOtherHazardsAboveWater() {
+        assertTrue(MobSpawnManager.isSafeWaterSpawn(Material.WATER, Material.WATER));
+        assertTrue(MobSpawnManager.isSafeWaterSpawn(Material.WATER, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.WATER, Material.LAVA));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.WATER, Material.FIRE));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.STONE, Material.WATER));
+    }
+
+    @Test
     void ordinaryMobsAreSelectableButBossesAndPlayersAreNot() {
         assertTrue(MobSpawnManager.isAllowed(EntityType.ZOMBIE));
         assertTrue(MobSpawnManager.isAllowed(EntityType.COW));
