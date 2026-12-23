@@ -1,1 +1,1 @@
-worker protection newline correction verification
+worker protection yaml indentation repaired
