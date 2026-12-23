@@ -78,6 +78,13 @@ class CommandSuggestionsTest {
                 new String[]{"mode", "Castle", "u"}, List.of("Castle", "Dungeon")));
     }
 
+    @Test void suggestsEveryAvailableMobTypeForMobProfiles() {
+        assertEquals(List.of("COW", "COD", "ZOMBIE").stream().filter(v -> v.startsWith("C"))
+                        .toList(), CommandSuggestions.complete(
+                new String[]{"mobs", "Castle", "add", "C"}, List.of("Castle"),
+                List.of("COW", "COD", "ZOMBIE")));
+    }
+
     @Test void returnsNoSuggestionsForUnknownOrExcessArguments() {
         assertTrue(CommandSuggestions.complete(new String[]{"unknown", "x"}, List.of()).isEmpty());
         assertTrue(CommandSuggestions.complete(new String[]{"spawn", "castle", "NONE", "NONE", "extra"}, List.of()).isEmpty());
