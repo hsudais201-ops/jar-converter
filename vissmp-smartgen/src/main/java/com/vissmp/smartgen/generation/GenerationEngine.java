@@ -97,7 +97,7 @@ public final class GenerationEngine implements Listener {
                 Location at = null;
 
                 try {
-                    OptionalInt baseY = terrainBaseY(world, x, z, footprintWidth, footprintDepth);
+                    OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height());
                     if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
                     at = new Location(world, x, baseY.getAsInt(), z);
                     Location spawn = world.getSpawnLocation();
@@ -248,8 +248,13 @@ public final class GenerationEngine implements Listener {
             return "The structure would cross the world border or its safety padding.";
         if (overlapsExisting(at, width, depth))
             return "The structure footprint overlaps a previously placed structure.";
-        if (terrainBaseY(world, at.getBlockX(), at.getBlockZ(), width, depth).isEmpty())
-            return "Terrain slope is too steep for the configured maximum terrain delta.";
+        OptionalInt expectedBaseY = findPlacementBaseY(world, at.getBlockX(), at.getBlockZ(),
+                width, depth, structure.height());
+        if (expectedBaseY.isEmpty())
+            return "Terrain is too steep or there is not enough vertical room for this placement mode.";
+        if (expectedBaseY.getAsInt() != at.getBlockY())
+            return "The target Y does not match the configured " + placementMode().name().toLowerCase(Locale.ROOT)
+                    + " placement height; use the automatically selected placement height.";
         if (!spaceOkay(at, structure, rotation, mirror))
             return "The target area is blocked, contains protected liquids, or is not replaceable.";
         if (!structure.biomes().isEmpty()
@@ -397,13 +402,11 @@ public final class GenerationEngine implements Listener {
                 border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
     }
 
-    /** Returns the median surface base Y for a complete structure footprint, or empty on steep terrain. */
-    public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
-        return terrainBaseY(world, startX, startZ, width, depth);
-    }
-
-    private OptionalInt terrainBaseY(World world, int startX, int startZ, int width, int depth) {
-        int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
+    /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
+    public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
+                                          int structureHeight) {
+        if (world == null || width < 1 || depth < 1 || structureHeight < 1) return OptionalInt.empty();
+        int maxDelta = Math.max(0, plugin.getConfig().getInt("generation.max-terrain-delta", 4));
         int[] surfaceHeights = new int[Math.multiplyExact(width, depth)];
         int index = 0;
         for (int x = 0; x < width; x++) {
@@ -411,7 +414,25 @@ public final class GenerationEngine implements Listener {
                 surfaceHeights[index++] = world.getHighestBlockYAt(startX + x, startZ + z);
             }
         }
-        return TerrainBaseCalculator.baseY(surfaceHeights, maxDelta);
+        return PlacementModeCalculator.baseY(surfaceHeights, structureHeight, maxDelta, placementMode(),
+                Math.max(0, plugin.getConfig().getInt("generation.sky-clearance", 12)),
+                Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3)));
+    }
+
+    /** Compatibility helper for callers that only need a surface base. */
+    public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
+        return findPlacementBaseY(world, startX, startZ, width, depth, 1);
+    }
+
+    private PlacementModeCalculator.Mode placementMode() {
+        String configured = plugin.getConfig().getString("generation.placement-mode", "LAND");
+        try {
+            return PlacementModeCalculator.Mode.valueOf(
+                    configured == null ? "LAND" : configured.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            plugin.getLogger().warning("Invalid generation.placement-mode '" + configured + "'; using LAND.");
+            return PlacementModeCalculator.Mode.LAND;
+        }
     }
 
     private void reject(Map<String, Integer> rejections, String reason) {
