@@ -4,6 +4,7 @@ import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
 import org.bukkit.*;
 import org.bukkit.block.Block;
+import org.bukkit.block.Chest;
 import org.bukkit.block.Container;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.ItemStack;
@@ -24,7 +25,7 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class MobSpawnManager {
     private static final Set<String> EXCLUDED = Set.of(
-            "PLAYER", "ENDER_DRAGON", "WITHER", "WARDEN", "GIANT",
+            "PLAYER", "ENDER_DRAGON", "WITHER", "WARDEN", "GIANT", "ELDER_GUARDIAN",
             "ARMOR_STAND", "ITEM_FRAME", "GLOW_ITEM_FRAME", "PAINTING"
     );
     private final VisSMP plugin;
@@ -100,7 +101,10 @@ public final class MobSpawnManager {
                             origin.getBlockZ() + z);
                     if (block.getState() instanceof Container container) {
                         lootContainers++;
-                        for (ItemStack item : container.getInventory().getContents()) {
+                        ItemStack[] contents = container instanceof Chest chest
+                                ? chest.getBlockInventory().getContents()
+                                : container.getInventory().getContents();
+                        for (ItemStack item : contents) {
                             if (item == null || item.getType().isAir()) continue;
                             rarityScore += rarityPoints(item);
                         }
@@ -108,7 +112,8 @@ public final class MobSpawnManager {
                     if (block.isPassable() && block.getType().isAir()) {
                         Block below = block.getRelative(0, -1, 0);
                         Block above = block.getRelative(0, 1, 0);
-                        if (below.getType().isSolid() && above.isPassable())
+                        Block aboveTwo = block.getRelative(0, 2, 0);
+                        if (below.getType().isSolid() && above.isPassable() && aboveTwo.isPassable())
                             safeSpots.add(block.getLocation().add(0.5, 0, 0.5));
                     }
                 }
