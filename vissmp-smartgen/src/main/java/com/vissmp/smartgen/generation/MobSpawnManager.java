@@ -44,36 +44,38 @@ public final class MobSpawnManager {
     }
 
     public synchronized List<String> selected(String structure) {
-        return profiles.getStringList("structures." + structure + ".mobs");
+        String canonical = canonicalStructureName(structure);
+        return canonical == null ? List.of() : profiles.getStringList("structures." + canonical + ".mobs");
     }
 
     public synchronized void add(String structure, String rawType) throws IOException {
-        requireStructure(structure);
+        String canonical = requireStructure(structure);
         EntityType type = parseMob(rawType);
-        List<String> values = new ArrayList<>(selected(structure));
+        List<String> values = new ArrayList<>(selected(canonical));
         if (!values.contains(type.name())) values.add(type.name());
         values.sort(String.CASE_INSENSITIVE_ORDER);
-        profiles.set("structures." + structure + ".mobs", values);
+        profiles.set("structures." + canonical + ".mobs", values);
         save();
     }
 
     public synchronized void remove(String structure, String rawType) throws IOException {
-        requireStructure(structure);
+        String canonical = requireStructure(structure);
         EntityType type = parseMob(rawType);
-        List<String> values = new ArrayList<>(selected(structure));
+        List<String> values = new ArrayList<>(selected(canonical));
         values.removeIf(value -> value.equalsIgnoreCase(type.name()));
-        profiles.set("structures." + structure + ".mobs", values);
+        profiles.set("structures." + canonical + ".mobs", values);
         save();
     }
 
     public synchronized void clear(String structure) throws IOException {
-        requireStructure(structure);
-        profiles.set("structures." + structure + ".mobs", null);
+        String canonical = requireStructure(structure);
+        profiles.set("structures." + canonical + ".mobs", null);
         save();
     }
 
     public synchronized void removeStructure(String structure) throws IOException {
-        profiles.set("structures." + structure, null);
+        String canonical = canonicalStructureName(structure);
+        if (canonical != null) profiles.set("structures." + canonical, null);
         save();
     }
 
@@ -182,9 +184,16 @@ public final class MobSpawnManager {
         return type;
     }
 
-    private void requireStructure(String name) {
-        if (plugin.structures() == null || plugin.structures().get(name) == null)
-            throw new IllegalArgumentException("Unknown structure: " + name);
+    private String canonicalStructureName(String name) {
+        if (name == null || plugin.structures() == null) return null;
+        StructureStore.Structure structure = plugin.structures().get(name);
+        return structure == null ? null : structure.name();
+    }
+
+    private String requireStructure(String name) {
+        String canonical = canonicalStructureName(name);
+        if (canonical == null) throw new IllegalArgumentException("Unknown structure: " + name);
+        return canonical;
     }
 
     private void save() throws IOException {
