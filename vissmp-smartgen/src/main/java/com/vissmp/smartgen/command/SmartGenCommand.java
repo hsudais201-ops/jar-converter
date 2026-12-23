@@ -400,6 +400,10 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             player.sendMessage(plugin.msg("&cLook directly at a chest, barrel or shulker box within 6 blocks."));
             return;
         }
+        if(!LootRandomizer.isLootContainer(target.getType())) {
+            player.sendMessage(plugin.msg("&cOnly chests, trapped chests, barrels and shulker boxes can be marked."));
+            return;
+        }
         var inventory=container.getInventory();
         if(args[1].equalsIgnoreCase("mark")){
             for(var item:inventory.getContents()){
