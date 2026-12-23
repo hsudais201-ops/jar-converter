@@ -144,6 +144,16 @@ jobs:
           ! grep -Eqi "Could not load.*Flame-Pals|Error occurred while enabling FlamePals|Unsupported API version|Could not load.*plugin" server.log
           echo "Paper runtime smoke test passed (server booted and Flame Pals enabled; exit=$STATUS)."
 
+      - name: Upload unpacked Flame Pals source for code inspection
+        uses: actions/upload-artifact@v4
+        with:
+          name: Flame-Pals-1.1.0-source-snapshot
+          path: |
+            source/flame-pals-1.1.0/**
+            !source/flame-pals-1.1.0/target/**
+          if-no-files-found: error
+          retention-days: 7
+
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
