@@ -15,7 +15,7 @@ Install the jar in `plugins/`, restart Paper, then edit `plugins/VisSMP-SmartGen
 2. Left-click a block for position 1 and right-click for position 2, or use `/vissmpgen pos1 x y z` and `pos2`.
 3. Run `/vissmpgen capture abandoned_lab`.
 
-Captured block data, container inventories and front/back sign text are stored in `plugins/VisSMP-SmartGen/structures/`.
+Captured block data, container inventories, front/back sign text, armor stands and item frames (including glow item frames) are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support currently preserves armor-stand pose flags, custom name and six equipment slots, plus item-frame facing, rotation and displayed item. Other entity types are intentionally ignored.
 
 ## Commands
 - `/vissmpgen list`
@@ -35,4 +35,4 @@ This is a post-generation placer, not a native biome-provider/vanilla structure 
 Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file or use the `rarity` and `biome` commands; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload` after manual file edits.
 
 ## Current limitations
-Entity capture, scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. Rotation and mirroring are supported by the placement engine. Containers and sign text are supported. Test on a disposable world before production.
+Entity capture, scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. Rotation and mirroring are supported by the placement engine. Containers, sign text, armor stands and item frames are supported. Entity placement is attempted after blocks; item frames may fail to attach if their supporting block is missing or unsuitable. Other entity types are not captured. Test on a disposable world before production.
