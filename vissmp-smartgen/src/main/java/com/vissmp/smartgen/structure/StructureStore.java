@@ -64,7 +64,7 @@ public final class StructureStore {
         }
         int width=s.maxX()-s.minX()+1,height=s.maxY()-s.minY()+1,depth=s.maxZ()-s.minZ()+1;
         List<EntityEntry> entities=new ArrayList<>();
-        Location corner=new Location(w,s.minX(),s.minY(),s.minZ());
+        Location corner=new Location(w,s.minX()+width/2.0,s.minY()+height/2.0,s.minZ()+depth/2.0);
         for(org.bukkit.entity.Entity entity:w.getNearbyEntities(corner,width,height,depth)){
             Location at=entity.getLocation();
             double rx=at.getX()-s.minX(),ry=at.getY()-s.minY(),rz=at.getZ()-s.minZ();
