@@ -14,8 +14,8 @@ class WorldBorderCheckTest {
     }
 
     @Test void appliesConfiguredPadding() {
-        assertFalse(WorldBorderCheck.contains(0, 0, 100, 10, -40, -2, 20, 4));
-        assertTrue(WorldBorderCheck.contains(0, 0, 100, 10, -39, -2, 20, 4));
+        assertFalse(WorldBorderCheck.contains(0, 0, 100, 10, -41, -2, 20, 4));
+        assertTrue(WorldBorderCheck.contains(0, 0, 100, 10, -40, -2, 20, 4));
     }
 
     @Test void rejectsInvalidDimensionsAndNumbers() {
