@@ -92,10 +92,12 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
-                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth, structure.height(), structure.name());
+                Set<Long> rejectedCandidates = new HashSet<>();
+                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth, structure.height(), structure.name(), rejectedCandidates);
                 if (candidate == null) { reject(rejections, "terrain-fit"); continue; }
                 int x = candidate[0];
                 int z = candidate[1];
+                rejectedCandidates.add((((long) x) << 32) ^ (z & 0xffffffffL));
                 Location at = null;
 
                 try {
@@ -410,8 +412,11 @@ public final class GenerationEngine implements Listener {
      * merely-valid random point when a more natural clearing or plateau is nearby.
      */
     private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth,
-                                          int structureHeight, String structureName) {
-        int samples = Math.max(1, Math.min(64,
+                                          int structureHeight, String structureName, Set<Long> excluded) {
+        long area = (long) width * depth;
+        long sampleBudget = Math.max(4096L, plugin.getConfig().getLong("generation.max-terrain-sample-blocks", 200000L));
+        int affordable = (int) Math.max(1L, Math.min(64L, sampleBudget / Math.max(1L, area)));
+        int samples = Math.max(1, Math.min(affordable,
                 plugin.getConfig().getInt("generation.terrain-search-samples", 20)));
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int[] best = null;
@@ -419,6 +424,8 @@ public final class GenerationEngine implements Listener {
         for (int sample = 0; sample < samples; sample++) {
             int x = (chunk.getX() << 4) + random.nextInt(16);
             int z = (chunk.getZ() << 4) + random.nextInt(16);
+            long coordinate = (((long) x) << 32) ^ (z & 0xffffffffL);
+            if (excluded.contains(coordinate)) continue;
             try {
                 int[] heights = new int[Math.multiplyExact(width, depth)];
                 int wet = 0;
