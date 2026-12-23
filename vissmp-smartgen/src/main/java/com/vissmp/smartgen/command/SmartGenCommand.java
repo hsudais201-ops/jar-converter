@@ -73,8 +73,12 @@ public final class SmartGenCommand implements CommandExecutor {
                     sender.sendMessage(plugin.msg("&aTest passed: &f"+st.name()+" &acan fit here."));
                     sender.sendMessage(plugin.msg("&7No blocks or entities were changed. Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
                 }else{
-                    try{store.paste(st,at,rotation,mirror,false);sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));}
-                    catch(Exception ex){sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));}
+                    try{
+                        store.paste(st,at,rotation,mirror,false);
+                        engine.recordManualPlacement(at);
+                        sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
+                        sender.sendMessage(plugin.msg("&7This chunk is now protected by the generation spacing ledger."));
+                    }catch(Exception ex){sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));}
                 }
             }
             case "tune"->{
