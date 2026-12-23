@@ -252,7 +252,7 @@ public final class StructureStore {
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
                     Boolean.TRUE.equals(m.get("arms")),!Boolean.FALSE.equals(m.get("basePlate")),facing,itemRotation,itemData,
-                    m.get("mobData") instanceof String mob?v: null));
+                    m.get("mobData") instanceof String mob?mob:null));
             }
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
