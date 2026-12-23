@@ -149,11 +149,8 @@ public final class GenerationEngine implements Listener {
         if (!plugin.getConfig().getBoolean("generation.respect-world-border", true)) return true;
         WorldBorder border = at.getWorld().getWorldBorder();
         double padding = plugin.getConfig().getDouble("generation.world-border-padding", 16.0);
-        double minX = border.getCenter().getX() - border.getSize() / 2.0 + padding;
-        double maxX = border.getCenter().getX() + border.getSize() / 2.0 - padding;
-        double minZ = border.getCenter().getZ() - border.getSize() / 2.0 + padding;
-        double maxZ = border.getCenter().getZ() + border.getSize() / 2.0 - padding;
-        return at.getX() >= minX && at.getZ() >= minZ && at.getX() + width - 1 <= maxX && at.getZ() + depth - 1 <= maxZ;
+        return WorldBorderCheck.contains(border.getCenter().getX(), border.getCenter().getZ(),
+                border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
     }
 
     private boolean terrainOkay(Location at, int width, int depth) {
