@@ -18,6 +18,10 @@ class CommandAccessPolicyTest {
         assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("remove"));
     }
 
+    @Test void lootAdministrationIsAdminOnly() {
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("loot"));
+    }
+
     @Test void placementModeIsAdminOnly() {
         assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("mode"));
     }
