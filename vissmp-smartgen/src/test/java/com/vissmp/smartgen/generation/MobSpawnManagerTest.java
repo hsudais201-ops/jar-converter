@@ -1,5 +1,6 @@
 package com.vissmp.smartgen.generation;
 
+import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
