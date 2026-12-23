@@ -127,9 +127,9 @@ public final class MobSpawnManager {
         Collections.shuffle(safeSpots);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int spawned = 0;
-        int attempts = Math.min(safeSpots.size() * 3, count * 12);
+        int attempts = Math.min(safeSpots.size(), count * 12);
         for (int i = 0; i < attempts && spawned < count; i++) {
-            Location spot = safeSpots.get(random.nextInt(safeSpots.size()));
+            Location spot = safeSpots.get(i);
             String chosen = choices.get(random.nextInt(choices.size()));
             EntityType type;
             try { type = EntityType.valueOf(chosen); }
