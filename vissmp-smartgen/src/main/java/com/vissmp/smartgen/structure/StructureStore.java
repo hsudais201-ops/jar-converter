@@ -175,6 +175,41 @@ public final class StructureStore {
         long number=n.longValue(); if(number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)throw new IllegalArgumentException("Out-of-range "+key+".");
         return (int)number;
     }
+    private record EntityOffset(double x,double z,float yaw) {}
+    private static EntityOffset transformEntity(double x,double z,double width,double depth,
+            float yaw,StructureRotation rotation,Mirror mirror){
+        if(mirror==Mirror.LEFT_RIGHT)z=depth-z;
+        else if(mirror==Mirror.FRONT_BACK)x=width-x;
+        double dx=-Math.sin(Math.toRadians(yaw)),dz=Math.cos(Math.toRadians(yaw));
+        if(mirror==Mirror.LEFT_RIGHT)dz=-dz;
+        else if(mirror==Mirror.FRONT_BACK)dx=-dx;
+        double tx,tz,tdx,tdz;
+        switch(rotation){
+            case CLOCKWISE_90->{tx=depth-z;tz=x;tdx=-dz;tdz=dx;}
+            case CLOCKWISE_180->{tx=width-x;tz=depth-z;tdx=-dx;tdz=-dz;}
+            case COUNTERCLOCKWISE_90->{tx=z;tz=width-x;tdx=dz;tdz=-dx;}
+            default->{tx=x;tz=z;tdx=dx;tdz=dz;}
+        }
+        float transformedYaw=(float)Math.toDegrees(Math.atan2(-tdx,tdz));
+        return new EntityOffset(tx,tz,transformedYaw);
+    }
+    private static org.bukkit.block.BlockFace transformFacing(org.bukkit.block.BlockFace face,
+            StructureRotation rotation,Mirror mirror){
+        int x=face.getModX(),z=face.getModZ();
+        if(mirror==Mirror.LEFT_RIGHT)z=-z;
+        else if(mirror==Mirror.FRONT_BACK)x=-x;
+        int tx,tz;
+        switch(rotation){
+            case CLOCKWISE_90->{tx=-z;tz=x;}
+            case CLOCKWISE_180->{tx=-x;tz=-z;}
+            case COUNTERCLOCKWISE_90->{tx=z;tz=-x;}
+            default->{tx=x;tz=z;}
+        }
+        for(org.bukkit.block.BlockFace candidate:org.bukkit.block.BlockFace.values())
+            if(candidate.getModX()==tx&&candidate.getModZ()==tz&&candidate.getModY()==face.getModY())return candidate;
+        return face;
+    }
+
     public void paste(Structure s,Location origin,boolean clearAir){
         paste(s,origin,StructureRotation.NONE,Mirror.NONE,clearAir);
     }
@@ -196,11 +231,12 @@ public final class StructureStore {
             if(e.signLines()!=null && state instanceof Sign sign){for(int i=0;i<4;i++){sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i]));sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i+4]));}sign.update(true,false);}
         }
         for(EntityEntry e:s.entities()){
-            Location at=origin.clone().add(e.x(),e.y(),e.z());
+            EntityOffset transformed=transformEntity(e.x(),e.z(),s.width(),s.depth(),e.yaw(),rotation,mirror);
+            Location at=origin.clone().add(transformed.x(),e.y(),transformed.z());
             try{
                 if(e.type().equals("ARMOR_STAND")){
                     ArmorStand stand=(ArmorStand)w.spawnEntity(at,EntityType.ARMOR_STAND);
-                    stand.setRotation(e.yaw(),e.pitch());stand.setCustomName(e.customName());
+                    stand.setRotation(transformed.yaw(),e.pitch());stand.setCustomName(e.customName());
                     stand.setCustomNameVisible(e.customNameVisible());stand.setInvulnerable(e.invulnerable());
                     stand.setGravity(e.gravity());stand.setSmall(e.small());stand.setArms(e.arms());stand.setBasePlate(e.basePlate());
                     ItemStack[] gear=decodeItems(e.itemData());
@@ -210,7 +246,7 @@ public final class StructureStore {
                     EntityType type=e.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
                     ItemFrame frame=(ItemFrame)w.spawnEntity(at,type);
                     frame.setRotation(org.bukkit.Rotation.valueOf(e.itemRotation()));
-                    frame.setFacingDirection(org.bukkit.block.BlockFace.valueOf(e.facing()),true);
+                    frame.setFacingDirection(transformFacing(org.bukkit.block.BlockFace.valueOf(e.facing()),rotation,mirror),true);
                     ItemStack[] item=decodeItems(e.itemData());if(item.length>0&&item[0]!=null)frame.setItem(item[0],false);
                     frame.setInvulnerable(e.invulnerable());frame.setGravity(e.gravity());
                 }
