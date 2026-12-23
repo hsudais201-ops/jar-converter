@@ -4,6 +4,8 @@ import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
 import org.bukkit.*;
 import org.bukkit.block.Biome;
+import org.bukkit.block.structure.StructureRotation;
+import org.bukkit.block.structure.Mirror;
 import org.bukkit.event.*;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -39,9 +41,21 @@ public final class GenerationEngine implements Listener {
             if(!s.biomes().isEmpty()&&!s.biomes().contains(chunk.getWorld().getBiome(x,y-1,z).name()))return;
             if(!terrainOkay(at,s))return;
             if(!spaceOkay(at,s))return;
-            store.paste(s,at,false);generated.add(key);save();
+            StructureRotation rotation=chooseRotation();
+            Mirror mirror=plugin.getConfig().getBoolean("generation.random-mirror",false)
+                    ? (ThreadLocalRandom.current().nextBoolean()?Mirror.LEFT_RIGHT:Mirror.FRONT_BACK) : Mirror.NONE;
+            store.paste(s,at,rotation,mirror,false);generated.add(key);save();
             plugin.getLogger().info("Generated "+s.name()+" at "+chunk.getWorld().getName()+" "+x+" "+y+" "+z);
         }catch(Exception ex){plugin.getLogger().warning("SmartGen placement failed: "+ex.getMessage());}
+    }
+    private StructureRotation chooseRotation(){
+        String setting=plugin.getConfig().getString("generation.rotation","RANDOM");
+        if(setting==null||setting.equalsIgnoreCase("RANDOM")){
+            StructureRotation[] values={StructureRotation.NONE,StructureRotation.CLOCKWISE_90,StructureRotation.CLOCKWISE_180,StructureRotation.COUNTERCLOCKWISE_90};
+            return values[ThreadLocalRandom.current().nextInt(values.length)];
+        }
+        try{return StructureRotation.valueOf(setting.toUpperCase(Locale.ROOT));}
+        catch(IllegalArgumentException ex){plugin.getLogger().warning("Invalid generation.rotation '"+setting+"'; using NONE.");return StructureRotation.NONE;}
     }
     private StructureStore.Structure weighted(List<StructureStore.Structure> list){
         double total=list.stream().mapToDouble(StructureStore.Structure::rarity).sum();if(total<=0)return null;
