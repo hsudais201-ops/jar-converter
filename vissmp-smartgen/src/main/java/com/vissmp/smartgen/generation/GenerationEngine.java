@@ -169,7 +169,7 @@ public final class GenerationEngine implements Listener {
             return "The structure would exceed the world's height limits.";
         if (!insideWorldBorder(at, width, depth))
             return "The structure would cross the world border or its safety padding.";
-        if (!terrainOkay(at, width, depth))
+        if (terrainBaseY(world, at.getBlockX(), at.getBlockZ(), width, depth).isEmpty())
             return "Terrain slope is too steep for the configured maximum terrain delta.";
         if (!spaceOkay(at, structure, rotation, mirror))
             return "The target area is blocked, contains protected liquids, or is not replaceable.";
