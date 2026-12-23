@@ -17,6 +17,13 @@ class CommandSuggestionsTest {
         assertEquals(List.of("castle"), CommandSuggestions.complete(new String[]{"paste", "c"}, names));
     }
 
+    @Test void suggestsDeleteConfirmationToken() {
+        assertEquals(List.of("confirm"), CommandSuggestions.complete(
+                new String[]{"delete", "castle", "con"}, List.of("castle")));
+        assertTrue(CommandSuggestions.complete(
+                new String[]{"delete", "castle", "wrong"}, List.of("castle")).isEmpty());
+    }
+
     @Test void suggestsRotationAndMirrorArguments() {
         assertEquals(List.of("CLOCKWISE_90"), CommandSuggestions.complete(
                 new String[]{"paste", "castle", "CLOCKWISE_9"}, List.of("castle")));
