@@ -119,14 +119,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));
                 }else{
                     var s=store.get(a[1]);
-                    long volume=(long)s.width()*s.height()*s.depth();
-                    sender.sendMessage(plugin.msg("&6Structure: &f"+s.name()));
-                    sender.sendMessage(plugin.msg("&7Dimensions: &f"+s.width()+" x "+s.height()+" x "+s.depth()
-                            +" &8("+volume+" total positions)"));
-                    sender.sendMessage(plugin.msg("&7Captured blocks: &f"+s.blocks().size()));
-                    sender.sendMessage(plugin.msg("&7Supported entities: &f"+s.entities().size()));
-                    sender.sendMessage(plugin.msg("&7Rarity weight: &f"+s.rarity()));
-                    sender.sendMessage(plugin.msg("&7Allowed biomes: &f"+(s.biomes().isEmpty()?"All biomes":String.join(", ",new java.util.TreeSet<>(s.biomes())))));
+                    for(String line:StructureInfoFormatter.format(s))sender.sendMessage(plugin.msg("&7"+line));
                 }
             }
             default->help(sender);
