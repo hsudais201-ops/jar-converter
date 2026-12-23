@@ -313,46 +313,121 @@ public final class StructureStore {
     public void paste(Structure s,Location origin,boolean clearAir){
         paste(s,origin,StructureRotation.NONE,Mirror.NONE,clearAir);
     }
+
+    /**
+     * Places a structure as one bounded transaction. If any block, inventory, sign or entity
+     * restoration fails, all changed blocks and newly spawned entities are rolled back.
+     */
     public void paste(Structure s,Location origin,StructureRotation rotation,Mirror mirror,boolean clearAir){
-        World w=origin.getWorld(); if(w==null)throw new IllegalArgumentException("World is unavailable.");
-        for(BlockEntry e:s.blocks()){
-            if(clearAir==false && Bukkit.createBlockData(e.data()).getMaterial().isAir()) continue;
-            StructureTransform.Offset offset=StructureTransform.apply(e.x(),e.z(),s.width(),s.depth(),rotation,mirror);
-            int tx=offset.x(),tz=offset.z();
-            Block b=w.getBlockAt(origin.getBlockX()+tx,origin.getBlockY()+e.y(),origin.getBlockZ()+tz);
-            try{
-                org.bukkit.block.data.BlockData blockData=Bukkit.createBlockData(e.data());
-                if(mirror!=Mirror.NONE) blockData.mirror(mirror);
-                if(rotation!=StructureRotation.NONE) blockData.rotate(rotation);
-                b.setBlockData(blockData,false);
-            }catch(IllegalArgumentException ex){plugin.getLogger().warning("Skipped invalid block data in "+s.name()+": "+e.data());continue;}
-            BlockState state=b.getState();
-            if(e.inventory()!=null && state instanceof Container c)try{ItemStack[] contents=decodeItems(e.inventory());if(state instanceof Chest chest)chest.getBlockInventory().setContents(contents);else c.getInventory().setContents(contents);c.update(true,false);}catch(Exception ex){plugin.getLogger().warning("Could not restore container in "+s.name()+": "+ex.getMessage());}
-            if(e.signLines()!=null && state instanceof Sign sign){for(int i=0;i<4;i++){sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i]));sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i+4]));}sign.update(true,false);}
-        }
-        for(EntityEntry e:s.entities()){
-            StructureTransform.EntityOffset transformed=StructureTransform.applyEntity(e.x(),e.z(),s.width(),s.depth(),e.yaw(),rotation,mirror);
-            Location at=origin.clone().add(transformed.x(),e.y(),transformed.z());
-            try{
-                if(e.type().equals("ARMOR_STAND")){
-                    ArmorStand stand=(ArmorStand)w.spawnEntity(at,EntityType.ARMOR_STAND);
-                    stand.setRotation(transformed.yaw(),e.pitch());stand.setCustomName(e.customName());
-                    stand.setCustomNameVisible(e.customNameVisible());stand.setInvulnerable(e.invulnerable());
-                    stand.setGravity(e.gravity());stand.setSmall(e.small());stand.setArms(e.arms());stand.setBasePlate(e.basePlate());
-                    ItemStack[] gear=decodeItems(e.itemData());
-                    if(gear.length==6){var equipment=stand.getEquipment();equipment.setHelmet(gear[0]);equipment.setChestplate(gear[1]);
-                        equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);}
-                }else{
-                    EntityType type=e.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
-                    ItemFrame frame=(ItemFrame)w.spawnEntity(at,type);
-                    frame.setRotation(org.bukkit.Rotation.valueOf(e.itemRotation()));
-                    frame.setFacingDirection(StructureTransform.transformFacing(org.bukkit.block.BlockFace.valueOf(e.facing()),rotation,mirror),true);
-                    ItemStack[] item=decodeItems(e.itemData());if(item.length>0&&item[0]!=null)frame.setItem(item[0],false);
-                    frame.setInvulnerable(e.invulnerable());frame.setGravity(e.gravity());
+        World world=origin.getWorld();
+        if(world==null)throw new IllegalArgumentException("World is unavailable.");
+        int width=StructureTransform.transformedWidth(s.width(),s.depth(),rotation);
+        int depth=StructureTransform.transformedDepth(s.width(),s.depth(),rotation);
+        Location center=origin.clone().add(width/2.0,s.height()/2.0,depth/2.0);
+        Set<UUID> existingEntities=new HashSet<>();
+        for(Entity entity:world.getNearbyEntities(center,width/2.0+1.0,s.height()/2.0+1.0,depth/2.0+1.0))
+            existingEntities.add(entity.getUniqueId());
+        Map<String,BlockSnapshot> originalBlocks=new LinkedHashMap<>();
+        try{
+            for(BlockEntry entry:s.blocks()){
+                org.bukkit.block.data.BlockData sourceData=Bukkit.createBlockData(entry.data());
+                if(!clearAir&&sourceData.getMaterial().isAir())continue;
+                StructureTransform.Offset offset=StructureTransform.apply(entry.x(),entry.z(),s.width(),s.depth(),rotation,mirror);
+                Block block=world.getBlockAt(origin.getBlockX()+offset.x(),origin.getBlockY()+entry.y(),
+                        origin.getBlockZ()+offset.z());
+                String key=block.getX()+":"+block.getY()+":"+block.getZ();
+                if(!originalBlocks.containsKey(key)){
+                    BlockState before=block.getState();
+                    ItemStack[] inventory=null;
+                    if(before instanceof Chest chest)inventory=cloneItems(chest.getBlockInventory().getContents());
+                    else if(before instanceof Container container)inventory=cloneItems(container.getInventory().getContents());
+                    originalBlocks.put(key,new BlockSnapshot(before,inventory));
                 }
-            }catch(Exception ex){plugin.getLogger().warning("Could not restore entity in "+s.name()+": "+ex.getMessage());}
+                org.bukkit.block.data.BlockData transformed=Bukkit.createBlockData(entry.data());
+                if(mirror!=Mirror.NONE)transformed.mirror(mirror);
+                if(rotation!=StructureRotation.NONE)transformed.rotate(rotation);
+                block.setBlockData(transformed,false);
+                BlockState state=block.getState();
+                if(entry.inventory()!=null){
+                    ItemStack[] contents=decodeItems(entry.inventory());
+                    if(state instanceof Chest chest)chest.getBlockInventory().setContents(contents);
+                    else if(state instanceof Container container)container.getInventory().setContents(contents);
+                    else throw new IllegalStateException("Inventory data is attached to a non-container block at "+key+".");
+                    state.update(true,false);
+                }
+                if(entry.signLines()!=null){
+                    if(!(state instanceof Sign sign))throw new IllegalStateException("Sign data is attached to a non-sign block at "+key+".");
+                    if(entry.signLines().length!=8)throw new IllegalStateException("Invalid sign line count at "+key+".");
+                    for(int i=0;i<4;i++){
+                        sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(entry.signLines()[i]));
+                        sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(entry.signLines()[i+4]));
+                    }
+                    sign.update(true,false);
+                }
+            }
+            for(EntityEntry entry:s.entities()){
+                StructureTransform.EntityOffset transformed=StructureTransform.applyEntity(entry.x(),entry.z(),
+                        s.width(),s.depth(),entry.yaw(),rotation,mirror);
+                Location at=origin.clone().add(transformed.x(),entry.y(),transformed.z());
+                if(entry.type().equals("ARMOR_STAND")){
+                    ArmorStand stand=(ArmorStand)world.spawnEntity(at,EntityType.ARMOR_STAND);
+                    stand.setRotation(transformed.yaw(),entry.pitch());
+                    stand.setCustomName(entry.customName());
+                    stand.setCustomNameVisible(entry.customNameVisible());
+                    stand.setInvulnerable(entry.invulnerable());
+                    stand.setGravity(entry.gravity());
+                    stand.setSmall(entry.small());
+                    stand.setArms(entry.arms());
+                    stand.setBasePlate(entry.basePlate());
+                    ItemStack[] gear=decodeItems(entry.itemData());
+                    if(gear.length==6){
+                        var equipment=stand.getEquipment();
+                        equipment.setHelmet(gear[0]);equipment.setChestplate(gear[1]);
+                        equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);
+                        equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);
+                    }
+                }else{
+                    EntityType type=entry.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
+                    ItemFrame frame=(ItemFrame)world.spawnEntity(at,type);
+                    frame.setRotation(org.bukkit.Rotation.valueOf(entry.itemRotation()));
+                    frame.setFacingDirection(StructureTransform.transformFacing(
+                            org.bukkit.block.BlockFace.valueOf(entry.facing()),rotation,mirror),true);
+                    ItemStack[] item=decodeItems(entry.itemData());
+                    if(item.length>0&&item[0]!=null)frame.setItem(item[0],false);
+                    frame.setInvulnerable(entry.invulnerable());
+                    frame.setGravity(entry.gravity());
+                }
+            }
+        }catch(Exception failure){
+            for(Entity entity:world.getNearbyEntities(center,width/2.0+1.0,s.height()/2.0+1.0,depth/2.0+1.0))
+                if(!existingEntities.contains(entity.getUniqueId()))entity.remove();
+            for(BlockSnapshot snapshot:originalBlocks.values()){
+                BlockState before=snapshot.state();
+                before.update(true,false);
+                if(snapshot.inventory()!=null){
+                    Block restored=world.getBlockAt(before.getX(),before.getY(),before.getZ());
+                    BlockState state=restored.getState();
+                    try{
+                        if(state instanceof Chest chest)chest.getBlockInventory().setContents(cloneItems(snapshot.inventory()));
+                        else if(state instanceof Container container)container.getInventory().setContents(cloneItems(snapshot.inventory()));
+                        state.update(true,false);
+                    }catch(RuntimeException rollbackFailure){
+                        plugin.getLogger().severe("Could not restore container during placement rollback at "
+                                +before.getX()+","+before.getY()+","+before.getZ()+": "+rollbackFailure.getMessage());
+                    }
+                }
+            }
+            throw new IllegalStateException("Structure placement failed and was rolled back: "+failure.getMessage(),failure);
         }
     }
+
+    private static ItemStack[] cloneItems(ItemStack[] source){
+        ItemStack[] copy=new ItemStack[source.length];
+        for(int i=0;i<source.length;i++)copy[i]=source[i]==null?null:source[i].clone();
+        return copy;
+    }
+
+    private record BlockSnapshot(BlockState state,ItemStack[] inventory) {}
     private String encodeItems(ItemStack[] items)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();try(BukkitObjectOutputStream o=new BukkitObjectOutputStream(b)){o.writeObject(items);}return Base64.getEncoder().encodeToString(b.toByteArray());}
     private ItemStack[] decodeItems(String data)throws IOException,ClassNotFoundException{byte[] b=Base64.getDecoder().decode(data);try(BukkitObjectInputStream in=new BukkitObjectInputStream(new ByteArrayInputStream(b))){return (ItemStack[])in.readObject();}}
 }
