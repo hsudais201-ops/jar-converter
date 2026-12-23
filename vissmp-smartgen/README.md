@@ -4,7 +4,7 @@ A standalone custom structure capture and world-placement plugin for Paper 1.21.
 
 ## Build
 ```bash
-mvn test package
+mvn test
 ```
 Output: `target/VisSMP-SmartGen-1.0.0.jar`
 
