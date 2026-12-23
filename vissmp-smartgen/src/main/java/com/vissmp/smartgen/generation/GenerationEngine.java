@@ -255,7 +255,7 @@ public final class GenerationEngine implements Listener {
         if (!spaceOkay(at, structure, rotation, mirror))
             return "The target area is blocked, contains protected liquids, or is not replaceable.";
         if (!structure.biomes().isEmpty()
-                && !structure.biomes().contains(world.getBiome(at.getBlockX(), at.getBlockY() - 1,
+                && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
             return "The current biome is not allowed for this structure.";
         double distance = at.distance(world.getSpawnLocation());
