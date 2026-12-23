@@ -18,7 +18,8 @@ Captured block data, container inventories, front/back sign text, armor stands a
 
 Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type.
 - `/vissmpgen list`
-- `/vissmpgen info <name>`
+- `/vissmpgen info <name>` — inspect dimensions, volume, captured blocks/entities, rarity and biome restrictions.
+- `/vissmpgen delete <name> confirm` — permanently delete a saved structure; the first `/vissmpgen delete <name>` request only displays the confirmation command.
 - `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; displays footprint dimensions, terrain surface range/delta, blocked and liquid block counts, and a green (valid) or red (invalid) particle outline without changing blocks or entities.
 - `/vissmpgen spawn <name> [rotation] [mirror]` — place a structure at your current block location after the generation safety checks pass.
 - `/vissmpgen paste <name> [rotation] [mirror]` — safe manual placement alias; runs the same terrain, collision, liquid, biome, spacing and world-border checks as `/spawn`, then records the successful footprint in the generation ledger.
