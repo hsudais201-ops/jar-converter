@@ -88,3 +88,8 @@ storage:
   save-generated-locations: true
 messages:
   prefix: '&8[&6SmartGen&8] &r'
+
+mobs:
+  # Global per-structure spawn count bounds; mob profiles are stored separately per structure.
+  min-per-structure: 5
+  max-per-structure: 20
