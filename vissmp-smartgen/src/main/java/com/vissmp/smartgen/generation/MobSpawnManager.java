@@ -117,7 +117,7 @@ public final class MobSpawnManager {
         if (lootContainers == 0 || safeSpots.isEmpty()) return 0;
 
         // Every tier contributes more than the previous one; the global cap is authoritative.
-        int count = Math.min(maxItems, minItems + rarityScore);
+        int count = calculateMobCount(minItems, maxItems, rarityScore);
         Collections.shuffle(safeSpots);
         ThreadLocalRandom random = ThreadLocalRandom.current();
         int spawned = 0;
@@ -157,7 +157,13 @@ public final class MobSpawnManager {
         }
     }
 
-    private static boolean isAllowed(EntityType type) {
+    static int calculateMobCount(int minimum, int maximum, int rarityScore) {
+        int min = Math.max(1, Math.min(100, minimum));
+        int max = Math.max(min, Math.min(100, maximum));
+        return Math.min(max, min + Math.max(0, rarityScore));
+    }
+
+    static boolean isAllowed(EntityType type) {
         return type != null && type.isAlive() && type.isSpawnable()
                 && !EXCLUDED.contains(type.name()) && !type.name().endsWith("_PROJECTILE");
     }
