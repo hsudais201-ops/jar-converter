@@ -313,7 +313,7 @@ public final class StructureStore {
                 ||"GLOW_ITEM_FRAME".equals(type)||"PAINTING".equals(type)) return true;
         try {
             EntityType entityType=EntityType.valueOf(type);
-            return entityType.isAlive() && entityType!=EntityType.PLAYER;
+            return entityType.isAlive() && entityType.isSpawnable() && entityType!=EntityType.PLAYER;
         } catch (IllegalArgumentException | NullPointerException ex) {
             return false;
         }
