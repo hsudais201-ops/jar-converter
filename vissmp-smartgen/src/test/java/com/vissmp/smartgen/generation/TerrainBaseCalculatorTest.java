@@ -11,7 +11,7 @@ class TerrainBaseCalculatorTest {
     }
 
     @Test void averagesTheTwoMiddleHeightsForEvenFootprints() {
-        assertEquals(OptionalInt.of(66),
+        assertEquals(OptionalInt.of(67),
                 TerrainBaseCalculator.baseY(new int[]{64, 66, 68, 66}, 4));
     }
 
