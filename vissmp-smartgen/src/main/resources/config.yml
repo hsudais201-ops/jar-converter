@@ -66,6 +66,64 @@ undo:
 selection:
   max-blocks: 50000
   wand-material: GOLDEN_AXE
+loot:
+  # Containers marked with /vissmpgen loot mark are randomized each time the structure is placed.
+  min-items: 3
+  max-items: 8
+  max-stack-size: 4
+  # Relative weights: default 70:22:7:1 (common items are much more likely than epic items).
+  rarity-weights:
+    common: 70
+    uncommon: 22
+    rare: 7
+    epic: 1
+  # Pools follow Minecraft-style tooltip rarity bands. Edit these lists to customize loot.
+  items:
+    common:
+      - BREAD
+      - COAL
+      - TORCH
+      - ARROW
+      - STRING
+      - BONE
+      - ROTTEN_FLESH
+      - OAK_PLANKS
+      - IRON_NUGGET
+      - WHEAT
+      - POTATO
+      - COOKED_BEEF
+      - LEATHER
+      - FLINT
+    uncommon:
+      - IRON_INGOT
+      - GOLD_INGOT
+      - LAPIS_LAZULI
+      - ENDER_PEARL
+      - GOLDEN_APPLE
+      - EXPERIENCE_BOTTLE
+      - NAME_TAG
+      - SADDLE
+      - COMPASS
+      - CLOCK
+      - SHIELD
+    rare:
+      - DIAMOND
+      - EMERALD
+      - OBSIDIAN
+      - BLAZE_ROD
+      - GHAST_TEAR
+      - HEART_OF_THE_SEA
+      - NETHERITE_SCRAP
+      - ENCHANTED_BOOK
+      - DIAMOND_HORSE_ARMOR
+    epic:
+      - ENCHANTED_GOLDEN_APPLE
+      - NETHER_STAR
+      - ELYTRA
+      - DRAGON_HEAD
+      - TRIDENT
+      - NETHERITE_INGOT
+      - TOTEM_OF_UNDYING
 storage:
   save-generated-locations: true
 messages:
