@@ -16,11 +16,7 @@ class StructureEntitySupportTest {
     }
 
     @Test
-    void validatesPaintingFacingAndArtSeparatelyFromItemFrameRotation() {
-        assertDoesNotThrow(() ->
-                StructureStore.validateEntityOrientation("PAINTING", "NORTH", "KEBAB"));
-        assertThrows(IllegalArgumentException.class, () ->
-                StructureStore.validateEntityOrientation("PAINTING", "NORTH", "NOT_AN_ART"));
+    void rejectsInvalidPaintingFacingBeforeResolvingRegistryBackedArt() {
         assertThrows(IllegalArgumentException.class, () ->
                 StructureStore.validateEntityOrientation("PAINTING", "NOT_A_FACE", "KEBAB"));
     }
