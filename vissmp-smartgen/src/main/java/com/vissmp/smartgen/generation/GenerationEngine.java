@@ -64,44 +64,73 @@ public final class GenerationEngine implements Listener {
         }
         if (candidates.isEmpty()) return;
 
-        StructureStore.Structure structure = weighted(candidates);
-        if (structure == null) return;
+        int cooldown = Math.max(0, Math.min(100,
+                plugin.getConfig().getInt("generation.structure-repeat-cooldown", 3)));
+        List<StructureStore.Structure> eligible = StructureCooldown.filter(
+                candidates, StructureStore.Structure::name, recentStructures, cooldown);
+        int maxCandidates = Math.max(1, Math.min(20,
+                plugin.getConfig().getInt("generation.max-candidates-per-chunk", 5)));
+        int attemptsPerStructure = Math.max(1, Math.min(16,
+                plugin.getConfig().getInt("generation.placement-attempts-per-structure", 4)));
+        List<StructureStore.Structure> order = WeightedCandidateOrder.select(
+                eligible, StructureStore.Structure::rarity, maxCandidates, ThreadLocalRandom.current());
 
-        int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
-        int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
-        StructureRotation rotation = chooseRotation();
-        Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
-                ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
-                : Mirror.NONE;
-        int footprintWidth = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
-        int footprintDepth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
-        Location at = new Location(world, x, world.getHighestBlockYAt(x, z) + 1, z);
-        Location spawn = world.getSpawnLocation();
+        for (StructureStore.Structure structure : order) {
+            for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
+                int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
+                int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
+                StructureRotation rotation = chooseRotation();
+                Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
+                        ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
+                        : Mirror.NONE;
+                int footprintWidth = StructureTransform.transformedWidth(
+                        structure.width(), structure.depth(), rotation);
+                int footprintDepth = StructureTransform.transformedDepth(
+                        structure.width(), structure.depth(), rotation);
+                Location at = new Location(world, x, world.getHighestBlockYAt(x, z) + 1, z);
+                Location spawn = world.getSpawnLocation();
 
-        double distance = at.distance(spawn);
-        if (distance < plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500)
-                || distance > plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000)) return;
-        if (tooClose(at)) return;
+                if (!withinSpawnDistance(at, spawn)) continue;
+                if (tooClose(at)) continue;
 
-        try {
-            if (!structure.biomes().isEmpty()
-                    && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) return;
-            if (at.getBlockY() < world.getMinHeight()
-                    || at.getBlockY() + structure.height() > world.getMaxHeight()) return;
-            if (!insideWorldBorder(at, footprintWidth, footprintDepth)) return;
-            if (!terrainOkay(at, footprintWidth, footprintDepth)) return;
-            if (!spaceOkay(at, structure, rotation, mirror)) return;
+                try {
+                    if (!structure.biomes().isEmpty()
+                            && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) continue;
+                    if (at.getBlockY() < world.getMinHeight()
+                            || at.getBlockY() + structure.height() > world.getMaxHeight()) continue;
+                    if (!insideWorldBorder(at, footprintWidth, footprintDepth)) continue;
+                    if (!terrainOkay(at, footprintWidth, footprintDepth)) continue;
+                    if (!spaceOkay(at, structure, rotation, mirror)) continue;
+                } catch (RuntimeException ex) {
+                    plugin.getLogger().warning("SmartGen validation failed for " + structure.name()
+                            + " at " + world.getName() + " " + x + " " + at.getBlockY() + " " + z
+                            + ": " + ex.getMessage());
+                    continue;
+                }
 
-            store.paste(structure, at, rotation, mirror, false);
-            generated.add(key);
-            recordStructureUse(structure.name());
-            save();
-            plugin.getLogger().info("Generated " + structure.name() + " at "
-                    + world.getName() + " " + x + " " + at.getBlockY() + " " + z
-                    + " (" + rotation + ", " + mirror + ")");
-        } catch (Exception ex) {
-            plugin.getLogger().warning("SmartGen placement failed: " + ex.getMessage());
+                try {
+                    store.paste(structure, at, rotation, mirror, false);
+                    generated.add(key);
+                    recordStructureUse(structure.name());
+                    save();
+                    plugin.getLogger().info("Generated " + structure.name() + " at "
+                            + world.getName() + " " + x + " " + at.getBlockY() + " " + z
+                            + " after " + attempt + " placement attempt(s) ("
+                            + rotation + ", " + mirror + ")");
+                    return;
+                } catch (Exception ex) {
+                    // A paste may have partially changed the world; never try another candidate
+                    // in the same chunk after a placement exception.
+                    plugin.getLogger().warning("SmartGen placement failed for " + structure.name()
+                            + ": " + ex.getMessage());
+                    return;
+                }
+            }
         }
+        plugin.getLogger().fine("SmartGen found no safe placement in chunk "
+                + world.getName() + " " + chunk.getX() + " " + chunk.getZ()
+                + " after checking " + order.size() + " structure candidate(s).");
+
     }
 
 
