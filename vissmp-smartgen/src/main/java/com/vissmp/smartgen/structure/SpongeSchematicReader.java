@@ -219,7 +219,7 @@ public final class SpongeSchematicReader {
     }
 
     /** Caps gzip expansion so a small compressed file cannot exhaust server memory. */
-    private static final class BoundedInputStream extends FilterInputStream {
+    static final class BoundedInputStream extends FilterInputStream {
         private long remaining;
         private BoundedInputStream(InputStream input,long limit){super(input);remaining=limit;}
         @Override public int read() throws IOException {
