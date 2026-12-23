@@ -19,6 +19,10 @@ generation:
   debug-placement: false
   # Reject placements whose horizontal footprint intersects a recorded structure.
   prevent-overlap: true
+  # SKY: above the highest point; LAND: median surface; UNDERGROUND: below the lowest surface with a natural roof.
+  placement-mode: LAND
+  sky-clearance: 12
+  underground-cover: 3
   max-terrain-delta: 4
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
