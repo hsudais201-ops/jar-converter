@@ -21,7 +21,7 @@ Command arguments support permission-checked tab completion: the plugin suggests
 - `/vissmpgen info <name>`
 - `/vissmpgen test <name> [rotation] [mirror]` — dry-run the placement checks at your current block location; displays footprint dimensions, terrain surface range/delta, blocked and liquid block counts, and a green (valid) or red (invalid) particle outline without changing blocks or entities.
 - `/vissmpgen spawn <name> [rotation] [mirror]` — place a structure at your current block location after the generation safety checks pass.
-- `/vissmpgen paste <name> [rotation] [mirror]` — direct administrative paste (bypasses generation safety checks).
+- `/vissmpgen paste <name> [rotation] [mirror]` — safe manual placement alias; runs the same terrain, collision, liquid, biome, spacing and world-border checks as `/spawn`, then records the successful footprint in the generation ledger.
 - `/vissmpgen generate <name>` — safe manual placement alias (same checks as `spawn`).
 - `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.
 - `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
