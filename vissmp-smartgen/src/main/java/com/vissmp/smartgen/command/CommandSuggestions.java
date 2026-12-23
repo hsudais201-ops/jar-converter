@@ -11,7 +11,7 @@ import java.util.Set;
 public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "delete", "generate", "import", "imports", "info", "list", "paste",
-            "pos1", "pos2", "rarity", "reload", "retry", "spawn", "status",
+            "pos1", "pos2", "random", "rarity", "reload", "retry", "spawn", "status",
             "test", "tune", "undo"
     );
     private static final List<String> ROTATIONS = List.of(
@@ -23,7 +23,7 @@ public final class CommandSuggestions {
             "repeatcooldown", "attempts", "candidates", "rotation", "mirror"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
-            "test", "spawn", "paste", "generate", "info", "delete", "rarity", "biome"
+            "test", "spawn", "paste", "generate", "random", "info", "delete", "rarity", "biome"
     );
     private static final Set<String> PLACEMENT_COMMANDS = Set.of(
             "test", "spawn", "paste", "generate"
