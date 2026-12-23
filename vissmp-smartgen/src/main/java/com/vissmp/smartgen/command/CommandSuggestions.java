@@ -10,7 +10,7 @@ import java.util.Set;
 /** Builds permission-safe, context-aware command suggestions. */
 public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
-            "biome", "capture", "delete", "generate", "import", "imports", "info", "list", "paste",
+            "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "random", "rarity", "reload", "retry", "spawn", "status",
             "test", "tune", "undo"
     );
