@@ -2,6 +2,7 @@ package com.vissmp.smartgen;
 
 import com.vissmp.smartgen.command.SmartGenCommand;
 import com.vissmp.smartgen.generation.GenerationEngine;
+import com.vissmp.smartgen.generation.MobSpawnManager;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.selection.SelectionManager;
 import org.bukkit.ChatColor;
@@ -11,11 +12,13 @@ public final class VisSMP extends JavaPlugin {
     private StructureStore structures;
     private SelectionManager selections;
     private GenerationEngine generation;
+    private MobSpawnManager mobSpawns;
 
     @Override public void onEnable() {
         saveDefaultConfig();
         this.selections = new SelectionManager(this);
         this.structures = new StructureStore(this);
+        this.mobSpawns = new MobSpawnManager(this);
         this.generation = new GenerationEngine(this, structures);
         getServer().getPluginManager().registerEvents(generation, this);
         getServer().getPluginManager().registerEvents(selections, this);
@@ -30,4 +33,5 @@ public final class VisSMP extends JavaPlugin {
     }
     public StructureStore structures() { return structures; }
     public GenerationEngine generation() { return generation; }
+    public MobSpawnManager mobSpawns() { return mobSpawns; }
 }
