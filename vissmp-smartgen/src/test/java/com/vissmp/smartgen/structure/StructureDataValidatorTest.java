@@ -48,6 +48,16 @@ class StructureDataValidatorTest {
                 () -> StructureDataValidator.validateEntityItemData("A".repeat(2_000_001)));
     }
 
+    @Test void entityCoordinatesUseHalfOpenStructureBounds() {
+        assertTrue(StructureDataValidator.isEntityWithinBounds(0, 0, 0, 2, 3, 4));
+        assertTrue(StructureDataValidator.isEntityWithinBounds(1.999, 2.999, 3.999, 2, 3, 4));
+        assertFalse(StructureDataValidator.isEntityWithinBounds(2, 1, 1, 2, 3, 4));
+        assertFalse(StructureDataValidator.isEntityWithinBounds(1, 3, 1, 2, 3, 4));
+        assertFalse(StructureDataValidator.isEntityWithinBounds(1, 1, 4, 2, 3, 4));
+        assertFalse(StructureDataValidator.isEntityWithinBounds(-0.001, 1, 1, 2, 3, 4));
+        assertFalse(StructureDataValidator.isEntityWithinBounds(Double.NaN, 1, 1, 2, 3, 4));
+    }
+
     @Test void rejectsInvalidInventoryPayload() {
         assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
                 "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0,"minecraft:chest","not base64",null)), 1, Set.of()));
