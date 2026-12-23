@@ -99,6 +99,49 @@ jobs:
 
           print(f"Patched source: {java_file}")
           print(f"Paper API: 1.21.11-R0.1-SNAPSHOT in {pom_path}")
+          # Saturate accumulated Pal XP instead of allowing signed-long overflow.
+          progression = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/model/ProgressionRules.java"
+          progression_text = progression.read_text()
+          method = """
+              public static long addExperienceSafely(long currentExperience, long amount) {
+                  long current = Math.max(0L, currentExperience);
+                  if (amount <= 0L) return current;
+                  return current > Long.MAX_VALUE - amount ? Long.MAX_VALUE : current + amount;
+              }
+          """
+          if "addExperienceSafely" not in progression_text:
+              progression_text = progression_text.replace(
+                  "    public static long trainingXpReward(",
+                  method + "\\n    public static long trainingXpReward(",
+                  1,
+              )
+              progression.write_text(progression_text)
+
+          plugin_source = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/FlamePalsPlugin.java"
+          plugin_text = plugin_source.read_text()
+          plugin_text = plugin_text.replace(
+              "old.withExperience(old.experience() + amount, maxPalLevel(), xpPerLevelBase())",
+              "old.withExperience(com.flamelabs.flamepals.model.ProgressionRules.addExperienceSafely(old.experience(), amount), maxPalLevel(), xpPerLevelBase())",
+          )
+          plugin_source.write_text(plugin_text)
+
+          test_source = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/model/ProgressionRulesTest.java"
+          test_text = test_source.read_text()
+          test_method = """
+              @Test void accumulatedExperienceSaturatesInsteadOfOverflowing() {
+                  assertEquals(Long.MAX_VALUE, ProgressionRules.addExperienceSafely(Long.MAX_VALUE - 5, 10));
+                  assertEquals(15L, ProgressionRules.addExperienceSafely(10, 5));
+                  assertEquals(10L, ProgressionRules.addExperienceSafely(10, 0));
+                  assertEquals(10L, ProgressionRules.addExperienceSafely(10, -5));
+                  assertEquals(5L, ProgressionRules.addExperienceSafely(-1, 5));
+              }
+          """
+          if "accumulatedExperienceSaturatesInsteadOfOverflowing" not in test_text:
+              test_text = test_text.replace("\\n}", "\\n" + test_method + "\\n}", 1)
+              test_source.write_text(test_text)
+
+          print("Applied overflow-safe XP accumulation and regression test")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
