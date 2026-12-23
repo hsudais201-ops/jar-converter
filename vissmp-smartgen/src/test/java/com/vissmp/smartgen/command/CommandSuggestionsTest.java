@@ -1,0 +1,38 @@
+package com.vissmp.smartgen.command;
+
+import org.junit.jupiter.api.Test;
+import java.util.List;
+import static org.junit.jupiter.api.Assertions.*;
+
+class CommandSuggestionsTest {
+    @Test void suggestsCommandsAndFiltersByPrefix() {
+        assertTrue(CommandSuggestions.complete(new String[]{"sp"}, List.of()).containsAll(List.of("spawn", "status")));
+        assertEquals(List.of("spawn"), CommandSuggestions.complete(new String[]{"spa"}, List.of()));
+    }
+
+    @Test void suggestsSavedStructuresForStructureCommands() {
+        var names = List.of("castle", "small_house", "tower");
+        assertEquals(List.of("small_house"), CommandSuggestions.complete(new String[]{"test", "s"}, names));
+        assertEquals(List.of("castle"), CommandSuggestions.complete(new String[]{"delete", "c"}, names));
+    }
+
+    @Test void suggestsRotationAndMirrorArguments() {
+        assertEquals(List.of("CLOCKWISE_90"), CommandSuggestions.complete(
+                new String[]{"spawn", "castle", "CLOCK"}, List.of("castle")));
+        assertEquals(List.of("LEFT_RIGHT"), CommandSuggestions.complete(
+                new String[]{"test", "castle", "NONE", "LEFT"}, List.of("castle")));
+    }
+
+    @Test void suggestsTuningKeysAndTypedValues() {
+        assertTrue(CommandSuggestions.complete(new String[]{"tune", "c"}, List.of()).containsAll(List.of("chance", "candidates")));
+        assertEquals(List.of("RANDOM"), CommandSuggestions.complete(
+                new String[]{"tune", "rotation", "R"}, List.of()));
+        assertEquals(List.of("true"), CommandSuggestions.complete(
+                new String[]{"tune", "mirror", "t"}, List.of()));
+    }
+
+    @Test void returnsNoSuggestionsForUnknownOrExcessArguments() {
+        assertTrue(CommandSuggestions.complete(new String[]{"unknown", "x"}, List.of()).isEmpty());
+        assertTrue(CommandSuggestions.complete(new String[]{"spawn", "castle", "NONE", "NONE", "extra"}, List.of()).isEmpty());
+    }
+}
