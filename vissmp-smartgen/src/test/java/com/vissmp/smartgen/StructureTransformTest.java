@@ -18,7 +18,7 @@ class StructureTransformTest {
         assertEquals(8,points.size());
         assertTrue(points.stream().allMatch(p->p.x()>=0&&p.x()<2&&p.z()>=0&&p.z()<4));
     }
-    @Test void halfTurnKeepsOriginalBounds() {
+    @Test void quarterTurnsSwapFootprintDimensions() {\n        assertEquals(2, StructureTransform.transformedWidth(4,2,StructureRotation.CLOCKWISE_90));\n        assertEquals(4, StructureTransform.transformedDepth(4,2,StructureRotation.CLOCKWISE_90));\n        assertEquals(2, StructureTransform.transformedWidth(4,2,StructureRotation.COUNTERCLOCKWISE_90));\n        assertEquals(4, StructureTransform.transformedDepth(4,2,StructureRotation.COUNTERCLOCKWISE_90));\n    }\n    @Test void halfTurnsKeepFootprintDimensions() {\n        assertEquals(4, StructureTransform.transformedWidth(4,2,StructureRotation.CLOCKWISE_180));\n        assertEquals(2, StructureTransform.transformedDepth(4,2,StructureRotation.CLOCKWISE_180));\n    }\n    @Test void halfTurnKeepsOriginalBounds() {
         assertEquals(new StructureTransform.Offset(3,1),
             StructureTransform.apply(0,0,4,2,StructureRotation.CLOCKWISE_180,Mirror.NONE));
     }
