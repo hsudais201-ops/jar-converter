@@ -75,8 +75,11 @@ public final class GenerationEngine implements Listener {
         List<StructureStore.Structure> order = WeightedCandidateOrder.select(
                 eligible, StructureStore.Structure::rarity, maxCandidates, ThreadLocalRandom.current());
 
+        Map<String, Integer> rejections = new LinkedHashMap<>();
+        int testedPositions = 0;
         for (StructureStore.Structure structure : order) {
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
+                testedPositions++;
                 int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
                 int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
                 StructureRotation rotation = chooseRotation();
@@ -87,23 +90,33 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
-                Location at = new Location(world, x, world.getHighestBlockYAt(x, z) + 1, z);
-                Location spawn = world.getSpawnLocation();
-
-                if (!withinSpawnDistance(at, spawn)) continue;
-                if (tooClose(at)) continue;
+                Location at = null;
 
                 try {
+                    OptionalInt baseY = terrainBaseY(world, x, z, footprintWidth, footprintDepth);
+                    if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
+                    at = new Location(world, x, baseY.getAsInt(), z);
+                    Location spawn = world.getSpawnLocation();
+                    if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
+                    if (tooClose(at)) { reject(rejections, "spacing"); continue; }
                     if (!structure.biomes().isEmpty()
-                            && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) continue;
+                            && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) {
+                        reject(rejections, "biome"); continue;
+                    }
                     if (at.getBlockY() < world.getMinHeight()
-                            || at.getBlockY() + structure.height() > world.getMaxHeight()) continue;
-                    if (!insideWorldBorder(at, footprintWidth, footprintDepth)) continue;
-                    if (!terrainOkay(at, footprintWidth, footprintDepth)) continue;
-                    if (!spaceOkay(at, structure, rotation, mirror)) continue;
+                            || at.getBlockY() + structure.height() > world.getMaxHeight()) {
+                        reject(rejections, "height"); continue;
+                    }
+                    if (!insideWorldBorder(at, footprintWidth, footprintDepth)) {
+                        reject(rejections, "world-border"); continue;
+                    }
+                    if (!spaceOkay(at, structure, rotation, mirror)) {
+                        reject(rejections, "blocked-or-liquid"); continue;
+                    }
                 } catch (RuntimeException ex) {
+                    reject(rejections, "validation-error");
                     plugin.getLogger().warning("SmartGen validation failed for " + structure.name()
-                            + " at " + world.getName() + " " + x + " " + at.getBlockY() + " " + z
+                            + " at " + world.getName() + " " + x + " " + (at == null ? "unknown" : at.getBlockY()) + " " + z
                             + ": " + ex.getMessage());
                     continue;
                 }
@@ -127,9 +140,10 @@ public final class GenerationEngine implements Listener {
                 }
             }
         }
-        plugin.getLogger().fine("SmartGen found no safe placement in chunk "
+        plugin.getLogger().info("SmartGen found no safe placement in chunk "
                 + world.getName() + " " + chunk.getX() + " " + chunk.getZ()
-                + " after checking " + order.size() + " structure candidate(s).");
+                + "; tested " + testedPositions + " position(s), rejection reasons: "
+                + (rejections.isEmpty() ? "none" : rejections) + ".");
 
     }
 
@@ -257,18 +271,20 @@ public final class GenerationEngine implements Listener {
                 border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
     }
 
-    private boolean terrainOkay(Location at, int width, int depth) {
+    private OptionalInt terrainBaseY(World world, int startX, int startZ, int width, int depth) {
         int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
-        int minY = Integer.MAX_VALUE;
-        int maxY = Integer.MIN_VALUE;
+        int[] surfaceHeights = new int[Math.multiplyExact(width, depth)];
+        int index = 0;
         for (int x = 0; x < width; x++) {
             for (int z = 0; z < depth; z++) {
-                int height = at.getWorld().getHighestBlockYAt(at.getBlockX() + x, at.getBlockZ() + z);
-                minY = Math.min(minY, height);
-                maxY = Math.max(maxY, height);
+                surfaceHeights[index++] = world.getHighestBlockYAt(startX + x, startZ + z);
             }
         }
-        return maxY - minY <= maxDelta;
+        return TerrainBaseCalculator.baseY(surfaceHeights, maxDelta);
+    }
+
+    private void reject(Map<String, Integer> rejections, String reason) {
+        rejections.merge(reason, 1, Integer::sum);
     }
 
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
