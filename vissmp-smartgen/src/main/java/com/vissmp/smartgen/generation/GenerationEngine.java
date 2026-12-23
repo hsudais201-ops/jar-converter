@@ -409,7 +409,8 @@ public final class GenerationEngine implements Listener {
      * with the smoothest transition to its surroundings. This avoids taking the first
      * merely-valid random point when a more natural clearing or plateau is nearby.
      */
-    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth,\n                                          int structureHeight, String structureName) {
+    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth,
+                                          int structureHeight, String structureName) {
         int samples = Math.max(1, Math.min(64,
                 plugin.getConfig().getInt("generation.terrain-search-samples", 20)));
         ThreadLocalRandom random = ThreadLocalRandom.current();
