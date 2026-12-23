@@ -11,6 +11,21 @@ class StructureSpacingIndexTest {
         assertFalse(index.isTooClose("world", 400, 8, 300));
     }
 
+    @Test void exactLocationsAreUsedInsteadOfChunkCenters() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addLocation("world", 15, 15);
+        assertTrue(index.isTooClose("world", 20, 15, 6));
+        assertFalse(index.isTooClose("world", 8, 8, 6));
+    }
+
+    @Test void rejectsNonFiniteLocations() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        assertThrows(IllegalArgumentException.class,
+                () -> index.addLocation("world", Double.NaN, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> index.addLocation("world", 0, Double.POSITIVE_INFINITY));
+    }
+
     @Test void keepsWorldsSeparateAndHonorsZeroSpacing() {
         StructureSpacingIndex index = new StructureSpacingIndex();
         index.addChunk("world", 0, 0);
