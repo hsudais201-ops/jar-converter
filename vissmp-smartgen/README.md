@@ -15,7 +15,7 @@ Install the jar in `plugins/`, restart Paper, then edit `plugins/VisSMP-SmartGen
 2. Left-click a block for position 1 and right-click for position 2, or use `/vissmpgen pos1 x y z` and `pos2`.
 3. Run `/vissmpgen capture abandoned_lab`.
 
-Captured block data, container inventories, front/back sign text, armor stands and item frames (including glow item frames) are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support currently preserves armor-stand pose flags, custom name and six equipment slots, plus item-frame facing, rotation and displayed item. Other entity types are intentionally ignored.
+Captured block data, container inventories, front/back sign text, armor stands and item frames (including glow item frames) are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support currently preserves armor-stand size/arms/base-plate flags, custom name and six equipment slots, plus item-frame facing, rotation and displayed item. Other entity types are intentionally ignored.
 
 ## Commands
 - `/vissmpgen list`
