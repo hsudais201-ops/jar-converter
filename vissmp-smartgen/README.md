@@ -22,7 +22,7 @@ Captured block data, container inventories and front/back sign text are stored i
 - `/vissmpgen info <name>`
 - `/vissmpgen paste <name>` — place at your current block location.
 - `/vissmpgen generate <name>` — manual placement alias.
-- `/vissmpgen status`
+- `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.\n- `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
 - `/vissmpgen reload`
 
 ## Generation
