@@ -26,7 +26,11 @@ public final class SmartGenCommand implements CommandExecutor {
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
-            case "retry"->{\n                try{engine.retryCurrentChunk(p.getChunk());sender.sendMessage(plugin.msg("&eRetried generation checks for this chunk. Check /"+label+" status."));}\n                catch(IllegalStateException ex){sender.sendMessage(plugin.msg("&c"+ex.getMessage()));}\n            }\n            case "pos1","pos2"->{if(a.length<4){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <x> <y> <z>"));return true;}try{selections.set(p,sub.equals("pos1")?1:2,new Location(p.getWorld(),Integer.parseInt(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3])));sender.sendMessage(plugin.msg("&a"+sub+" set."));}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cCoordinates must be integers."));}}
+            case "retry"->{
+                try{engine.retryCurrentChunk(p.getLocation().getChunk());sender.sendMessage(plugin.msg("&eRetried generation checks for this chunk. Check /"+label+" status."));}
+                catch(IllegalStateException ex){sender.sendMessage(plugin.msg("&c"+ex.getMessage()));}
+            }
+            case "pos1","pos2"->{if(a.length<4){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <x> <y> <z>"));return true;}try{selections.set(p,sub.equals("pos1")?1:2,new Location(p.getWorld(),Integer.parseInt(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3])));sender.sendMessage(plugin.msg("&a"+sub+" set."));}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cCoordinates must be integers."));}}
             case "capture"->{if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" capture <name>"));return true;}var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&aCaptured structure &f"+a[1]+"&a. Use /"+label+" list."));}catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}}
             case "rarity"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rarity <name> <weight>"));return true;}
