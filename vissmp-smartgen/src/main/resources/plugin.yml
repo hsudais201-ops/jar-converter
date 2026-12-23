@@ -9,11 +9,10 @@ commands:
     description: Manage VisSMP SmartGen structures and generation.
     usage: /vissmpgen <pos1|pos2|copy|capture|import|imports|test|spawn|paste|generate|random|undo|tune|retry|list|info|delete|reload|status>
     aliases: [smartgen, vsg]
-    permission: vissmpgen.admin
 permissions:
   vissmpgen.admin:
     description: Full SmartGen administration.
     default: op
   vissmpgen.use:
-    description: Use SmartGen selection and capture tools.
+    description: Use SmartGen selection wand and position commands.
     default: op
