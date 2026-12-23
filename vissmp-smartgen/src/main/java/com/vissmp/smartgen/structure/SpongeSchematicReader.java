@@ -5,7 +5,6 @@ import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.io.BukkitObjectOutputStream;
 import java.io.*;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
@@ -104,6 +103,11 @@ public final class SpongeSchematicReader {
             if (!(value instanceof Map<?, ?> data)) throw new IOException("Invalid block-entity entry.");
             int[] pos = null;
             if (data.get("Pos") instanceof int[] p && p.length == 3) pos = p;
+            if (pos == null && data.get("Pos") instanceof List<?> coordinates && coordinates.size() == 3
+                    && coordinates.get(0) instanceof Number x && coordinates.get(1) instanceof Number y
+                    && coordinates.get(2) instanceof Number z) {
+                pos = new int[]{x.intValue(), y.intValue(), z.intValue()};
+            }
             if (pos == null && data.get("x") instanceof Number x
                     && data.get("y") instanceof Number y && data.get("z") instanceof Number z) {
                 pos = new int[]{x.intValue(), y.intValue(), z.intValue()};
@@ -199,7 +203,7 @@ public final class SpongeSchematicReader {
             return net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText()
                     .serialize(component);
         } catch (RuntimeException ignored) {
-            return raw.replaceAll("<[^>]*>", "").replace("\\u0000", "");
+            return raw.replaceAll("<[^>]*>", "").replace(String.valueOf((char) 0), "");
         }
     }
 
