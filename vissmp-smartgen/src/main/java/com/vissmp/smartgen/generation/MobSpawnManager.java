@@ -93,6 +93,15 @@ public final class MobSpawnManager {
                 .map(Enum::name).sorted().toList();
     }
 
+    public int spawnSafely(StructureStore.Structure structure, Location origin, int width, int depth) {
+        try {
+            return spawnForGeneratedStructure(structure, origin, width, depth);
+        } catch (RuntimeException ex) {
+            plugin.getLogger().warning("Mob spawning failed for " + structure.name() + "; structure placement will remain valid: " + ex.getMessage());
+            return 0;
+        }
+    }
+
     public int spawnForGeneratedStructure(StructureStore.Structure structure, Location origin,
                                            int width, int depth) {
         List<String> choices = selected(structure.name());
