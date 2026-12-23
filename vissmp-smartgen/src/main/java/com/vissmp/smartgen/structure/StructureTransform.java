@@ -37,7 +37,11 @@ public final class StructureTransform {
     /** Transforms a fractional entity position and horizontal facing with the structure footprint. */
     public static EntityOffset applyEntity(double x,double z,double width,double depth,float yaw,
             StructureRotation rotation,Mirror mirror) {
-        if(x<0||x>width||z<0||z>depth)throw new IllegalArgumentException("Entity coordinates are outside structure bounds.");
+        if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(width)
+                || !Double.isFinite(depth) || !Float.isFinite(yaw)
+                || width <= 0 || depth <= 0 || x < 0 || x >= width || z < 0 || z >= depth) {
+            throw new IllegalArgumentException("Entity coordinates or facing are outside structure bounds.");
+        }
         if(mirror==Mirror.LEFT_RIGHT)z=depth-z;
         else if(mirror==Mirror.FRONT_BACK)x=width-x;
         double dx=-Math.sin(Math.toRadians(yaw)),dz=Math.cos(Math.toRadians(yaw));
