@@ -21,6 +21,13 @@ public final class GenerationSettingsValidator {
                     number(raw, 0, 10_000_000, "Minimum distance must be between 0 and 10000000."));
             case "maxdistance" -> new Setting("generation.max-distance-from-spawn",
                     number(raw, 0, 10_000_000, "Maximum distance must be between 0 and 10000000."));
+            case "repeatcooldown" -> {
+                int n;
+                try { n = Integer.parseInt(raw); }
+                catch (NumberFormatException ex) { throw new IllegalArgumentException("Repeat cooldown must be an integer."); }
+                if (n < 0 || n > 100) throw new IllegalArgumentException("Repeat cooldown must be between 0 and 100.");
+                yield new Setting("generation.structure-repeat-cooldown", n);
+            }
             case "terrain" -> {
                 int n;
                 try { n = Integer.parseInt(raw); }
@@ -41,7 +48,7 @@ public final class GenerationSettingsValidator {
                     throw new IllegalArgumentException("Mirror must be true or false.");
                 yield new Setting("generation.random-mirror", Boolean.parseBoolean(raw));
             }
-            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, rotation or mirror.");
+            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, rotation or mirror.");
         };
     }
 
