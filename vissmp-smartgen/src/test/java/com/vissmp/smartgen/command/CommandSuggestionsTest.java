@@ -28,6 +28,13 @@ class CommandSuggestionsTest {
                 new String[]{"capture", "castle", "con"}, List.of("castle")));
     }
 
+    @Test void suggestsLootMarkAndUnmarkActions() {
+        assertEquals(List.of("mark", "unmark"), CommandSuggestions.complete(
+                new String[]{"loot", ""}, List.of()));
+        assertEquals(List.of("mark"), CommandSuggestions.complete(
+                new String[]{"loot", "m"}, List.of()));
+    }
+
     @Test void suggestsUndoableWorldRemovalConfirmation() {
         assertEquals(List.of("confirm"), CommandSuggestions.complete(
                 new String[]{"remove", "con"}, List.of()));
