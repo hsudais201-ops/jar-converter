@@ -57,22 +57,60 @@ public final class StructureStore {
             if(state instanceof Sign sign){lines=new String[8]; for(int i=0;i<4;i++){lines[i]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.FRONT).line(i));lines[i+4]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.BACK).line(i));}}
             entries.add(new BlockEntry(x-s.minX(),y-s.minY(),z-s.minZ(),b.getBlockData().getAsString(),inv,lines));
         }
+        int width=s.maxX()-s.minX()+1,height=s.maxY()-s.minY()+1,depth=s.maxZ()-s.minZ()+1;
+        StructureDataValidator.validate(name,width,height,depth,entries,1.0,Set.of());
         YamlConfiguration yml=new YamlConfiguration();
-        yml.set("name",name); yml.set("width",s.maxX()-s.minX()+1); yml.set("height",s.maxY()-s.minY()+1); yml.set("depth",s.maxZ()-s.minZ()+1);
+        yml.set("name",name); yml.set("width",width); yml.set("height",height); yml.set("depth",depth);
         yml.set("rarity",1.0); yml.set("biomes",List.of());
         List<Map<String,Object>> rows=new ArrayList<>();
         for(BlockEntry e:entries){Map<String,Object> m=new LinkedHashMap<>();m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());m.put("data",e.data());if(e.inventory()!=null)m.put("inventory",e.inventory());if(e.signLines()!=null)m.put("sign",Arrays.asList(e.signLines()));rows.add(m);}
         yml.set("blocks",rows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
-        Structure st=new Structure(name,s.maxX()-s.minX()+1,s.maxY()-s.minY()+1,s.maxZ()-s.minZ()+1,List.copyOf(entries),1.0,Set.of());cache.put(name,st);return true;
+        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),1.0,Set.of());cache.put(name,st);return true;
     }
     public synchronized void loadAll(){
-        cache.clear(); if(!folder.exists())folder.mkdirs(); File[] files=folder.listFiles((d,n)->n.endsWith(".yml"));if(files==null)return;
+        cache.clear();
+        try { Files.createDirectories(folder.toPath()); }
+        catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
+        File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));if(files==null)return;
         for(File f:files)try{
-            YamlConfiguration y=YamlConfiguration.loadConfiguration(f);String name=y.getString("name",f.getName().replace(".yml",""));
-            List<BlockEntry> entries=new ArrayList<>();
-            for(Map<?,?> m:y.getMapList("blocks")){int[] p={(int)m.get("x"),(int)m.get("y"),(int)m.get("z")};List<String> sign=m.get("sign") instanceof List<?> l?l.stream().map(String::valueOf).toList():null;entries.add(new BlockEntry(p[0],p[1],p[2],String.valueOf(m.get("data")),m.get("inventory") instanceof String v?v:null,sign==null?null:sign.toArray(String[]::new)));}
-            cache.put(name,new Structure(name,y.getInt("width"),y.getInt("height"),y.getInt("depth"),List.copyOf(entries),y.getDouble("rarity",1),new HashSet<>(y.getStringList("biomes"))));
-        }catch(Exception ex){plugin.getLogger().warning("Could not load structure "+f.getName()+": "+ex.getMessage());}
+            String fileName=f.getName();
+            String fallback=fileName.substring(0,fileName.length()-4);
+            File safe=StructureFileResolver.resolve(folder,fallback);
+            if(!safe.getCanonicalFile().equals(f.getCanonicalFile())) throw new IllegalArgumentException("Structure file path is not canonical.");
+            YamlConfiguration y=YamlConfiguration.loadConfiguration(f);
+            String name=y.getString("name",fallback);
+            int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
+            double rarity=y.getDouble("rarity",1.0);
+            List<?> rawBlocks=y.getList("blocks");
+            if(rawBlocks==null||rawBlocks.size()>100000)throw new IllegalArgumentException("Missing or excessive block list.");
+            List<BlockEntry> entries=new ArrayList<>(rawBlocks.size());
+            for(Object raw:rawBlocks){
+                if(!(raw instanceof Map<?,?> m))throw new IllegalArgumentException("Invalid block entry.");
+                int x=requiredInt(m.get("x")),by=requiredInt(m.get("y")),z=requiredInt(m.get("z"));
+                Object data=m.get("data");
+                if(!(data instanceof String blockData))throw new IllegalArgumentException("Missing block data.");
+                String inventory=m.get("inventory") instanceof String v?v:null;
+                String[] sign=null;
+                if(m.containsKey("sign")){
+                    if(!(m.get("sign") instanceof List<?> lines))throw new IllegalArgumentException("Invalid sign data.");
+                    sign=lines.stream().map(v->v instanceof String s?s:null).toArray(String[]::new);
+                }
+                entries.add(new BlockEntry(x,by,z,blockData,inventory,sign));
+            }
+            Set<String> biomes=new HashSet<>(y.getStringList("biomes"));
+            StructureDataValidator.validate(name,width,height,depth,entries,rarity,biomes);
+            if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
+            cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),rarity,Set.copyOf(biomes)));
+        }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
+    }
+    private static int requiredInt(YamlConfiguration y,String path){
+        Object value=y.get(path); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
+        return n.intValue();
+    }
+    private static int requiredInt(Map<?,?> map,String key){
+        Object value=map.get(key); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
+        long number=n.longValue(); if(number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)throw new IllegalArgumentException("Out-of-range "+key+".");
+        return (int)number;
     }
     public void paste(Structure s,Location origin,boolean clearAir){
         paste(s,origin,StructureRotation.NONE,Mirror.NONE,clearAir);
