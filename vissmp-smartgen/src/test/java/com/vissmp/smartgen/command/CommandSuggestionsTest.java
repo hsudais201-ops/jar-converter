@@ -14,11 +14,12 @@ class CommandSuggestionsTest {
         var names = List.of("castle", "small_house", "tower");
         assertEquals(List.of("small_house"), CommandSuggestions.complete(new String[]{"test", "s"}, names));
         assertEquals(List.of("castle"), CommandSuggestions.complete(new String[]{"delete", "c"}, names));
+        assertEquals(List.of("castle"), CommandSuggestions.complete(new String[]{"paste", "c"}, names));
     }
 
     @Test void suggestsRotationAndMirrorArguments() {
         assertEquals(List.of("CLOCKWISE_90"), CommandSuggestions.complete(
-                new String[]{"spawn", "castle", "CLOCKWISE_9"}, List.of("castle")));
+                new String[]{"paste", "castle", "CLOCKWISE_9"}, List.of("castle")));
         assertEquals(List.of("LEFT_RIGHT"), CommandSuggestions.complete(
                 new String[]{"test", "castle", "NONE", "LEFT"}, List.of("castle")));
     }
