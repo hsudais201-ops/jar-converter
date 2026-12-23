@@ -118,6 +118,7 @@ public final class StructureStore {
                 throw new IllegalArgumentException("Structure file exceeds the 64 MiB safety limit.");
             YamlConfiguration y=YamlConfiguration.loadConfiguration(f);
             String name=y.getString("name",fallback);
+            StructureFileResolver.validateStoredName(fallback,name);
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
             double rarity=y.getDouble("rarity",1.0);
             List<?> rawBlocks=y.getList("blocks");
@@ -150,7 +151,7 @@ public final class StructureStore {
                     throw new IllegalArgumentException("Unsupported entity type: "+type);
                 double ex=requiredDouble(m,"x"),ey=requiredDouble(m,"y"),ez=requiredDouble(m,"z");
                 float yaw=(float)requiredDouble(m,"yaw"),pitch=(float)requiredDouble(m,"pitch");
-                if(ex<0||ex>width||ey<0||ey>height||ez<0||ez>depth
+                if(ex<0||ex>=width||ey<0||ey>=height||ez<0||ez>=depth
                         ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||pitch < -90.0f||pitch > 90.0f)
                     throw new IllegalArgumentException("Entity position or rotation outside structure bounds.");
                 String itemData=m.get("itemData") instanceof String v?v:null;
@@ -170,9 +171,10 @@ public final class StructureStore {
     private static int requiredInt(YamlConfiguration y,String path){
         Object value=y.get(path);
         if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
-        long number=n.longValue();
-        if(number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)throw new IllegalArgumentException("Out-of-range "+path+".");
-        return (int)number;
+        double value=n.doubleValue();
+        if(!Double.isFinite(value)||value!=Math.rint(value)||value<Integer.MIN_VALUE||value>Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Out-of-range or non-integral "+path+".");
+        return (int)value;
     }
     private static double requiredDouble(Map<?,?> map,String key){
         Object value=map.get(key);if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
@@ -180,7 +182,9 @@ public final class StructureStore {
     }
     private static int requiredInt(Map<?,?> map,String key){
         Object value=map.get(key); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
-        long number=n.longValue(); if(number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)throw new IllegalArgumentException("Out-of-range "+key+".");
+        double number=n.doubleValue();
+        if(!Double.isFinite(number)||number!=Math.rint(number)||number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Out-of-range or non-integral "+key+".");
         return (int)number;
     }
     public void paste(Structure s,Location origin,boolean clearAir){
