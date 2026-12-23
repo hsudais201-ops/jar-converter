@@ -104,6 +104,7 @@ public final class MobSpawnManager {
         int lootContainers = 0;
         int rarityScore = 0;
         List<Location> safeSpots = new ArrayList<>();
+        List<Location> waterSpots = new ArrayList<>();
 
         for (int x = 0; x < width; x++) {
             for (int z = 0; z < depth; z++) {
@@ -120,7 +121,11 @@ public final class MobSpawnManager {
                             rarityScore += rarityPoints(item);
                         }
                     }
-                    if (block.isPassable() && block.getType().isAir()) {
+                    if (block.getType() == Material.WATER) {
+                        Block above = block.getRelative(0, 1, 0);
+                        if (above.getType() == Material.WATER || above.isPassable())
+                            waterSpots.add(block.getLocation().add(0.5, 0, 0.5));
+                    } else if (block.isPassable() && block.getType().isAir()) {
                         Block below = block.getRelative(0, -1, 0);
                         Block above = block.getRelative(0, 1, 0);
                         Block aboveTwo = block.getRelative(0, 2, 0);
@@ -130,21 +135,28 @@ public final class MobSpawnManager {
                 }
             }
         }
-        if (lootContainers == 0 || safeSpots.isEmpty()) return 0;
+        if (lootContainers == 0 || (safeSpots.isEmpty() && waterSpots.isEmpty())) return 0;
 
         // Every tier contributes more than the previous one; the global cap is authoritative.
-        int count = calculateMobCount(minItems, maxItems, rarityScore);
-        Collections.shuffle(safeSpots);
         ThreadLocalRandom random = ThreadLocalRandom.current();
+        List<String> habitatChoices = choices.stream().filter(chosen -> {
+            try {
+                EntityType type = EntityType.valueOf(chosen);
+                return isAllowed(type) && (requiresWater(type) ? !waterSpots.isEmpty() : !safeSpots.isEmpty());
+            } catch (IllegalArgumentException ignored) { return false; }
+        }).toList();
+        if (habitatChoices.isEmpty()) return 0;
+        int count = Math.min(calculateMobCount(minItems, maxItems, rarityScore),
+                safeSpots.size() + waterSpots.size());
+        Collections.shuffle(safeSpots);
+        Collections.shuffle(waterSpots);
         int spawned = 0;
-        int attempts = Math.min(safeSpots.size(), count * 12);
-        for (int i = 0; i < attempts && spawned < count; i++) {
-            Location spot = safeSpots.get(i);
-            String chosen = choices.get(random.nextInt(choices.size()));
-            EntityType type;
-            try { type = EntityType.valueOf(chosen); }
-            catch (IllegalArgumentException ignored) { continue; }
-            if (!isAllowed(type)) continue;
+        for (int i = 0; i < count; i++) {
+            String chosen = habitatChoices.get(random.nextInt(habitatChoices.size()));
+            EntityType type = EntityType.valueOf(chosen);
+            List<Location> habitat = requiresWater(type) ? waterSpots : safeSpots;
+            if (habitat.isEmpty()) continue;
+            Location spot = habitat.remove(habitat.size() - 1);
             try {
                 if (world.getNearbyEntities(spot, 1.5, 1.5, 1.5).stream()
                         .anyMatch(entity -> entity.getType() == type)) continue;
@@ -171,6 +183,11 @@ public final class MobSpawnManager {
         } catch (RuntimeException ignored) {
             return 1;
         }
+    }
+
+    static boolean requiresWater(EntityType type) {
+        return type != null && Set.of("AXOLOTL", "COD", "DOLPHIN", "GLOW_SQUID", "PUFFERFISH",
+                "SALMON", "SQUID", "TADPOLE", "TROPICAL_FISH").contains(type.name());
     }
 
     static int calculateMobCount(int minimum, int maximum, int rarityScore) {
