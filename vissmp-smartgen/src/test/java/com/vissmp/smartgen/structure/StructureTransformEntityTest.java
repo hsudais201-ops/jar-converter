@@ -36,6 +36,17 @@ class StructureTransformEntityTest {
                 BlockFace.NORTH, StructureRotation.NONE, Mirror.LEFT_RIGHT));
     }
 
+    @Test void rejectsNonFiniteAndUpperBoundaryEntityCoordinates() {
+        assertThrows(IllegalArgumentException.class, () -> StructureTransform.applyEntity(
+                2, 0.5, 2, 3, 0, StructureRotation.NONE, Mirror.NONE));
+        assertThrows(IllegalArgumentException.class, () -> StructureTransform.applyEntity(
+                0.5, 3, 2, 3, 0, StructureRotation.NONE, Mirror.NONE));
+        assertThrows(IllegalArgumentException.class, () -> StructureTransform.applyEntity(
+                Double.NaN, 0.5, 2, 3, 0, StructureRotation.NONE, Mirror.NONE));
+        assertThrows(IllegalArgumentException.class, () -> StructureTransform.applyEntity(
+                0.5, 0.5, 2, 3, Float.POSITIVE_INFINITY, StructureRotation.NONE, Mirror.NONE));
+    }
+
     @Test void rejectsEntityCoordinatesOutsideFootprint() {
         assertThrows(IllegalArgumentException.class, () -> StructureTransform.applyEntity(
                 -0.1, 0.5, 2, 3, 0, StructureRotation.NONE, Mirror.NONE));
