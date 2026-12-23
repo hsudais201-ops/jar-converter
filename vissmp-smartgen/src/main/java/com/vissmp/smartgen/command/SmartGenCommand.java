@@ -36,7 +36,8 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
             return true;
         }
-        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all()){String mode=store.placementMode(s.name());if(mode==null)mode=plugin.getConfig().getString("generation.placement-mode","LAND")+" (default)";sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()+" &7mode="+mode));}return true;}
+        if(sub.equals("mobs") || sub.equals("mobtypes")) return mobCommand(sender, a, label);
+        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all()){String mode=store.placementMode(s.name());if(mode==null)mode=plugin.getConfig().getString("generation.placement-mode","LAND")+" (default)";var mobList=plugin.mobSpawns().selected(s.name());sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()+" &7mode="+mode+" &7mobs="+(mobList.isEmpty()?"disabled":mobList.size()+" selected")));}return true;}
         if(sub.equals("imports")){
             try{
                 var files=store.availableSchematics();
@@ -153,7 +154,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" delete "+a[1]+" confirm"));
                     return true;
                 }
-                try{store.delete(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
+                try{store.delete(a[1]);plugin.mobSpawns().removeStructure(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
 
@@ -316,6 +317,76 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     }
 
 
+    private boolean mobCommand(CommandSender sender, String[] args, String label) {
+        if (args[0].equalsIgnoreCase("mobtypes")) {
+            sender.sendMessage(plugin.msg("&eSelectable mob types (bosses excluded):"));
+            sender.sendMessage(plugin.msg("&7" + String.join(", ", plugin.mobSpawns().availableMobs())));
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(plugin.msg("&eUsage: /"+label+" mobs <structure> <list|add|remove|clear> [mob]"));
+            sender.sendMessage(plugin.msg("&eGlobal limits: /"+label+" mobs limits <minimum> <maximum>"));
+            return true;
+        }
+        if (args[1].equalsIgnoreCase("limits")) {
+            if (args.length < 4) {
+                sender.sendMessage(plugin.msg("&eCurrent global mob limits: &f"
+                        + plugin.getConfig().getInt("mobs.min-per-structure", 5) + "-"
+                        + plugin.getConfig().getInt("mobs.max-per-structure", 20)));
+                sender.sendMessage(plugin.msg("&7Usage: /"+label+" mobs limits <minimum> <maximum>"));
+                return true;
+            }
+            try {
+                int min = Integer.parseInt(args[2]), max = Integer.parseInt(args[3]);
+                if (min < 1 || max > 100 || min > max)
+                    throw new IllegalArgumentException("Limits must satisfy 1 <= minimum <= maximum <= 100.");
+                plugin.getConfig().set("mobs.min-per-structure", min);
+                plugin.getConfig().set("mobs.max-per-structure", max);
+                plugin.saveConfig();
+                sender.sendMessage(plugin.msg("&aGlobal mob count limits updated to "+min+"-"+max+"."));
+            } catch (NumberFormatException | IllegalArgumentException ex) {
+                sender.sendMessage(plugin.msg("&cInvalid limits: "+ex.getMessage()));
+            }
+            return true;
+        }
+        String structure = args[1];
+        if (store.get(structure) == null) {
+            sender.sendMessage(plugin.msg("&cUnknown structure. Use /"+label+" list."));
+            return true;
+        }
+        String action = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "list";
+        try {
+            switch (action) {
+                case "list" -> {
+                    var selected = plugin.mobSpawns().selected(structure);
+                    sender.sendMessage(plugin.msg("&eMob profile for &f"+structure+"&e:"));
+                    sender.sendMessage(plugin.msg(selected.isEmpty() ? "&cNo mobs selected; automatic mob spawning is disabled."
+                            : "&aRandom selection from: &f"+String.join(", ", selected)));
+                    sender.sendMessage(plugin.msg("&7Global count: "
+                            + plugin.getConfig().getInt("mobs.min-per-structure", 5) + "-"
+                            + plugin.getConfig().getInt("mobs.max-per-structure", 20)));
+                }
+                case "add", "remove" -> {
+                    if (args.length < 4) {
+                        sender.sendMessage(plugin.msg("&eUsage: /"+label+" mobs "+structure+" "+action+" <mob_type>"));
+                        return true;
+                    }
+                    if (action.equals("add")) plugin.mobSpawns().add(structure, args[3]);
+                    else plugin.mobSpawns().remove(structure, args[3]);
+                    sender.sendMessage(plugin.msg("&aUpdated "+structure+" mob profile: "+action+" "+args[3]+"."));
+                }
+                case "clear" -> {
+                    plugin.mobSpawns().clear(structure);
+                    sender.sendMessage(plugin.msg("&aCleared mob selections for "+structure+"."));
+                }
+                default -> sender.sendMessage(plugin.msg("&eActions: list, add <mob>, remove <mob>, clear."));
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            sender.sendMessage(plugin.msg("&cCould not update mob profile: "+ex.getMessage()));
+        }
+        return true;
+    }
+
     private void lootCommand(Player player,String[] args,String label){
         if(args.length<2||(!args[1].equalsIgnoreCase("mark")&&!args[1].equalsIgnoreCase("unmark"))){
             player.sendMessage(plugin.msg("&eUsage: /"+label+" loot <mark|unmark>"));
@@ -362,5 +433,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
