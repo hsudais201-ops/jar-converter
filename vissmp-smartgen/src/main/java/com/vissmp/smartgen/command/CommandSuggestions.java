@@ -12,7 +12,7 @@ public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune", "undo", "mode", "loot"
+            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
@@ -38,6 +38,7 @@ public final class CommandSuggestions {
 
         if (args.length == 2) {
             if (sub.equals("remove")) return matching(List.of("confirm"), args[1]);
+            if (sub.equals("mobs")) return matching(new ArrayList<String>() {{ add("limits"); addAll(sorted(structureNames)); }}, args[1]);
             if (sub.equals("loot")) return matching(List.of("mark", "unmark"), args[1]);
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
@@ -60,6 +61,10 @@ public final class CommandSuggestions {
             }
         }
 
+        if (sub.equals("mobs") && args.length == 3 && !args[1].equalsIgnoreCase("limits"))
+            return matching(List.of("list", "add", "remove", "clear"), args[2]);
+        if (sub.equals("mobs") && args.length == 4 && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove")))
+            return matching(List.of("ZOMBIE", "SKELETON", "CREEPER", "SPIDER", "CAVE_SPIDER", "WITCH", "PILLAGER", "VINDICATOR", "RAVAGER", "SLIME", "COW", "PIG", "SHEEP", "CHICKEN", "WOLF", "CAT", "VILLAGER", "IRON_GOLEM", "BLAZE", "ENDERMAN"), args[3]);
         if (args.length == 4 && PLACEMENT_COMMANDS.contains(sub))
             return matching(MIRRORS, args[3]);
         return List.of();
