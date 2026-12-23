@@ -147,7 +147,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     int z=minZ+ThreadLocalRandom.current().nextInt(zRange);
                     int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
                     int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
-                    var baseY=engine.findTerrainBaseY(p.getWorld(),x,z,width,depth);
+                    var baseY=engine.findPlacementBaseY(p.getWorld(),x,z,width,depth,st.height());
                     if(baseY.isEmpty())continue;
                     Location at=new Location(p.getWorld(),x,baseY.getAsInt(),z);
                     checked++;
@@ -185,7 +185,17 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }catch(IllegalArgumentException ex){
                     sender.sendMessage(plugin.msg("&cRotation: NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, RANDOM. Mirror: NONE, LEFT_RIGHT, FRONT_BACK."));return true;
                 }
-                Location at=p.getLocation().getBlock().getLocation();
+                int placementWidth=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
+                int placementDepth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
+                var selectedY=engine.findPlacementBaseY(p.getWorld(),p.getLocation().getBlockX(),
+                        p.getLocation().getBlockZ(),placementWidth,placementDepth,st.height());
+                if(selectedY.isEmpty()){
+                    sender.sendMessage(plugin.msg("&cNo safe "+plugin.getConfig().getString("generation.placement-mode","LAND").toLowerCase(Locale.ROOT)
+                            +" placement height fits this footprint. Try a flatter area or adjust terrain settings."));
+                    return true;
+                }
+                Location at=new Location(p.getWorld(),p.getLocation().getBlockX(),selectedY.getAsInt(),
+                        p.getLocation().getBlockZ());
                 var report=engine.inspectPlacement(st,at,rotation,mirror);
                 if(sub.equals("test")){
                     engine.showPlacementPreview(st,at,rotation,mirror,report.valid());
@@ -227,7 +237,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "tune"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror> <value>"));return true;}
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode> <value>"));return true;}
                 try{
                     var setting=com.vissmp.smartgen.generation.GenerationSettingsValidator.parse(a[1],a[2]);
                     if(setting.path().equals("generation.min-distance-from-spawn")
@@ -260,5 +270,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
