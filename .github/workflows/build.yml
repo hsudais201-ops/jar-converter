@@ -344,6 +344,33 @@ jobs:
           print("Added persistent party cleanup when a summoned Pal dies")
 
 
+          # Reuse a companion entity that survived an unclean shutdown instead of spawning a duplicate.
+          plugin_path = source_root / "FlamePalsPlugin.java"
+          plugin_text = plugin_path.read_text()
+          restore_marker = """            if (activePals.containsKey(palId)) {"""
+          restore_guard = """            Entity persistedEntity = null;
+                      for (World world : getServer().getWorlds()) {
+                          for (Entity candidate : world.getEntities()) {
+                              var data = candidate.getPersistentDataContainer();
+                              String storedOwner = data.get(summonedOwnerKey, PersistentDataType.STRING);
+                              String storedPal = data.get(summonedPalKey, PersistentDataType.STRING);
+                              if (player.getUniqueId().toString().equals(storedOwner) && palId.toString().equals(storedPal)) {
+                                  persistedEntity = candidate;
+                                  break;
+                              }
+                          }
+                          if (persistedEntity != null) break;
+                      }
+                      if (persistedEntity != null && persistedEntity.isValid()) {
+                          activePals.put(palId, persistedEntity.getUniqueId());
+                          continue;
+                      }
+          """
+          if restore_marker not in plugin_text:
+              raise SystemExit("Active Pal restore insertion point missing")
+          plugin_path.write_text(plugin_text.replace(restore_marker, restore_guard + restore_marker, 1))
+          print("Added duplicate-safe restoration for companions surviving an unclean shutdown")
+
           test_path = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/storage/ActivePalStorageTest.java"
           test_path.write_text("""package com.flamelabs.flamepals.storage;
 
