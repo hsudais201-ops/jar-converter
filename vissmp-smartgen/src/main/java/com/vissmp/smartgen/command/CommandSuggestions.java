@@ -32,6 +32,11 @@ public final class CommandSuggestions {
     private CommandSuggestions() {}
 
     public static List<String> complete(String[] args, Collection<String> structureNames) {
+        return complete(args, structureNames, List.of());
+    }
+
+    public static List<String> complete(String[] args, Collection<String> structureNames,
+                                        Collection<String> mobTypes) {
         if (args == null || args.length == 0) return COMMANDS;
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 1) return matching(COMMANDS, args[0]);
@@ -63,8 +68,9 @@ public final class CommandSuggestions {
 
         if (sub.equals("mobs") && args.length == 3 && !args[1].equalsIgnoreCase("limits"))
             return matching(List.of("list", "add", "remove", "clear"), args[2]);
-        if (sub.equals("mobs") && args.length == 4 && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove")))
-            return matching(List.of("ZOMBIE", "SKELETON", "CREEPER", "SPIDER", "CAVE_SPIDER", "WITCH", "PILLAGER", "VINDICATOR", "RAVAGER", "SLIME", "COW", "PIG", "SHEEP", "CHICKEN", "WOLF", "CAT", "VILLAGER", "IRON_GOLEM", "BLAZE", "ENDERMAN"), args[3]);
+        if (sub.equals("mobs") && args.length == 4
+                && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove")))
+            return matching(sorted(mobTypes), args[3]);
         if (args.length == 4 && PLACEMENT_COMMANDS.contains(sub))
             return matching(MIRRORS, args[3]);
         return List.of();
