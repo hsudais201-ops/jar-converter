@@ -114,7 +114,21 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+a[1]+"&a to &f"+a[2]+"&a."));
                 }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
             }
-            case "info"->{if(a.length<2||store.get(a[1])==null)sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));else{var s=store.get(a[1]);sender.sendMessage(plugin.msg("&e"+s.name()+" &7"+s.width()+"x"+s.height()+"x"+s.depth()+", "+s.blocks().size()+" blocks, rarity "+s.rarity()));}}
+            case "info"->{
+                if(a.length<2||store.get(a[1])==null){
+                    sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));
+                }else{
+                    var s=store.get(a[1]);
+                    long volume=(long)s.width()*s.height()*s.depth();
+                    sender.sendMessage(plugin.msg("&6Structure: &f"+s.name()));
+                    sender.sendMessage(plugin.msg("&7Dimensions: &f"+s.width()+" x "+s.height()+" x "+s.depth()
+                            +" &8("+volume+" total positions)"));
+                    sender.sendMessage(plugin.msg("&7Captured blocks: &f"+s.blocks().size()));
+                    sender.sendMessage(plugin.msg("&7Supported entities: &f"+s.entities().size()));
+                    sender.sendMessage(plugin.msg("&7Rarity weight: &f"+s.rarity()));
+                    sender.sendMessage(plugin.msg("&7Allowed biomes: &f"+(s.biomes().isEmpty()?"All biomes":String.join(", ",new java.util.TreeSet<>(s.biomes())))));
+                }
+            }
             default->help(sender);
         }return true;
     }
