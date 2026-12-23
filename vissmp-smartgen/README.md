@@ -47,7 +47,7 @@ For each eligible chunk, SmartGen now selects a weighted candidate order without
 Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file or use the `rarity` and `biome` commands; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload` after manual file edits.
 
 ## Current limitations
-Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. SmartGen currently captures armor stands, item frames (including glow item frames) and paintings, but does not capture arbitrary living entities, mobs or villagers. Entity placement is attempted after blocks; item frames may fail to attach if their supporting block is missing or unsuitable. Test on a disposable world before production.
+Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. SmartGen captures spawnable living entity types except players, but this does not mean every internal state of every mob is preserved. Species-specific support is limited to the properties listed in the capture section; for example, horse inventory/saddle/armor, animal health and potion effects, attributes, leash relationships, breeding cooldowns, exact villager trade offers, and every newer mob's unique state are not yet fully serialized. Entity placement is attempted after blocks; item frames and paintings may fail to attach if their supporting block is missing or unsuitable. Test on a disposable world before production.
 
 
 ## Built-in schematic import
