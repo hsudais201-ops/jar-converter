@@ -190,59 +190,59 @@ jobs:
           storage_file = source_root / "storage/ActivePalStorage.java"
           storage_file.write_text("""package com.flamelabs.flamepals.storage;
 
-import org.bukkit.configuration.ConfigurationSection;
-import org.bukkit.configuration.file.YamlConfiguration;
-import java.io.File;
-import java.io.IOException;
-import java.util.*;
+          import org.bukkit.configuration.ConfigurationSection;
+          import org.bukkit.configuration.file.YamlConfiguration;
+          import java.io.File;
+          import java.io.IOException;
+          import java.util.*;
 
-public final class ActivePalStorage {
-    private final File file;
-    private final YamlConfiguration yaml;
-    public ActivePalStorage(File file) {
-        this.file = Objects.requireNonNull(file, "file");
-        this.yaml = YamlConfiguration.loadConfiguration(file);
-    }
-    public synchronized Set<UUID> get(UUID owner) {
-        ConfigurationSection section = yaml.getConfigurationSection(owner.toString());
-        if (section == null) return Set.of();
-        Set<UUID> result = new LinkedHashSet<>();
-        for (String value : section.getStringList("pals")) {
-            try { result.add(UUID.fromString(value)); } catch (IllegalArgumentException ignored) { }
-        }
-        return Collections.unmodifiableSet(result);
-    }
-    public synchronized void add(UUID owner, UUID palId) throws IOException {
-        Set<UUID> ids = new LinkedHashSet<>(get(owner));
-        if (ids.add(Objects.requireNonNull(palId, "palId"))) save(owner, ids);
-    }
-    public synchronized void remove(UUID owner, UUID palId) throws IOException {
-        Set<UUID> ids = new LinkedHashSet<>(get(owner));
-        if (ids.remove(palId)) save(owner, ids);
-    }
-    private void save(UUID owner, Set<UUID> ids) throws IOException {
-        if (ids.isEmpty()) yaml.set(owner.toString(), null);
-        else yaml.set(owner + ".pals", ids.stream().map(UUID::toString).toList());
-        YamlFileSupport.saveAtomically(yaml, file);
-    }
-}
+          public final class ActivePalStorage {
+              private final File file;
+              private final YamlConfiguration yaml;
+              public ActivePalStorage(File file) {
+                  this.file = Objects.requireNonNull(file, "file");
+                  this.yaml = YamlConfiguration.loadConfiguration(file);
+              }
+              public synchronized Set<UUID> get(UUID owner) {
+                  ConfigurationSection section = yaml.getConfigurationSection(owner.toString());
+                  if (section == null) return Set.of();
+                  Set<UUID> result = new LinkedHashSet<>();
+                  for (String value : section.getStringList("pals")) {
+                      try { result.add(UUID.fromString(value)); } catch (IllegalArgumentException ignored) { }
+                  }
+                  return Collections.unmodifiableSet(result);
+              }
+              public synchronized void add(UUID owner, UUID palId) throws IOException {
+                  Set<UUID> ids = new LinkedHashSet<>(get(owner));
+                  if (ids.add(Objects.requireNonNull(palId, "palId"))) save(owner, ids);
+              }
+              public synchronized void remove(UUID owner, UUID palId) throws IOException {
+                  Set<UUID> ids = new LinkedHashSet<>(get(owner));
+                  if (ids.remove(palId)) save(owner, ids);
+              }
+              private void save(UUID owner, Set<UUID> ids) throws IOException {
+                  if (ids.isEmpty()) yaml.set(owner.toString(), null);
+                  else yaml.set(owner + ".pals", ids.stream().map(UUID::toString).toList());
+                  YamlFileSupport.saveAtomically(yaml, file);
+              }
+          }
 """)
 
           listener_file = source_root / "CompanionPersistenceListener.java"
           listener_file.write_text("""package com.flamelabs.flamepals;
 
-import org.bukkit.event.EventHandler;
-import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
+          import org.bukkit.event.EventHandler;
+          import org.bukkit.event.Listener;
+          import org.bukkit.event.player.PlayerJoinEvent;
 
-public final class CompanionPersistenceListener implements Listener {
-    private final FlamePalsPlugin plugin;
-    public CompanionPersistenceListener(FlamePalsPlugin plugin) { this.plugin = plugin; }
-    @EventHandler
-    public void onJoin(PlayerJoinEvent event) {
-        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.restoreActivePals(event.getPlayer()));
-    }
-}
+          public final class CompanionPersistenceListener implements Listener {
+              private final FlamePalsPlugin plugin;
+              public CompanionPersistenceListener(FlamePalsPlugin plugin) { this.plugin = plugin; }
+              @EventHandler
+              public void onJoin(PlayerJoinEvent event) {
+                  plugin.getServer().getScheduler().runTask(plugin, () -> plugin.restoreActivePals(event.getPlayer()));
+              }
+          }
 """)
 
           plugin_path = source_root / "FlamePalsPlugin.java"
@@ -333,35 +333,35 @@ public final class CompanionPersistenceListener implements Listener {
           test_path = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/storage/ActivePalStorageTest.java"
           test_path.write_text("""package com.flamelabs.flamepals.storage;
 
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
-import java.io.File;
-import java.util.UUID;
-import static org.junit.jupiter.api.Assertions.*;
+          import org.junit.jupiter.api.Test;
+          import org.junit.jupiter.api.io.TempDir;
+          import java.io.File;
+          import java.util.UUID;
+          import static org.junit.jupiter.api.Assertions.*;
 
-class ActivePalStorageTest {
-    @TempDir File directory;
-    @Test void activeSelectionSurvivesReloadAndIsOwnerScoped() throws Exception {
-        File file = new File(directory, "active-pals.yml");
-        UUID owner = UUID.randomUUID(), other = UUID.randomUUID(), pal = UUID.randomUUID();
-        ActivePalStorage first = new ActivePalStorage(file);
-        first.add(owner, pal);
-        assertTrue(first.get(owner).contains(pal));
-        assertTrue(first.get(other).isEmpty());
-        ActivePalStorage reloaded = new ActivePalStorage(file);
-        assertTrue(reloaded.get(owner).contains(pal));
-        reloaded.remove(owner, pal);
-        assertTrue(new ActivePalStorage(file).get(owner).isEmpty());
-    }
-    @Test void duplicateAddsAreIdempotentAndCorruptIdsAreIgnored() throws Exception {
-        File file = new File(directory, "active-pals.yml");
-        UUID owner = UUID.randomUUID(), pal = UUID.randomUUID();
-        ActivePalStorage storage = new ActivePalStorage(file);
-        storage.add(owner, pal);
-        storage.add(owner, pal);
-        assertEquals(1, storage.get(owner).size());
-    }
-}
+          class ActivePalStorageTest {
+              @TempDir File directory;
+              @Test void activeSelectionSurvivesReloadAndIsOwnerScoped() throws Exception {
+                  File file = new File(directory, "active-pals.yml");
+                  UUID owner = UUID.randomUUID(), other = UUID.randomUUID(), pal = UUID.randomUUID();
+                  ActivePalStorage first = new ActivePalStorage(file);
+                  first.add(owner, pal);
+                  assertTrue(first.get(owner).contains(pal));
+                  assertTrue(first.get(other).isEmpty());
+                  ActivePalStorage reloaded = new ActivePalStorage(file);
+                  assertTrue(reloaded.get(owner).contains(pal));
+                  reloaded.remove(owner, pal);
+                  assertTrue(new ActivePalStorage(file).get(owner).isEmpty());
+              }
+              @Test void duplicateAddsAreIdempotentAndCorruptIdsAreIgnored() throws Exception {
+                  File file = new File(directory, "active-pals.yml");
+                  UUID owner = UUID.randomUUID(), pal = UUID.randomUUID();
+                  ActivePalStorage storage = new ActivePalStorage(file);
+                  storage.add(owner, pal);
+                  storage.add(owner, pal);
+                  assertEquals(1, storage.get(owner).size());
+              }
+          }
 """)
           print("Added persistent active-party storage, reconnect restoration, and storage tests")
 
