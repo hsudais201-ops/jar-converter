@@ -28,7 +28,7 @@ public final class LootRandomizer {
         if (type == null) return false;
         String name = type.name();
         return type == Material.CHEST || type == Material.TRAPPED_CHEST || type == Material.BARREL
-                || name.endsWith("_SHULKER_BOX");
+                || name.equals("SHULKER_BOX") || name.endsWith("_SHULKER_BOX");
     }
 
     /** Adds an internal marker to the saved snapshot, never to the live world inventory. */
