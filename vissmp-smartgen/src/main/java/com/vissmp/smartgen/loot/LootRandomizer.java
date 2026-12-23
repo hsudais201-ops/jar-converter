@@ -43,17 +43,20 @@ public final class LootRandomizer {
 
         ItemStack[] result = new ItemStack[source.length];
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        int min = Math.max(0, plugin.getConfig().getInt("loot.min-items", 3));
-        int max = Math.max(min, plugin.getConfig().getInt("loot.max-items", 8));
-        int count = Math.min(result.length, random.nextInt(min, max + 1));
+        int min = Math.min(result.length, Math.max(0, plugin.getConfig().getInt("loot.min-items", 3)));
+        int max = Math.min(result.length, Math.max(min, plugin.getConfig().getInt("loot.max-items", 8)));
+        int count = random.nextInt(min, max + 1);
         int maxStack = Math.max(1, plugin.getConfig().getInt("loot.max-stack-size", 4));
 
         for (int i = 0; i < count; i++) {
-            LootRarity tier = LootRarity.roll(random,
-                    weight(plugin, "common", 70),
-                    weight(plugin, "uncommon", 22),
-                    weight(plugin, "rare", 7),
-                    weight(plugin, "epic", 1));
+            int common = weight(plugin, "common", 70);
+            int uncommon = weight(plugin, "uncommon", 22);
+            int rare = weight(plugin, "rare", 7);
+            int epic = weight(plugin, "epic", 1);
+            if (common + uncommon + rare + epic == 0) {
+                common = 70; uncommon = 22; rare = 7; epic = 1;
+            }
+            LootRarity tier = LootRarity.roll(random, common, uncommon, rare, epic);
             List<Material> pool = pool(plugin, tier);
             if (pool.isEmpty()) pool = fallbackPool(plugin);
             if (pool.isEmpty()) break;
