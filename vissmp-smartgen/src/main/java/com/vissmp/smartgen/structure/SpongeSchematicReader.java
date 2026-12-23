@@ -23,7 +23,7 @@ public final class SpongeSchematicReader {
             throw new IOException("Expected a Sponge .schem file.");
         long size = Files.size(file.toPath());
         if (size <= 0 || size > 64L * 1024 * 1024) throw new IOException("Schematic must be between 1 byte and 64 MiB.");
-        try (InputStream raw = new BufferedInputStream(Files.newInputStream(file.toPath()));
+        try (BufferedInputStream raw = new BufferedInputStream(Files.newInputStream(file.toPath()));
              InputStream decoded = decompressed(raw);
              DataInputStream in = new DataInputStream(decoded)) {
             int rootType = in.readUnsignedByte();
