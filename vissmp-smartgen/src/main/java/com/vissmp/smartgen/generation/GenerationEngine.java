@@ -44,7 +44,10 @@ public final class GenerationEngine implements Listener {
     }
 
     public void tryGenerate(Chunk chunk) {
-        if (!plugin.isEnabled()) return;
+        if (!plugin.isEnabled() || !plugin.getConfig().getBoolean("generation.enabled", true)) return;
+        World world = chunk.getWorld();
+        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
+        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName())) return;
         String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
         if (generated.contains(key) || !attempted.add(key)) return;
         save();
@@ -58,7 +61,6 @@ public final class GenerationEngine implements Listener {
         }
         if (candidates.isEmpty()) return;
 
-        World world = chunk.getWorld();
         StructureStore.Structure structure = weighted(candidates);
         if (structure == null) return;
 
@@ -83,6 +85,7 @@ public final class GenerationEngine implements Listener {
                     && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) return;
             if (at.getBlockY() < world.getMinHeight()
                     || at.getBlockY() + structure.height() > world.getMaxHeight()) return;
+            if (!insideWorldBorder(at, footprintWidth, footprintDepth)) return;
             if (!terrainOkay(at, footprintWidth, footprintDepth)) return;
             if (!spaceOkay(at, structure, rotation, mirror)) return;
 
@@ -142,6 +145,17 @@ public final class GenerationEngine implements Listener {
         return false;
     }
 
+    private boolean insideWorldBorder(Location at, int width, int depth) {
+        if (!plugin.getConfig().getBoolean("generation.respect-world-border", true)) return true;
+        WorldBorder border = at.getWorld().getWorldBorder();
+        double padding = plugin.getConfig().getDouble("generation.world-border-padding", 16.0);
+        double minX = border.getCenter().getX() - border.getSize() / 2.0 + padding;
+        double maxX = border.getCenter().getX() + border.getSize() / 2.0 - padding;
+        double minZ = border.getCenter().getZ() - border.getSize() / 2.0 + padding;
+        double maxZ = border.getCenter().getZ() + border.getSize() / 2.0 - padding;
+        return at.getX() >= minX && at.getZ() >= minZ && at.getX() + width - 1 <= maxX && at.getZ() + depth - 1 <= maxZ;
+    }
+
     private boolean terrainOkay(Location at, int width, int depth) {
         int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
         int minY = Integer.MAX_VALUE;
@@ -176,7 +190,8 @@ public final class GenerationEngine implements Listener {
             if (plugin.getConfig().getBoolean("generation.avoid-lava", true)
                     && target.getType() == Material.LAVA) return false;
             if (plugin.getConfig().getBoolean("generation.avoid-existing-blocks", true)
-                    && !target.isEmpty() && !target.isReplaceable()) return false;
+                    && !target.isEmpty() && !target.isReplaceable()
+                    && !plugin.getConfig().getStringList("generation.replaceable-materials").contains(target.getType().name())) return false;
         }
         return true;
     }
