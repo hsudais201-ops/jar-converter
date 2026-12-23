@@ -205,7 +205,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         snapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
                         pasted=true;
-                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, width, depth);
+                        plugin.mobSpawns().spawnSafely(st, at, width, depth);
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),width,depth);
                         undo.commit(p,snapshot,true);
                         placed++;
