@@ -1,0 +1,105 @@
+package com.vissmp.smartgen.loot;
+
+import com.vissmp.smartgen.VisSMP;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
+import org.bukkit.Material;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Turns a captured marker item into a fresh, rarity-weighted container inventory
+ * whenever the structure is pasted. The marker is never left visible to players.
+ */
+public final class LootRandomizer {
+    public static final String MARKER_NAME = "SmartGen Loot Chest";
+    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
+
+    private LootRandomizer() {}
+
+    public static ItemStack createMarker() {
+        ItemStack marker = new ItemStack(Material.PAPER);
+        ItemMeta meta = marker.getItemMeta();
+        meta.displayName(Component.text(MARKER_NAME));
+        marker.setItemMeta(meta);
+        return marker;
+    }
+
+    public static boolean isMarker(ItemStack item) {
+        if (item == null || item.getType() != Material.PAPER || !item.hasItemMeta()) return false;
+        Component name = item.getItemMeta().displayName();
+        return name != null && MARKER_NAME.equals(PLAIN.serialize(name));
+    }
+
+    public static ItemStack[] randomizeIfMarked(VisSMP plugin, ItemStack[] source) {
+        if (source == null) return new ItemStack[0];
+        boolean marked = false;
+        for (ItemStack item : source) if (isMarker(item)) { marked = true; break; }
+        if (!marked) return cloneContents(source);
+
+        ItemStack[] result = new ItemStack[source.length];
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int min = Math.max(0, plugin.getConfig().getInt("loot.min-items", 3));
+        int max = Math.max(min, plugin.getConfig().getInt("loot.max-items", 8));
+        int count = Math.min(result.length, random.nextInt(min, max + 1));
+        int maxStack = Math.max(1, plugin.getConfig().getInt("loot.max-stack-size", 4));
+
+        for (int i = 0; i < count; i++) {
+            LootRarity tier = LootRarity.roll(random,
+                    weight(plugin, "common", 70),
+                    weight(plugin, "uncommon", 22),
+                    weight(plugin, "rare", 7),
+                    weight(plugin, "epic", 1));
+            List<Material> pool = pool(plugin, tier);
+            if (pool.isEmpty()) pool = fallbackPool(plugin);
+            if (pool.isEmpty()) break;
+
+            Material material = pool.get(random.nextInt(pool.size()));
+            int slot = emptySlot(result, random);
+            if (slot < 0) break;
+            int amount = random.nextInt(1, Math.min(maxStack, material.getMaxStackSize()) + 1);
+            result[slot] = new ItemStack(material, amount);
+        }
+        return result;
+    }
+
+    private static int weight(VisSMP plugin, String tier, int fallback) {
+        return Math.max(0, plugin.getConfig().getInt("loot.rarity-weights." + tier, fallback));
+    }
+
+    private static List<Material> pool(VisSMP plugin, LootRarity tier) {
+        List<Material> materials = new ArrayList<>();
+        for (String name : plugin.getConfig().getStringList("loot.items." + tier.name().toLowerCase(java.util.Locale.ROOT))) {
+            Material material = Material.matchMaterial(name);
+            if (material != null && material.isItem() && !material.isAir()) materials.add(material);
+        }
+        return materials;
+    }
+
+    private static List<Material> fallbackPool(VisSMP plugin) {
+        for (LootRarity tier : new LootRarity[]{LootRarity.COMMON, LootRarity.UNCOMMON, LootRarity.RARE, LootRarity.EPIC}) {
+            List<Material> materials = pool(plugin, tier);
+            if (!materials.isEmpty()) return materials;
+        }
+        return List.of();
+    }
+
+    private static int emptySlot(ItemStack[] contents, ThreadLocalRandom random) {
+        int start = random.nextInt(contents.length);
+        for (int offset = 0; offset < contents.length; offset++) {
+            int slot = (start + offset) % contents.length;
+            if (contents[slot] == null || contents[slot].getType().isAir()) return slot;
+        }
+        return -1;
+    }
+
+    private static ItemStack[] cloneContents(ItemStack[] source) {
+        ItemStack[] copy = new ItemStack[source.length];
+        for (int i = 0; i < source.length; i++) copy[i] = source[i] == null ? null : source[i].clone();
+        return copy;
+    }
+}
