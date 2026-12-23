@@ -99,6 +99,16 @@ public final class StructureStore {
                 entities.add(new EntityEntry("PAINTING",rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
                     painting.isInvulnerable(),painting.hasGravity(),false,false,false,
                     painting.getFacing().name(),painting.getArt().name(),null));
+            }else if(entity instanceof LivingEntity living && !(entity instanceof ArmorStand)){
+                EntityEquipment equipment=living.getEquipment();
+                ItemStack[] gear=equipment==null?new ItemStack[0]:new ItemStack[]{
+                    equipment.getHelmet(),equipment.getChestplate(),equipment.getLeggings(),
+                    equipment.getBoots(),equipment.getItemInMainHand(),equipment.getItemInOffHand()};
+                boolean hasAi=!(living instanceof Mob mob)||mob.hasAI();
+                boolean persistent=living.isPersistent();
+                entities.add(new EntityEntry(entity.getType().name(),rx,ry,rz,at.getYaw(),at.getPitch(),
+                    living.getCustomName(),living.isCustomNameVisible(),living.isInvulnerable(),living.hasGravity(),
+                    living.isSilent(),hasAi,persistent,null,null,encodeItems(gear)));
             }
         }
         if(entities.size()>10000)throw new IllegalArgumentException("Selection contains too many supported entities.");
@@ -234,7 +244,10 @@ public final class StructureStore {
                 StructureDataValidator.validateEntityItemData(itemData);
                 String facing=m.get("facing") instanceof String v?v:null;
                 String itemRotation=m.get("itemRotation") instanceof String v?v:null;
-                if(!type.equals("ARMOR_STAND"))validateEntityOrientation(type,facing,itemRotation);
+                if(type.equals("ITEM_FRAME")||type.equals("GLOW_ITEM_FRAME")||type.equals("PAINTING"))
+                    validateEntityOrientation(type,facing,itemRotation);
+                else if(!isSupportedEntityType(type))
+                    throw new IllegalArgumentException("Unsupported entity type: "+type);
                 entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
@@ -296,8 +309,14 @@ public final class StructureStore {
     }
 
     static boolean isSupportedEntityType(String type){
-        return "ARMOR_STAND".equals(type)||"ITEM_FRAME".equals(type)
-                ||"GLOW_ITEM_FRAME".equals(type)||"PAINTING".equals(type);
+        if("ARMOR_STAND".equals(type)||"ITEM_FRAME".equals(type)
+                ||"GLOW_ITEM_FRAME".equals(type)||"PAINTING".equals(type)) return true;
+        try {
+            EntityType entityType=EntityType.valueOf(type);
+            return entityType.isAlive() && entityType!=EntityType.PLAYER;
+        } catch (IllegalArgumentException | NullPointerException ex) {
+            return false;
+        }
     }
 
     static void validateEntityOrientation(String type,String facing,String rotation){
@@ -411,6 +430,28 @@ public final class StructureStore {
                         throw new IllegalStateException("Could not restore painting art "+entry.itemRotation()+".");
                     painting.setInvulnerable(entry.invulnerable());
                     painting.setGravity(entry.gravity());
+                }else if(!entry.type().equals("ITEM_FRAME")&&!entry.type().equals("GLOW_ITEM_FRAME")){
+                    EntityType entityType=EntityType.valueOf(entry.type());
+                    if(!isSupportedEntityType(entry.type()))
+                        throw new IllegalStateException("Unsupported living entity type "+entry.type()+".");
+                    Entity spawned=world.spawnEntity(at,entityType);
+                    if(!(spawned instanceof LivingEntity living))
+                        throw new IllegalStateException("Entity type "+entry.type()+" did not create a living entity.");
+                    living.setRotation(transformed.yaw(),entry.pitch());
+                    living.setCustomName(entry.customName());
+                    living.setCustomNameVisible(entry.customNameVisible());
+                    living.setInvulnerable(entry.invulnerable());
+                    living.setGravity(entry.gravity());
+                    living.setSilent(entry.small());
+                    living.setPersistent(entry.basePlate());
+                    if(living instanceof Mob mob)mob.setAI(entry.arms());
+                    ItemStack[] gear=decodeItems(entry.itemData());
+                    EntityEquipment equipment=living.getEquipment();
+                    if(equipment!=null&&gear.length==6){
+                        equipment.setHelmet(gear[0]);equipment.setChestplate(gear[1]);
+                        equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);
+                        equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);
+                    }
                 }else{
                     EntityType type=entry.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
                     ItemFrame frame=(ItemFrame)world.spawnEntity(at,type);
