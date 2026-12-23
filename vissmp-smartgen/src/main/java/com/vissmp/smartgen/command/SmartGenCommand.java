@@ -344,7 +344,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 plugin.getConfig().set("mobs.max-per-structure", max);
                 plugin.saveConfig();
                 sender.sendMessage(plugin.msg("&aGlobal mob count limits updated to "+min+"-"+max+"."));
-            } catch (NumberFormatException | IllegalArgumentException ex) {
+            } catch (IllegalArgumentException ex) {
                 sender.sendMessage(plugin.msg("&cInvalid limits: "+ex.getMessage()));
             }
             return true;
