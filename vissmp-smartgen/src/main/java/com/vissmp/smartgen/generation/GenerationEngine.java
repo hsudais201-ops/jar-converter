@@ -306,7 +306,7 @@ public final class GenerationEngine implements Listener {
 
     private void particle(World world, int x, int y, int z, boolean valid) {
         Particle.DustOptions dust = new Particle.DustOptions(valid ? Color.LIME : Color.RED, 1.0f);
-        world.spawnParticle(Particle.REDSTONE, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, dust);
+        world.spawnParticle(Particle.DUST, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, dust);
     }
 
     private StructureRotation chooseRotation() {
