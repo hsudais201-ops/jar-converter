@@ -1,4 +1,4 @@
-name: VisSMP SmartGen Tests
+name: VisSMP SmartGen Test Build
 on:
   push:
     branches: ['smartgen/**']
@@ -7,7 +7,7 @@ on:
     paths: ['vissmp-smartgen/**', '.github/workflows/smartgen-build.yml']
   workflow_dispatch:
 jobs:
-  test:
+  build-test:
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -19,5 +19,18 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Compile and run tests (no JAR packaging)
-        run: mvn --batch-mode clean test
+      - name: Compile, run tests, and package test JAR
+        run: mvn --batch-mode clean verify
+      - name: Verify plugin archive contents
+        run: |
+          test -s target/VisSMP-SmartGen-1.0.0.jar
+          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -qx plugin.yml
+          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -qx config.yml
+          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -q 'com/vissmp/smartgen/VisSMP.class'
+      - name: Upload test JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: VisSMP-SmartGen-1.0.0-test
+          path: vissmp-smartgen/target/VisSMP-SmartGen-1.0.0.jar
+          if-no-files-found: error
+          retention-days: 14
