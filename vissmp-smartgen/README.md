@@ -16,20 +16,16 @@ Captured block data, container inventories, front/back sign text, armor stands, 
 
 ## Randomized structure loot
 
-To make a chest, barrel or shulker box in a build generate fresh loot whenever SmartGen places that structure:
+Loot containers are detected automatically when you capture a structure. Simply build a chest, trapped chest, barrel or shulker box anywhere inside your selected area, then run `/vissmpgen capture <name>`. No separate loot-marking command is required. SmartGen marks only the saved structure data; it does not alter the live container or remove items from the original build.
 
-1. Build the container and leave it empty.
-2. Look directly at it and run `/vissmpgen loot mark`. SmartGen adds a hidden marker item to the container.
-3. Capture or recapture the structure with `/vissmpgen capture <name>`.
-4. Every future paste, spawn, random-area placement or natural generation of that structure replaces the marker with a new randomized inventory. Each placed copy gets its own roll; the marker is never shown to players.
-5. To remove the marker from a build before recapturing it, look at the container and run `/vissmpgen loot unmark`.
+Every time the saved structure is placed—through natural world generation, random-area generation, paste, spawn or test—each detected container receives a fresh randomized inventory. Different copies roll independently. Ordinary containers such as furnaces and hoppers are not randomized. Set `loot.auto-detect: false` to disable automatic detection. Existing structures captured before this feature keep their existing inventory data until they are recaptured.
 
-Loot is selected using Paper's actual vanilla item-rarity data, so the default pools automatically follow Minecraft's COMMON, UNCOMMON, RARE and EPIC rarity bands rather than relying on a hand-maintained item list. Default relative weights are COMMON 70, UNCOMMON 22, RARE 7 and EPIC 1, so epic items are deliberately very uncommon. Optional `loot.items.<tier>` lists in `config.yml` can override any tier with a custom material pool. Configure `loot.rarity-weights`, `loot.min-items`, `loot.max-items` and `loot.max-stack-size` to tune drop chances and inventory size. Existing unmarked containers keep their captured contents unchanged. Marking a container requires it to be empty so existing items are not accidentally lost.
+Loot uses Paper's actual vanilla item-rarity metadata to build COMMON, UNCOMMON, RARE and EPIC pools. Default relative weights are COMMON 70, UNCOMMON 22, RARE 7 and EPIC 1. Configure `loot.rarity-weights`, `loot.min-items`, `loot.max-items` and `loot.max-stack-size` to tune the results. Optional `loot.items.<tier>` lists can override the automatically discovered pool for a tier.
+
 
 ## Commands
 
 Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type. The `vissmpgen.use` permission grants only `/vissmpgen pos1` and `/vissmpgen pos2` plus the selection wand; `vissmpgen.admin` grants the full command set and automatically includes selection access. Non-admin players only see selection commands in tab completion.
-- `/vissmpgen loot mark|unmark` — mark or unmark the chest, barrel or shulker box you are looking at (within 6 blocks). Marked containers become randomized loot containers when their structure is captured and later placed.
 - `/vissmpgen import <filename>` — import a Sponge `.schem` file from `plugins/VisSMP-SmartGen/schematics/` into SmartGen's native YAML structure store. No WorldEdit or other plugin is required.
 - `/vissmpgen imports` — list available `.schem` files in the import folder.
 - `/vissmpgen list`
