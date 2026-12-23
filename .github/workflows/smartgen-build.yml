@@ -1,4 +1,5 @@
-name: VisSMP SmartGen Test Build
+name: VisSMP SmartGen 1.2.0 Release Verification
+
 on:
   push:
     branches: ['smartgen/**']
@@ -6,31 +7,75 @@ on:
   pull_request:
     paths: ['vissmp-smartgen/**', '.github/workflows/smartgen-build.yml']
   workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
-  build-test:
+  build-test-smoke:
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: vissmp-smartgen
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+
+      - name: Set up Java 21
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - name: Compile, run tests, and package test JAR
+
+      - name: Compile, run unit tests, and package
         run: mvn --batch-mode clean verify
-      - name: Verify plugin archive contents
+
+      - name: Verify release JAR contents
         run: |
-          test -s target/VisSMP-SmartGen-1.1.0.jar
-          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -qx plugin.yml
-          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -qx config.yml
-          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -q 'com/vissmp/smartgen/VisSMP.class'
-      - name: Upload test JAR
+          set -euo pipefail
+          JAR=target/VisSMP-SmartGen-1.2.0.jar
+          test -s "$JAR"
+          jar tf "$JAR" | grep -qx plugin.yml
+          jar tf "$JAR" | grep -qx config.yml
+          jar tf "$JAR" | grep -q 'com/vissmp/smartgen/VisSMP.class'
+          unzip -t "$JAR"
+          mkdir -p ../dist
+          cp "$JAR" ../dist/
+          sha256sum ../dist/VisSMP-SmartGen-1.2.0.jar | tee ../dist/SHA256SUMS.txt
+
+      - name: Prepare disposable Paper 1.21.4 server
+        working-directory: .
+        run: |
+          set -euo pipefail
+          mkdir -p runtime/plugins
+          cp dist/VisSMP-SmartGen-1.2.0.jar runtime/plugins/
+          echo "eula=true" > runtime/eula.txt
+          META="$(curl -fsSL -H 'User-Agent: VisSMP-SmartGen-CI' 'https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/latest')"
+          python3 -c 'import json,sys; d=json.loads(sys.argv[1])["downloads"]["server:default"]; open("runtime/download.url","w").write(d["url"]); open("runtime/download.sha256","w").write(d["checksums"]["sha256"]); print("Paper build:",json.loads(sys.argv[1])["id"])' "$META"
+          curl -fL -H 'User-Agent: VisSMP-SmartGen-CI' "$(cat runtime/download.url)" -o runtime/paper.jar
+          echo "$(cat runtime/download.sha256)  runtime/paper.jar" | sha256sum -c -
+
+      - name: Boot Paper and verify SmartGen enables
+        working-directory: .
+        run: |
+          set -euo pipefail
+          cd runtime
+          set +e
+          timeout 120s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1
+          STATUS=$?
+          set -e
+          cat server.log
+          grep -q "Done (" server.log
+          grep -Eqi "Enabling VisSMP-SmartGen|VisSMP SmartGen enabled" server.log
+          ! grep -Eqi "Could not load.*VisSMP-SmartGen|Error occurred while enabling VisSMP-SmartGen|Unsupported API version" server.log
+          echo "Paper 1.21.4 runtime smoke test passed (server booted and SmartGen enabled; exit=$STATUS)."
+
+      - name: Upload verified release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: VisSMP-SmartGen-1.1.0-test
-          path: vissmp-smartgen/target/VisSMP-SmartGen-1.1.0.jar
+          name: VisSMP-SmartGen-1.2.0-Paper-1.21.4
+          path: |
+            dist/VisSMP-SmartGen-1.2.0.jar
+            dist/SHA256SUMS.txt
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
