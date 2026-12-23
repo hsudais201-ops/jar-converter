@@ -21,7 +21,7 @@ class StructureTransformEntityTest {
                 StructureRotation.NONE, Mirror.NONE).yaw(), 0.001);
         assertEquals(90, StructureTransform.applyEntity(0.5, 0.5, 2, 2, 0,
                 StructureRotation.CLOCKWISE_90, Mirror.NONE).yaw(), 0.001);
-        assertEquals(-180, Math.abs(StructureTransform.applyEntity(0.5, 0.5, 2, 2, 0,
+        assertEquals(180, Math.abs(StructureTransform.applyEntity(0.5, 0.5, 2, 2, 0,
                 StructureRotation.CLOCKWISE_180, Mirror.NONE).yaw()), 0.001);
         assertEquals(-90, StructureTransform.applyEntity(0.5, 0.5, 2, 2, 0,
                 StructureRotation.COUNTERCLOCKWISE_90, Mirror.NONE).yaw(), 0.001);
