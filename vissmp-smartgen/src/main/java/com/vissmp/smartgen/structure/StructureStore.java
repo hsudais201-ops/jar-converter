@@ -4,6 +4,7 @@ import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.selection.SelectionManager.Selection;
 import org.bukkit.*;
 import org.bukkit.block.*;
+import org.bukkit.entity.*;
 import org.bukkit.block.sign.Side;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
@@ -17,7 +18,11 @@ import java.util.*;
 
 public final class StructureStore {
     public record BlockEntry(int x,int y,int z,String data,String inventory,String[] signLines) {}
-    public record Structure(String name,int width,int height,int depth,List<BlockEntry> blocks,double rarity,Set<String> biomes) {}
+    public record EntityEntry(String type,double x,double y,double z,float yaw,float pitch,
+            String customName,boolean customNameVisible,boolean invulnerable,boolean gravity,
+            boolean small,boolean arms,boolean basePlate,String facing,String itemRotation,String itemData) {}
+    public record Structure(String name,int width,int height,int depth,List<BlockEntry> blocks,
+            List<EntityEntry> entities,double rarity,Set<String> biomes) {}
     private final VisSMP plugin;
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File folder;
@@ -30,13 +35,13 @@ public final class StructureStore {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
         YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); y.save(file);
-        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),rarity,old.biomes()));
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),rarity,old.biomes()));
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
         YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); y.save(file);
-        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.rarity(),Set.copyOf(biomes)));
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),Set.copyOf(biomes)));
     }
     public synchronized void delete(String name) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
@@ -58,14 +63,43 @@ public final class StructureStore {
             entries.add(new BlockEntry(x-s.minX(),y-s.minY(),z-s.minZ(),b.getBlockData().getAsString(),inv,lines));
         }
         int width=s.maxX()-s.minX()+1,height=s.maxY()-s.minY()+1,depth=s.maxZ()-s.minZ()+1;
+        List<EntityEntry> entities=new ArrayList<>();
+        Location corner=new Location(w,s.minX(),s.minY(),s.minZ());
+        for(org.bukkit.entity.Entity entity:w.getNearbyEntities(corner,width,height,depth)){
+            Location at=entity.getLocation();
+            double rx=at.getX()-s.minX(),ry=at.getY()-s.minY(),rz=at.getZ()-s.minZ();
+            if(rx<0||rx>width||ry<0||ry>height||rz<0||rz>depth)continue;
+            if(entity instanceof ArmorStand stand){
+                var equipment=stand.getEquipment();
+                entities.add(new EntityEntry("ARMOR_STAND",rx,ry,rz,at.getYaw(),at.getPitch(),
+                    stand.getCustomName(),stand.isCustomNameVisible(),stand.isInvulnerable(),stand.hasGravity(),
+                    stand.isSmall(),stand.hasArms(),stand.hasBasePlate(),null,null,
+                    encodeItems(new ItemStack[]{equipment.getHelmet(),equipment.getChestplate(),equipment.getLeggings(),
+                        equipment.getBoots(),equipment.getItemInMainHand(),equipment.getItemInOffHand()})));
+            }else if(entity instanceof ItemFrame frame){
+                String type=entity instanceof GlowItemFrame?"GLOW_ITEM_FRAME":"ITEM_FRAME";
+                entities.add(new EntityEntry(type,rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
+                    frame.isInvulnerable(),frame.hasGravity(),false,false,false,frame.getFacing().name(),
+                    frame.getRotation().name(),encodeItems(new ItemStack[]{frame.getItem()})));
+            }
+        }
+        if(entities.size()>10000)throw new IllegalArgumentException("Selection contains too many supported entities.");
         StructureDataValidator.validate(name,width,height,depth,entries,1.0,Set.of());
         YamlConfiguration yml=new YamlConfiguration();
         yml.set("name",name); yml.set("width",width); yml.set("height",height); yml.set("depth",depth);
         yml.set("rarity",1.0); yml.set("biomes",List.of());
         List<Map<String,Object>> rows=new ArrayList<>();
         for(BlockEntry e:entries){Map<String,Object> m=new LinkedHashMap<>();m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());m.put("data",e.data());if(e.inventory()!=null)m.put("inventory",e.inventory());if(e.signLines()!=null)m.put("sign",Arrays.asList(e.signLines()));rows.add(m);}
-        yml.set("blocks",rows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
-        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),1.0,Set.of());cache.put(name,st);return true;
+        yml.set("blocks",rows);
+        List<Map<String,Object>> entityRows=new ArrayList<>();
+        for(EntityEntry e:entities){Map<String,Object> m=new LinkedHashMap<>();
+            m.put("type",e.type());m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());
+            m.put("yaw",e.yaw());m.put("pitch",e.pitch());m.put("customName",e.customName());
+            m.put("customNameVisible",e.customNameVisible());m.put("invulnerable",e.invulnerable());
+            m.put("gravity",e.gravity());m.put("small",e.small());m.put("arms",e.arms());m.put("basePlate",e.basePlate());
+            m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());entityRows.add(m);}
+        yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
+        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),1.0,Set.of());cache.put(name,st);return true;
     }
     public synchronized void loadAll(){
         cache.clear();
@@ -99,8 +133,30 @@ public final class StructureStore {
             }
             Set<String> biomes=new HashSet<>(y.getStringList("biomes"));
             StructureDataValidator.validate(name,width,height,depth,entries,rarity,biomes);
+            List<EntityEntry> entities=new ArrayList<>();
+            List<?> rawEntities=y.getList("entities",List.of());
+            if(rawEntities.size()>10000)throw new IllegalArgumentException("Excessive entity count.");
+            for(Object raw:rawEntities){
+                if(!(raw instanceof Map<?,?> m))throw new IllegalArgumentException("Invalid entity entry.");
+                String type=String.valueOf(m.get("type"));
+                if(!type.equals("ARMOR_STAND")&&!type.equals("ITEM_FRAME")&&!type.equals("GLOW_ITEM_FRAME"))
+                    throw new IllegalArgumentException("Unsupported entity type: "+type);
+                double ex=requiredDouble(m,"x"),ey=requiredDouble(m,"y"),ez=requiredDouble(m,"z");
+                float yaw=(float)requiredDouble(m,"yaw"),pitch=(float)requiredDouble(m,"pitch");
+                if(ex<0||ex>width||ey<0||ey>height||ez<0||ez>depth||!Float.isFinite(yaw)||!Float.isFinite(pitch))
+                    throw new IllegalArgumentException("Entity position or rotation outside structure bounds.");
+                String itemData=m.get("itemData") instanceof String v?v:null;
+                if(itemData==null)throw new IllegalArgumentException("Missing entity item/equipment data.");
+                String facing=m.get("facing") instanceof String v?v:null;
+                String itemRotation=m.get("itemRotation") instanceof String v?v:null;
+                if(!type.equals("ARMOR_STAND")){org.bukkit.block.BlockFace.valueOf(facing);org.bukkit.Rotation.valueOf(itemRotation);}
+                entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
+                    Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
+                    !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
+                    Boolean.TRUE.equals(m.get("arms")),!Boolean.FALSE.equals(m.get("basePlate")),facing,itemRotation,itemData));
+            }
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
-            cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),rarity,Set.copyOf(biomes)));
+            cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
         }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
     }
     private static int requiredInt(YamlConfiguration y,String path){
@@ -109,6 +165,10 @@ public final class StructureStore {
         long number=n.longValue();
         if(number<Integer.MIN_VALUE||number>Integer.MAX_VALUE)throw new IllegalArgumentException("Out-of-range "+path+".");
         return (int)number;
+    }
+    private static double requiredDouble(Map<?,?> map,String key){
+        Object value=map.get(key);if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
+        double number=n.doubleValue();if(!Double.isFinite(number))throw new IllegalArgumentException("Invalid "+key+".");return number;
     }
     private static int requiredInt(Map<?,?> map,String key){
         Object value=map.get(key); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
@@ -134,6 +194,27 @@ public final class StructureStore {
             BlockState state=b.getState();
             if(e.inventory()!=null && state instanceof Container c)try{c.getInventory().setContents(decodeItems(e.inventory()));c.update(true,false);}catch(Exception ex){plugin.getLogger().warning("Could not restore container in "+s.name()+": "+ex.getMessage());}
             if(e.signLines()!=null && state instanceof Sign sign){for(int i=0;i<4;i++){sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i]));sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(e.signLines()[i+4]));}sign.update(true,false);}
+        }
+        for(EntityEntry e:s.entities()){
+            Location at=origin.clone().add(e.x(),e.y(),e.z());
+            try{
+                if(e.type().equals("ARMOR_STAND")){
+                    ArmorStand stand=(ArmorStand)w.spawnEntity(at,EntityType.ARMOR_STAND);
+                    stand.setRotation(e.yaw(),e.pitch());stand.setCustomName(e.customName());
+                    stand.setCustomNameVisible(e.customNameVisible());stand.setInvulnerable(e.invulnerable());
+                    stand.setGravity(e.gravity());stand.setSmall(e.small());stand.setArms(e.arms());stand.setBasePlate(e.basePlate());
+                    ItemStack[] gear=decodeItems(e.itemData());
+                    if(gear.length==6){var equipment=stand.getEquipment();equipment.setHelmet(gear[0]);equipment.setChestplate(gear[1]);
+                        equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);}
+                }else{
+                    EntityType type=e.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
+                    ItemFrame frame=(ItemFrame)w.spawnEntity(at,type);
+                    frame.setRotation(org.bukkit.Rotation.valueOf(e.itemRotation()));
+                    frame.setFacingDirection(org.bukkit.block.BlockFace.valueOf(e.facing()),true);
+                    ItemStack[] item=decodeItems(e.itemData());if(item.length>0&&item[0]!=null)frame.setItem(item[0],false);
+                    frame.setInvulnerable(e.invulnerable());frame.setGravity(e.gravity());
+                }
+            }catch(Exception ex){plugin.getLogger().warning("Could not restore entity in "+s.name()+": "+ex.getMessage());}
         }
     }
     private String encodeItems(ItemStack[] items)throws IOException{ByteArrayOutputStream b=new ByteArrayOutputStream();try(BukkitObjectOutputStream o=new BukkitObjectOutputStream(b)){o.writeObject(items);}return Base64.getEncoder().encodeToString(b.toByteArray());}
