@@ -46,7 +46,7 @@ public final class GenerationEngine implements Listener {
     public void tryGenerate(Chunk chunk) {
         if (!plugin.isEnabled()) return;
         String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
-        if (!attempted.add(key)) return;
+        if (generated.contains(key) || !attempted.add(key)) return;
         save();
 
         if (ThreadLocalRandom.current().nextDouble()
@@ -208,6 +208,6 @@ public final class GenerationEngine implements Listener {
         attempted.addAll(generated);
     }
 
-    public int generatedCount() { return generated.size(); }
+    public void retryCurrentChunk(Chunk chunk) {\n        String chunkKey = key(chunk.getWorld(), chunk.getX(), chunk.getZ());\n        if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");\n        attempted.remove(chunkKey);\n        tryGenerate(chunk);\n    }\n\n    public int generatedCount() { return generated.size(); }
     public int attemptedCount() { return attempted.size(); }
 }
