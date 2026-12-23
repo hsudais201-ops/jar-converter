@@ -35,6 +35,6 @@ class StructureCooldownTest {
 
     @Test void rejectsMissingInputs() {
         assertThrows(IllegalArgumentException.class,
-                () -> StructureCooldown.filter(null, value -> value, List.of(), 2));
+                () -> StructureCooldown.<String>filter(null, value -> value, List.of(), 2));
     }
 }
