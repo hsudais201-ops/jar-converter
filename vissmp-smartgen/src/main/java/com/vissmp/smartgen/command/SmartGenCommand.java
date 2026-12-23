@@ -13,6 +13,7 @@ import org.bukkit.block.structure.Mirror;
 import java.util.concurrent.ThreadLocalRandom;
 import java.io.IOException;
 import java.util.Locale;
+import java.util.Set;
 
 public final class SmartGenCommand implements CommandExecutor {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine;
