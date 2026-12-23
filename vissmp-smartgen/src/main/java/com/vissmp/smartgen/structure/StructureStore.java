@@ -104,8 +104,7 @@ public final class StructureStore {
         }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
     }
     private static int requiredInt(YamlConfiguration y,String path){
-        Object value=y.get(path); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
-        return n.intValue();
+        return requiredInt(Map.of("value", y.get(path)), "value");
     }
     private static int requiredInt(Map<?,?> map,String key){
         Object value=map.get(key); if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
