@@ -36,12 +36,7 @@ public final class GenerationEngine implements Listener {
         this.plugin = plugin;
         this.store = store;
         ledger = new File(plugin.getDataFolder(), "generated.yml");
-        data = YamlConfiguration.loadConfiguration(ledger);
-        generated.addAll(data.getStringList("locations"));
-        attempted.addAll(data.getStringList("attempted"));
-        attempted.addAll(generated);
-        loadFootprints();
-        recentStructures.addAll(data.getStringList("recent-structures"));
+        loadLedgerState();
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -481,17 +476,25 @@ public final class GenerationEngine implements Listener {
     public void flush() { save(); }
 
     public void reloadLedger() {
-        data = YamlConfiguration.loadConfiguration(ledger);
         generated.clear();
         attempted.clear();
         spacingIndex.clear();
         footprintIndex.clear();
         savedFootprints.clear();
+        recentStructures.clear();
+        loadLedgerState();
+    }
+
+    private void loadLedgerState() {
+        data = YamlConfiguration.loadConfiguration(ledger);
+        if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
+            plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory ledger.");
+            return;
+        }
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         loadFootprints();
-        recentStructures.clear();
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
 
