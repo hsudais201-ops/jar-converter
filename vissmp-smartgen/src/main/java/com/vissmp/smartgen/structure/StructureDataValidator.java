@@ -1,0 +1,66 @@
+package com.vissmp.smartgen.structure;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+import java.util.Base64;
+
+/** Strict, Bukkit-independent validation for persisted structure metadata and entries. */
+public final class StructureDataValidator {
+    private static final int MAX_AXIS = 512;
+    private static final long MAX_VOLUME = 1_000_000L;
+    private static final int MAX_ENTRIES = 100_000;
+    private static final int MAX_INVENTORY_BASE64 = 2_000_000;
+    private static final int MAX_SIGN_LINE_LENGTH = 384;
+
+    private StructureDataValidator() {}
+
+    public static void validate(String name, int width, int height, int depth,
+                                List<StructureStore.BlockEntry> blocks,
+                                double rarity, Set<String> biomes) {
+        if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}"))
+            throw new IllegalArgumentException("invalid structure name");
+        if (width < 1 || height < 1 || depth < 1
+                || width > MAX_AXIS || height > MAX_AXIS || depth > MAX_AXIS
+                || (long) width * height * depth > MAX_VOLUME)
+            throw new IllegalArgumentException("invalid or excessive structure dimensions");
+        if (!Double.isFinite(rarity) || rarity < 0 || rarity > 1_000_000)
+            throw new IllegalArgumentException("invalid rarity");
+        if (blocks == null || blocks.isEmpty() || blocks.size() > MAX_ENTRIES)
+            throw new IllegalArgumentException("invalid or excessive block entry count");
+
+        Set<Long> positions = new HashSet<>();
+        for (StructureStore.BlockEntry block : blocks) {
+            if (block == null || block.x() < 0 || block.x() >= width
+                    || block.y() < 0 || block.y() >= height
+                    || block.z() < 0 || block.z() >= depth)
+                throw new IllegalArgumentException("block coordinate outside structure dimensions");
+            long key = (((long) block.x()) << 42) ^ (((long) block.y()) << 21) ^ block.z();
+            if (!positions.add(key)) throw new IllegalArgumentException("duplicate block coordinate");
+            if (block.data() == null || block.data().isBlank() || block.data().length() > 512)
+                throw new IllegalArgumentException("invalid block data string");
+            if (block.inventory() != null) {
+                if (block.inventory().isBlank() || block.inventory().length() > MAX_INVENTORY_BASE64)
+                    throw new IllegalArgumentException("invalid or excessive inventory payload");
+                try {
+                    if (Base64.getDecoder().decode(block.inventory()).length > 1_500_000)
+                        throw new IllegalArgumentException("inventory payload is too large");
+                } catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("invalid inventory Base64", ex);
+                }
+            }
+            if (block.signLines() != null) {
+                if (block.signLines().length != 8)
+                    throw new IllegalArgumentException("sign data must contain eight lines");
+                for (String line : block.signLines()) {
+                    if (line == null || line.length() > MAX_SIGN_LINE_LENGTH)
+                        throw new IllegalArgumentException("invalid sign line");
+                }
+            }
+        }
+        if (biomes != null) for (String biome : biomes) {
+            if (biome == null || biome.isBlank() || biome.length() > 128)
+                throw new IllegalArgumentException("invalid biome identifier");
+        }
+    }
+}
