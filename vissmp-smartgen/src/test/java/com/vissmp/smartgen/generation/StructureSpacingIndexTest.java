@@ -1,0 +1,39 @@
+package com.vissmp.smartgen.generation;
+
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class StructureSpacingIndexTest {
+    @Test void detectsNearbyChunksInSameAndAdjacentBuckets() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addChunk("world", 0, 0);
+        assertTrue(index.isTooClose("world", 250, 8, 300));
+        assertFalse(index.isTooClose("world", 400, 8, 300));
+    }
+
+    @Test void keepsWorldsSeparateAndHonorsZeroSpacing() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addChunk("world", 0, 0);
+        assertFalse(index.isTooClose("nether", 8, 8, 300));
+        assertFalse(index.isTooClose("world", 8, 8, 0));
+    }
+
+    @Test void supportsNegativeCoordinatesAndLargeSpacingFallback() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addChunk("world", -30, -30);
+        assertTrue(index.isTooClose("world", -470, -470, 1000));
+    }
+
+    @Test void clearResetsAllIndexedLocations() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addChunk("world", 1, 1);
+        index.clear();
+        assertEquals(0, index.size());
+        assertFalse(index.isTooClose("world", 24, 24, 100));
+    }
+
+    @Test void rejectsMissingWorldNames() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        assertThrows(IllegalArgumentException.class, () -> index.addChunk("", 0, 0));
+    }
+}
