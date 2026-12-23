@@ -20,6 +20,8 @@ public final class GenerationEngine implements Listener {
     private final Set<String> generated = new HashSet<>();
     private final Set<String> attempted = new HashSet<>();
     private final StructureSpacingIndex spacingIndex = new StructureSpacingIndex();
+    private final StructureFootprintIndex footprintIndex = new StructureFootprintIndex();
+    private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<String> recentStructures = new ArrayList<>();
@@ -35,6 +37,7 @@ public final class GenerationEngine implements Listener {
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         generated.forEach(this::indexGeneratedKey);
+        loadFootprints();
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
 
@@ -113,6 +116,9 @@ public final class GenerationEngine implements Listener {
                     if (!insideWorldBorder(at, footprintWidth, footprintDepth)) {
                         reject(rejections, "world-border"); continue;
                     }
+                    if (overlapsExisting(at, footprintWidth, footprintDepth)) {
+                        reject(rejections, "overlap"); continue;
+                    }
                     if (!spaceOkay(at, structure, rotation, mirror)) {
                         reject(rejections, "blocked-or-liquid"); continue;
                     }
@@ -128,6 +134,7 @@ public final class GenerationEngine implements Listener {
                     store.paste(structure, at, rotation, mirror, false);
                     generated.add(key);
                     indexGeneratedKey(key);
+                    indexFootprint(key, world.getName(), x, z, footprintWidth, footprintDepth);
                     recordStructureUse(structure.name());
                     save();
                     plugin.getLogger().info("Generated " + structure.name() + " at "
@@ -177,6 +184,8 @@ public final class GenerationEngine implements Listener {
             return "The structure would exceed the world's height limits.";
         if (!insideWorldBorder(at, width, depth))
             return "The structure would cross the world border or its safety padding.";
+        if (overlapsExisting(at, width, depth))
+            return "The structure footprint overlaps a previously placed structure.";
         if (terrainBaseY(world, at.getBlockX(), at.getBlockZ(), width, depth).isEmpty())
             return "Terrain slope is too steep for the configured maximum terrain delta.";
         if (!spaceOkay(at, structure, rotation, mirror))
@@ -254,6 +263,55 @@ public final class GenerationEngine implements Listener {
         return distanceSquared >= min * min && distanceSquared <= max * max;
     }
 
+    private boolean overlapsExisting(Location at, int width, int depth) {
+        if (!plugin.getConfig().getBoolean("generation.prevent-overlap", true)) return false;
+        return footprintIndex.overlaps(at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
+    }
+
+    private void indexFootprint(String chunkKey, String world, int x, int z, int width, int depth) {
+        footprintIndex.add(world, x, z, width, depth);
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("chunk", chunkKey);
+        row.put("world", world);
+        row.put("x", x);
+        row.put("z", z);
+        row.put("width", width);
+        row.put("depth", depth);
+        savedFootprints.put(chunkKey, row);
+    }
+
+    private void loadFootprints() {
+        Set<String> indexedChunks = new HashSet<>();
+        for (Map<?, ?> row : data.getMapList("footprints")) {
+            try {
+                String chunk = String.valueOf(row.get("chunk"));
+                String world = String.valueOf(row.get("world"));
+                int x = ((Number) row.get("x")).intValue();
+                int z = ((Number) row.get("z")).intValue();
+                int width = ((Number) row.get("width")).intValue();
+                int depth = ((Number) row.get("depth")).intValue();
+                if (chunk.isBlank() || world.isBlank() || width < 1 || depth < 1) continue;
+                indexFootprint(chunk, world, x, z, width, depth);
+                indexedChunks.add(chunk);
+            } catch (RuntimeException ex) {
+                plugin.getLogger().warning("Ignoring malformed structure footprint in generated.yml.");
+            }
+        }
+        // Older ledger versions only stored chunk coordinates; conservatively reserve
+        // those 16x16 chunk areas so legacy structures are not immediately overlapped.
+        for (String chunk : generated) {
+            if (indexedChunks.contains(chunk)) continue;
+            String[] parts = chunk.split(":");
+            if (parts.length != 4) continue;
+            try {
+                int chunkX = Integer.parseInt(parts[1]), chunkZ = Integer.parseInt(parts[2]);
+                indexFootprint(chunk, parts[0], chunkX * 16, chunkZ * 16, 16, 16);
+            } catch (NumberFormatException ignored) {
+                // Ignore malformed legacy chunk keys.
+            }
+        }
+    }
+
     private boolean tooClose(Location at) {
         double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
         return spacingIndex.isTooClose(at.getWorld().getName(), at.getX(), at.getZ(), min);
@@ -328,6 +386,7 @@ public final class GenerationEngine implements Listener {
         data.set("locations", new ArrayList<>(generated));
         data.set("attempted", new ArrayList<>(attempted));
         data.set("recent-structures", new ArrayList<>(recentStructures));
+        data.set("footprints", new ArrayList<>(savedFootprints.values()));
         try {
             if (!ledger.getParentFile().exists()) ledger.getParentFile().mkdirs();
             data.save(ledger);
@@ -343,10 +402,13 @@ public final class GenerationEngine implements Listener {
         generated.clear();
         attempted.clear();
         spacingIndex.clear();
+        footprintIndex.clear();
+        savedFootprints.clear();
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         generated.forEach(this::indexGeneratedKey);
+        loadFootprints();
         recentStructures.clear();
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
@@ -363,7 +425,7 @@ public final class GenerationEngine implements Listener {
      * random generation, so later placements respect duplicate-chunk and spacing rules.
      * Call only after StructureStore.paste has completed successfully.
      */
-    public void recordManualPlacement(Location at, String structureName) {
+    public void recordManualPlacement(Location at, String structureName, int width, int depth) {
         if (at == null || at.getWorld() == null) throw new IllegalArgumentException("A valid world location is required.");
         if (structureName == null || structureName.isBlank()) throw new IllegalArgumentException("A structure name is required.");
         String chunkKey = key(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
@@ -371,6 +433,7 @@ public final class GenerationEngine implements Listener {
         generated.add(chunkKey);
         attempted.add(chunkKey);
         indexGeneratedKey(chunkKey);
+        indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
         recordStructureUse(structureName);
         save();
     }
