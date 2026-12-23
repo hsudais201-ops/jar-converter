@@ -353,7 +353,8 @@ public final class StructureStore {
                     if(state instanceof Chest chest)chest.getBlockInventory().setContents(contents);
                     else if(state instanceof Container container)container.getInventory().setContents(contents);
                     else throw new IllegalStateException("Inventory data is attached to a non-container block at "+key+".");
-                    state.update(true,false);
+                    if(!state.update(true,false))
+                        throw new IllegalStateException("Could not update container state at "+key+".");
                 }
                 if(entry.signLines()!=null){
                     if(!(state instanceof Sign sign))throw new IllegalStateException("Sign data is attached to a non-sign block at "+key+".");
@@ -362,7 +363,8 @@ public final class StructureStore {
                         sign.getSide(Side.FRONT).line(i,net.kyori.adventure.text.Component.text(entry.signLines()[i]));
                         sign.getSide(Side.BACK).line(i,net.kyori.adventure.text.Component.text(entry.signLines()[i+4]));
                     }
-                    sign.update(true,false);
+                    if(!sign.update(true,false))
+                        throw new IllegalStateException("Could not update sign state at "+key+".");
                 }
             }
             for(EntityEntry entry:s.entities()){
@@ -403,14 +405,24 @@ public final class StructureStore {
                 if(!existingEntities.contains(entity.getUniqueId()))entity.remove();
             for(BlockSnapshot snapshot:originalBlocks.values()){
                 BlockState before=snapshot.state();
-                before.update(true,false);
+                try{
+                    if(!before.update(true,false))
+                        plugin.getLogger().severe("Block-state rollback returned false at "
+                                +before.getX()+","+before.getY()+","+before.getZ()+".");
+                }catch(RuntimeException rollbackFailure){
+                    plugin.getLogger().severe("Could not restore block during placement rollback at "
+                            +before.getX()+","+before.getY()+","+before.getZ()+": "+rollbackFailure.getMessage());
+                    continue;
+                }
                 if(snapshot.inventory()!=null){
                     Block restored=world.getBlockAt(before.getX(),before.getY(),before.getZ());
                     BlockState state=restored.getState();
                     try{
                         if(state instanceof Chest chest)chest.getBlockInventory().setContents(cloneItems(snapshot.inventory()));
                         else if(state instanceof Container container)container.getInventory().setContents(cloneItems(snapshot.inventory()));
-                        state.update(true,false);
+                        if(!state.update(true,false))
+                            plugin.getLogger().severe("Inventory rollback returned false at "
+                                    +before.getX()+","+before.getY()+","+before.getZ()+".");
                     }catch(RuntimeException rollbackFailure){
                         plugin.getLogger().severe("Could not restore container during placement rollback at "
                                 +before.getX()+","+before.getY()+","+before.getZ()+": "+rollbackFailure.getMessage());

@@ -23,14 +23,14 @@ jobs:
         run: mvn --batch-mode clean verify
       - name: Verify plugin archive contents
         run: |
-          test -s target/VisSMP-SmartGen-1.0.0.jar
-          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -qx plugin.yml
-          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -qx config.yml
-          jar tf target/VisSMP-SmartGen-1.0.0.jar | grep -q 'com/vissmp/smartgen/VisSMP.class'
+          test -s target/VisSMP-SmartGen-1.1.0.jar
+          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -qx plugin.yml
+          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -qx config.yml
+          jar tf target/VisSMP-SmartGen-1.1.0.jar | grep -q 'com/vissmp/smartgen/VisSMP.class'
       - name: Upload test JAR
         uses: actions/upload-artifact@v4
         with:
-          name: VisSMP-SmartGen-1.0.0-test
-          path: vissmp-smartgen/target/VisSMP-SmartGen-1.0.0.jar
+          name: VisSMP-SmartGen-1.1.0-test
+          path: vissmp-smartgen/target/VisSMP-SmartGen-1.1.0.jar
           if-no-files-found: error
           retention-days: 14

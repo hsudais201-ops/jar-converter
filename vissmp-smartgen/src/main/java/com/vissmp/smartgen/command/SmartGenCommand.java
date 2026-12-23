@@ -20,8 +20,19 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine; private final PlacementUndoManager undo;
     public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;undo=new PlacementUndoManager(p);}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
-        if(a.length==0){help(sender);return true;}
+        if(a.length==0){
+            if(sender.hasPermission("vissmpgen.admin")) help(sender);
+            else if(sender.hasPermission("vissmpgen.use"))
+                sender.sendMessage(plugin.msg("&eSelection commands: &fpos1 <x> <y> <z>, pos2 <x> <y> <z>"));
+            else sender.sendMessage(plugin.msg("&cYou do not have permission to use SmartGen."));
+            return true;
+        }
         String sub=a[0].toLowerCase(Locale.ROOT);
+        String requiredPermission=CommandAccessPolicy.requiredPermission(sub);
+        if(!sender.hasPermission(requiredPermission)){
+            sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
+            return true;
+        }
         if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
         if(sub.equals("imports")){
             try{
@@ -73,8 +84,14 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}
-                try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&a"+(existing==null?"Copied":"Replaced")+" selected build as structure &f"+a[1]+"&a. Use /"+label+" paste "+a[1]+" to place a copy."));}
-                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}
+                try{
+                    store.capture(a[1],s);
+                    String verb=existing!=null?"Replaced":(sub.equals("copy")?"Copied":"Captured");
+                    sender.sendMessage(plugin.msg("&a"+verb+" selected build as structure &f"+a[1]
+                            +"&a. Use /"+label+" paste "+a[1]+" to place a copy."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&c"+(sub.equals("copy")?"Copy":"Capture")+" failed: "+ex.getMessage()));
+                }
             }
             case "rarity"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rarity <name> <weight>"));return true;}
@@ -137,14 +154,16 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     var report=engine.inspectPlacement(st,at,rotation,mirror);
                     if(!report.valid())continue;
                     com.vissmp.smartgen.structure.PlacementUndoManager.Snapshot snapshot=null;
+                    boolean pasted=false;
                     try{
                         snapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),width,depth);
                         undo.commit(p,snapshot,true);
                         placed++;
                     }catch(Exception ex){
-                        if(snapshot!=null)undo.commit(p,snapshot,false);
+                        if(snapshot!=null&&pasted)undo.commit(p,snapshot,false);
                         sender.sendMessage(plugin.msg("&cRandom generation stopped after a placement error: "+ex.getMessage()));
                         break;
                     }
@@ -190,9 +209,11 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         return true;
                     }
                     com.vissmp.smartgen.structure.PlacementUndoManager.Snapshot undoSnapshot=null;
+                    boolean pasted=false;
                     try{
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
@@ -200,7 +221,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
                         sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
                     }catch(Exception ex){
-                        if(undoSnapshot!=null)undo.commit(p,undoSnapshot,false);
+                        if(undoSnapshot!=null&&pasted)undo.commit(p,undoSnapshot,false);
                         sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));
                     }
                 }
@@ -233,9 +254,10 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     }
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("vissmpgen.admin")) return java.util.List.of();
-        return CommandSuggestions.complete(args, store.all().stream()
-                .map(StructureStore.Structure::name).toList());
+        java.util.List<String> suggestions=CommandSuggestions.complete(args,
+                store.all().stream().map(StructureStore.Structure::name).toList());
+        return CommandAccessPolicy.visibleSuggestions(suggestions,
+                sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
     private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
