@@ -2,6 +2,7 @@ package com.vissmp.smartgen.generation;
 
 import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
+import com.vissmp.smartgen.loot.LootRandomizer;
 import org.bukkit.*;
 import org.bukkit.block.Block;
 import org.bukkit.block.Chest;
@@ -99,7 +100,7 @@ public final class MobSpawnManager {
                 for (int y = 0; y < structure.height(); y++) {
                     Block block = world.getBlockAt(origin.getBlockX() + x, origin.getBlockY() + y,
                             origin.getBlockZ() + z);
-                    if (block.getState() instanceof Container container) {
+                    if (LootRandomizer.isLootContainer(block.getType()) && block.getState() instanceof Container container) {
                         lootContainers++;
                         ItemStack[] contents = container instanceof Chest chest
                                 ? chest.getBlockInventory().getContents()
