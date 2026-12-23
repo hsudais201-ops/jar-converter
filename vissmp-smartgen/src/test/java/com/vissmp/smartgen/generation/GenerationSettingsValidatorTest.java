@@ -51,6 +51,14 @@ class GenerationSettingsValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("mirror", "yes"));
     }
 
+    @Test void parsesSkyLandAndUndergroundMode() {
+        assertEquals("SKY", GenerationSettingsValidator.parse("mode", "sky").value());
+        assertEquals("LAND", GenerationSettingsValidator.parse("mode", "land").value());
+        assertEquals("UNDERGROUND", GenerationSettingsValidator.parse("mode", "underground").value());
+        assertEquals("generation.placement-mode", GenerationSettingsValidator.parse("mode", "sky").path());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("mode", "ocean"));
+    }
+
     @Test void rejectsUnknownSettings() {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("unknown", "1"));
     }
