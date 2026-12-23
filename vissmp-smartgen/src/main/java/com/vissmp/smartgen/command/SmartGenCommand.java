@@ -20,8 +20,20 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine; private final PlacementUndoManager undo;
     public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;undo=new PlacementUndoManager(p);}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
-        if(a.length==0){help(sender);return true;}
+        if(a.length==0){
+            if(sender.hasPermission("vissmpgen.admin")) help(sender);
+            else if(sender.hasPermission("vissmpgen.use"))
+                sender.sendMessage(plugin.msg("&eSelection commands: &fpos1 <x> <y> <z>, pos2 <x> <y> <z>"));
+            else sender.sendMessage(plugin.msg("&cYou do not have permission to use SmartGen."));
+            return true;
+        }
         String sub=a[0].toLowerCase(Locale.ROOT);
+        String requiredPermission=(sub.equals("pos1")||sub.equals("pos2"))
+                ?"vissmpgen.use":"vissmpgen.admin";
+        if(!sender.hasPermission(requiredPermission)){
+            sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
+            return true;
+        }
         if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
         if(sub.equals("imports")){
             try{
@@ -233,9 +245,12 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     }
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
-        if (!sender.hasPermission("vissmpgen.admin")) return java.util.List.of();
-        return CommandSuggestions.complete(args, store.all().stream()
-                .map(StructureStore.Structure::name).toList());
+        if (sender.hasPermission("vissmpgen.admin"))
+            return CommandSuggestions.complete(args, store.all().stream()
+                    .map(StructureStore.Structure::name).toList());
+        if (!sender.hasPermission("vissmpgen.use") || args.length > 1) return java.util.List.of();
+        return CommandSuggestions.complete(args, java.util.List.of()).stream()
+                .filter(value -> value.equals("pos1") || value.equals("pos2")).toList();
     }
 
     private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
