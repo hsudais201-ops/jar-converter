@@ -31,7 +31,19 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 catch(IllegalStateException ex){sender.sendMessage(plugin.msg("&c"+ex.getMessage()));}
             }
             case "pos1","pos2"->{if(a.length<4){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <x> <y> <z>"));return true;}try{selections.set(p,sub.equals("pos1")?1:2,new Location(p.getWorld(),Integer.parseInt(a[1]),Integer.parseInt(a[2]),Integer.parseInt(a[3])));sender.sendMessage(plugin.msg("&a"+sub+" set."));}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cCoordinates must be integers."));}}
-            case "capture"->{if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" capture <name>"));return true;}var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&aCaptured structure &f"+a[1]+"&a. Use /"+label+" list."));}catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}}
+            case "capture"->{
+                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" capture <name> [confirm]"));return true;}
+                var existing=store.get(a[1]);
+                if(existing!=null&&(a.length<3||!a[2].equalsIgnoreCase("confirm"))){
+                    sender.sendMessage(plugin.msg("&eA structure named &f"+existing.name()+"&e already exists."));
+                    sender.sendMessage(plugin.msg("&7Replacing it overwrites its saved blocks and entities."));
+                    sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" capture "+existing.name()+" confirm"));
+                    return true;
+                }
+                var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}
+                try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&a"+(existing==null?"Captured":"Replaced")+" structure &f"+a[1]+"&a. Use /"+label+" list."));}
+                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}
+            }
             case "rarity"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rarity <name> <weight>"));return true;}
                 try{double weight=Double.parseDouble(a[2]);store.setRarity(a[1],weight);sender.sendMessage(plugin.msg("&aUpdated "+a[1]+" rarity to "+weight+"."));}
@@ -138,5 +150,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 .map(StructureStore.Structure::name).toList());
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name> [confirm], test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
