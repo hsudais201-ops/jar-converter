@@ -19,6 +19,8 @@ public final class GenerationEngine implements Listener {
     private final StructureStore store;
     private final Set<String> generated = new HashSet<>();
     private final Set<String> attempted = new HashSet<>();
+    private final StructureSpacingIndex spacingIndex = new StructureSpacingIndex();
+    private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<String> recentStructures = new ArrayList<>();
     private final File ledger;
@@ -32,6 +34,7 @@ public final class GenerationEngine implements Listener {
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
+        generated.forEach(this::indexGeneratedKey);
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
 
@@ -124,6 +127,7 @@ public final class GenerationEngine implements Listener {
                 try {
                     store.paste(structure, at, rotation, mirror, false);
                     generated.add(key);
+                    indexGeneratedKey(key);
                     recordStructureUse(structure.name());
                     save();
                     plugin.getLogger().info("Generated " + structure.name() + " at "
@@ -252,19 +256,17 @@ public final class GenerationEngine implements Listener {
 
     private boolean tooClose(Location at) {
         double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
-        if (min <= 0) return false;
-        for (String value : generated) {
-            String[] parts = value.split(":");
-            if (parts.length != 4 || !parts[0].equals(at.getWorld().getName())) continue;
-            try {
-                double dx = (Double.parseDouble(parts[1]) * 16.0 + 8.0) - at.getX();
-                double dz = (Double.parseDouble(parts[2]) * 16.0 + 8.0) - at.getZ();
-                if (dx * dx + dz * dz < min * min) return true;
-            } catch (NumberFormatException ignored) {
-                // Ignore malformed legacy ledger entries.
-            }
+        return spacingIndex.isTooClose(at.getWorld().getName(), at.getX(), at.getZ(), min);
+    }
+
+    private void indexGeneratedKey(String value) {
+        String[] parts = value.split(":");
+        if (parts.length != 4) return;
+        try {
+            spacingIndex.addChunk(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
+        } catch (NumberFormatException ignored) {
+            // Ignore malformed legacy ledger entries.
         }
-        return false;
     }
 
     private boolean insideWorldBorder(Location at, int width, int depth) {
@@ -297,7 +299,7 @@ public final class GenerationEngine implements Listener {
         for (var entry : structure.blocks()) {
             Material material;
             try {
-                material = Bukkit.createBlockData(entry.data()).getMaterial();
+                material = materialCache.computeIfAbsent(entry.data(), data -> Bukkit.createBlockData(data).getMaterial());
             } catch (IllegalArgumentException ex) {
                 return false;
             }
@@ -340,9 +342,11 @@ public final class GenerationEngine implements Listener {
         data = YamlConfiguration.loadConfiguration(ledger);
         generated.clear();
         attempted.clear();
+        spacingIndex.clear();
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
+        generated.forEach(this::indexGeneratedKey);
         recentStructures.clear();
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
@@ -366,6 +370,7 @@ public final class GenerationEngine implements Listener {
         if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");
         generated.add(chunkKey);
         attempted.add(chunkKey);
+        indexGeneratedKey(chunkKey);
         recordStructureUse(structureName);
         save();
     }
