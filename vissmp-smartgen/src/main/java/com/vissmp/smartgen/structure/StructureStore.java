@@ -28,11 +28,26 @@ public final class StructureStore {
             List<EntityEntry> entities,double rarity,Set<String> biomes) {}
     private final VisSMP plugin;
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,String> placementModes=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File folder;
     public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();}
     public synchronized int count(){return cache.size();}
     public synchronized Collection<Structure> all(){return List.copyOf(cache.values());}
     public synchronized Structure get(String name){return cache.get(name);}
+    /** Returns the per-structure mode, or null when it inherits the global default. */
+    public synchronized String placementMode(String name){return placementModes.get(name);}
+    public synchronized void setPlacementMode(String name,String mode) throws IOException {
+        if(mode==null) throw new IllegalArgumentException("Mode is required.");
+        String normalized=mode.trim().toUpperCase(Locale.ROOT);
+        try { com.vissmp.smartgen.generation.PlacementModeCalculator.Mode.valueOf(normalized); }
+        catch(IllegalArgumentException ex){throw new IllegalArgumentException("Mode must be SKY, LAND or UNDERGROUND.");}
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file);
+        y.set("placement-mode",normalized);
+        saveAtomically(y,file);
+        placementModes.put(old.name(),normalized);
+    }
     public synchronized void setRarity(String name,double rarity) throws IOException {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
@@ -119,9 +134,11 @@ public final class StructureStore {
         Structure previous=cache.get(name);
         double rarity=previous==null?1.0:previous.rarity();
         Set<String> biomes=previous==null?Set.of():previous.biomes();
+        String placementMode=previous==null?null:placementModes.get(previous.name());
         YamlConfiguration yml=new YamlConfiguration();
         yml.set("name",name); yml.set("width",width); yml.set("height",height); yml.set("depth",depth);
         yml.set("rarity",rarity); yml.set("biomes",new ArrayList<>(biomes));
+        if(placementMode!=null)yml.set("placement-mode",placementMode);
         List<Map<String,Object>> rows=new ArrayList<>();
         for(BlockEntry e:entries){Map<String,Object> m=new LinkedHashMap<>();m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());m.put("data",e.data());if(e.inventory()!=null)m.put("inventory",e.inventory());if(e.signLines()!=null)m.put("sign",Arrays.asList(e.signLines()));rows.add(m);}
         yml.set("blocks",rows);
@@ -133,7 +150,9 @@ public final class StructureStore {
             m.put("gravity",e.gravity());m.put("small",e.small());m.put("arms",e.arms());m.put("basePlate",e.basePlate());
             m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());m.put("mobData",e.mobData());entityRows.add(m);}
         yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); saveAtomically(yml,out);
-        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);return true;
+        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);
+        if(placementMode!=null)placementModes.put(name,placementMode);
+        return true;
     }
 
     /** Imports a Sponge .schem file into SmartGen's native YAML structure store. */
@@ -151,6 +170,7 @@ public final class StructureStore {
         Structure previous = cache.get(name);
         double rarity = previous == null ? 1.0 : previous.rarity();
         Set<String> biomes = previous == null ? Set.of() : previous.biomes();
+        String placementMode = previous == null ? null : placementModes.get(previous.name());
         YamlConfiguration yaml = new YamlConfiguration();
         yaml.set("name", name);
         yaml.set("width", parsed.width());
@@ -158,6 +178,7 @@ public final class StructureStore {
         yaml.set("depth", parsed.length());
         yaml.set("rarity", rarity);
         yaml.set("biomes", new ArrayList<>(biomes));
+        if (placementMode != null) yaml.set("placement-mode", placementMode);
         List<Map<String,Object>> rows = new ArrayList<>(parsed.blocks().size());
         for (BlockEntry entry : parsed.blocks()) {
             Map<String,Object> row = new LinkedHashMap<>();
@@ -175,6 +196,7 @@ public final class StructureStore {
         Structure imported = new Structure(name, parsed.width(), parsed.height(), parsed.length(),
                 parsed.blocks(), List.of(), rarity, Set.copyOf(biomes));
         cache.put(name, imported);
+        if (placementMode != null) placementModes.put(name, placementMode);
         Files.deleteIfExists(new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled").toPath());
         return imported;
     }
@@ -194,6 +216,7 @@ public final class StructureStore {
 
     public synchronized void loadAll(){
         cache.clear();
+        placementModes.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
         File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));
@@ -210,6 +233,12 @@ public final class StructureStore {
             StructureFileResolver.validateStoredName(fallback,name);
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
             double rarity=y.getDouble("rarity",1.0);
+            String savedMode=y.getString("placement-mode");
+            if(savedMode!=null){
+                savedMode=savedMode.trim().toUpperCase(Locale.ROOT);
+                try { com.vissmp.smartgen.generation.PlacementModeCalculator.Mode.valueOf(savedMode); }
+                catch(IllegalArgumentException ex){throw new IllegalArgumentException("Invalid placement-mode: "+savedMode);}
+            }
             List<?> rawBlocks=y.getList("blocks");
             if(rawBlocks==null||rawBlocks.size()>100000)throw new IllegalArgumentException("Missing or excessive block list.");
             List<BlockEntry> entries=new ArrayList<>(rawBlocks.size());
@@ -261,6 +290,7 @@ public final class StructureStore {
             }
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
+            if(savedMode!=null)placementModes.put(name,savedMode);
         }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
         if (plugin.getConfig().getBoolean("schematics.auto-import", true)) {
             autoImportSchematics();
