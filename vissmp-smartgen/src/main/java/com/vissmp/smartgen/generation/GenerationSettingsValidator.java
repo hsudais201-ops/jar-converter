@@ -62,7 +62,15 @@ public final class GenerationSettingsValidator {
                     throw new IllegalArgumentException("Mirror must be true or false.");
                 yield new Setting("generation.random-mirror", Boolean.parseBoolean(raw));
             }
-            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation or mirror.");
+            case "mode" -> {
+                String value = raw.toUpperCase(Locale.ROOT);
+                try { PlacementModeCalculator.Mode.valueOf(value); }
+                catch (IllegalArgumentException ex) {
+                    throw new IllegalArgumentException("Mode must be SKY, LAND or UNDERGROUND.");
+                }
+                yield new Setting("generation.placement-mode", value);
+            }
+            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation, mirror or mode.");
         };
     }
 
