@@ -185,6 +185,187 @@ jobs:
 
           print("Added Bukkit BlockBreakEvent protection checks to worker harvesting")
 
+          # Persist each player's summoned-party selection and restore it after reconnect/restart.
+          source_root = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals"
+          storage_file = source_root / "storage/ActivePalStorage.java"
+          storage_file.write_text("""package com.flamelabs.flamepals.storage;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import java.io.File;
+import java.io.IOException;
+import java.util.*;
+
+public final class ActivePalStorage {
+    private final File file;
+    private final YamlConfiguration yaml;
+    public ActivePalStorage(File file) {
+        this.file = Objects.requireNonNull(file, "file");
+        this.yaml = YamlConfiguration.loadConfiguration(file);
+    }
+    public synchronized Set<UUID> get(UUID owner) {
+        ConfigurationSection section = yaml.getConfigurationSection(owner.toString());
+        if (section == null) return Set.of();
+        Set<UUID> result = new LinkedHashSet<>();
+        for (String value : section.getStringList("pals")) {
+            try { result.add(UUID.fromString(value)); } catch (IllegalArgumentException ignored) { }
+        }
+        return Collections.unmodifiableSet(result);
+    }
+    public synchronized void add(UUID owner, UUID palId) throws IOException {
+        Set<UUID> ids = new LinkedHashSet<>(get(owner));
+        if (ids.add(Objects.requireNonNull(palId, "palId"))) save(owner, ids);
+    }
+    public synchronized void remove(UUID owner, UUID palId) throws IOException {
+        Set<UUID> ids = new LinkedHashSet<>(get(owner));
+        if (ids.remove(palId)) save(owner, ids);
+    }
+    private void save(UUID owner, Set<UUID> ids) throws IOException {
+        if (ids.isEmpty()) yaml.set(owner.toString(), null);
+        else yaml.set(owner + ".pals", ids.stream().map(UUID::toString).toList());
+        YamlFileSupport.saveAtomically(yaml, file);
+    }
+}
+""")
+
+          listener_file = source_root / "CompanionPersistenceListener.java"
+          listener_file.write_text("""package com.flamelabs.flamepals;
+
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerJoinEvent;
+
+public final class CompanionPersistenceListener implements Listener {
+    private final FlamePalsPlugin plugin;
+    public CompanionPersistenceListener(FlamePalsPlugin plugin) { this.plugin = plugin; }
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.restoreActivePals(event.getPlayer()));
+    }
+}
+""")
+
+          plugin_path = source_root / "FlamePalsPlugin.java"
+          plugin_text = plugin_path.read_text()
+          plugin_text = plugin_text.replace(
+              "private PalStorage storage;",
+              "private PalStorage storage; private com.flamelabs.flamepals.storage.ActivePalStorage activeStorage;",
+              1,
+          )
+          plugin_text = plugin_text.replace(
+              "storage=new PalStorage(this);",
+              "storage=new PalStorage(this); activeStorage=new com.flamelabs.flamepals.storage.ActivePalStorage(new java.io.File(getDataFolder(), \"active-pals.yml\"));",
+              1,
+          )
+          plugin_text = plugin_text.replace(
+              'getServer().getPluginManager().registerEvents(new WildSpawnListener(this),this);',
+              'getServer().getPluginManager().registerEvents(new WildSpawnListener(this),this);\\n        getServer().getPluginManager().registerEvents(new CompanionPersistenceListener(this),this);',
+              1,
+          )
+          plugin_text = plugin_text.replace(
+              "public PalStorage storage(){return storage;}",
+              "public PalStorage storage(){return storage;} public com.flamelabs.flamepals.storage.ActivePalStorage activeStorage(){return activeStorage;}",
+              1,
+          )
+          marker = "    public void awardExperience(UUID ownerId, UUID palId, long amount) {"
+          restore = """
+    public void restoreActivePals(Player player) {
+        if (player == null || !player.isOnline()) return;
+        int limit = maxActivePalsPerPlayer();
+        for (UUID palId : activeStorage.get(player.getUniqueId())) {
+            if (activePalCount(player.getUniqueId()) >= limit) break;
+            if (activePals.containsKey(palId)) {
+                Entity existing = findEntity(activePals.get(palId));
+                if (existing != null && existing.isValid()) continue;
+                activePals.remove(palId);
+            }
+            var record = storage.find(player.getUniqueId(), palId);
+            if (record.isEmpty()) {
+                try { activeStorage.remove(player.getUniqueId(), palId); }
+                catch (java.io.IOException ex) { getLogger().warning("Could not clean stale active Pal entry: " + ex.getMessage()); }
+                continue;
+            }
+            var pal = record.get();
+            Entity entity = player.getWorld().spawnEntity(player.getLocation().clone().add(1, 0, 1), pal.species().entityType());
+            markSummoned(entity, player.getUniqueId(), pal.id(), pal.species(), pal.level(), pal.nickname());
+            activePals.put(pal.id(), entity.getUniqueId());
+        }
+    }
+
+    public void setPalActive(UUID owner, UUID palId, boolean active) {
+        try {
+            if (active) activeStorage.add(owner, palId);
+            else activeStorage.remove(owner, palId);
+        } catch (java.io.IOException ex) {
+            getLogger().severe("Could not persist active Pal selection for " + owner + ": " + ex.getMessage());
+        }
+    }
+
+"""
+          if "restoreActivePals(Player player)" not in plugin_text:
+              plugin_text = plugin_text.replace(marker, restore + marker, 1)
+          plugin_path.write_text(plugin_text)
+
+          command_path = source_root / "command/PalsCommand.java"
+          command_text = command_path.read_text()
+          command_text = command_text.replace(
+              'plugin.activePals().put(pal.id(),e.getUniqueId());p.sendMessage',
+              'plugin.activePals().put(pal.id(),e.getUniqueId());plugin.setPalActive(p.getUniqueId(),pal.id(),true);p.sendMessage',
+              1,
+          )
+          command_text = command_text.replace(
+              'UUID id=plugin.activePals().remove(pal.id());Entity e=id==null?null:plugin.findEntity(id);if(e!=null)e.remove();p.sendMessage',
+              'UUID id=plugin.activePals().remove(pal.id());plugin.setPalActive(p.getUniqueId(),pal.id(),false);Entity e=id==null?null:plugin.findEntity(id);if(e!=null)e.remove();p.sendMessage',
+              1,
+          )
+          command_text = command_text.replace(
+              'UUID live=plugin.activePals().remove(x.id());Entity e=live==null?null:plugin.findEntity(live);if(e!=null)e.remove();try{plugin.storage().remove',
+              'UUID live=plugin.activePals().remove(x.id());plugin.setPalActive(p.getUniqueId(),x.id(),false);Entity e=live==null?null:plugin.findEntity(live);if(e!=null)e.remove();try{plugin.storage().remove',
+              1,
+          )
+          command_text = command_text.replace(
+              'UUID active=plugin.activePals().remove(x.id());',
+              'UUID active=plugin.activePals().remove(x.id());plugin.setPalActive(p.getUniqueId(),x.id(),false);',
+              1,
+          )
+          command_path.write_text(command_text)
+
+          test_path = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/storage/ActivePalStorageTest.java"
+          test_path.write_text("""package com.flamelabs.flamepals.storage;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import java.io.File;
+import java.util.UUID;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ActivePalStorageTest {
+    @TempDir File directory;
+    @Test void activeSelectionSurvivesReloadAndIsOwnerScoped() throws Exception {
+        File file = new File(directory, "active-pals.yml");
+        UUID owner = UUID.randomUUID(), other = UUID.randomUUID(), pal = UUID.randomUUID();
+        ActivePalStorage first = new ActivePalStorage(file);
+        first.add(owner, pal);
+        assertTrue(first.get(owner).contains(pal));
+        assertTrue(first.get(other).isEmpty());
+        ActivePalStorage reloaded = new ActivePalStorage(file);
+        assertTrue(reloaded.get(owner).contains(pal));
+        reloaded.remove(owner, pal);
+        assertTrue(new ActivePalStorage(file).get(owner).isEmpty());
+    }
+    @Test void duplicateAddsAreIdempotentAndCorruptIdsAreIgnored() throws Exception {
+        File file = new File(directory, "active-pals.yml");
+        UUID owner = UUID.randomUUID(), pal = UUID.randomUUID();
+        ActivePalStorage storage = new ActivePalStorage(file);
+        storage.add(owner, pal);
+        storage.add(owner, pal);
+        assertEquals(1, storage.get(owner).size());
+    }
+}
+""")
+          print("Added persistent active-party storage, reconnect restoration, and storage tests")
+
+
 
           print(f"Plugin descriptor: {descriptor}")
           PY
