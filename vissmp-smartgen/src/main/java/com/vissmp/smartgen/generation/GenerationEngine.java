@@ -442,6 +442,24 @@ public final class GenerationEngine implements Listener {
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
                               StructureRotation rotation, Mirror mirror) {
         World world = at.getWorld();
+        if (placementMode() == PlacementModeCalculator.Mode.UNDERGROUND) {
+            int cover = Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3));
+            int roofStart = at.getBlockY() + structure.height();
+            if (roofStart < world.getMinHeight() || roofStart + cover > world.getMaxHeight()) return false;
+            // Do not place underground structures into caves or ravines: every column must
+            // have the configured number of solid, non-liquid roof blocks above the build.
+            for (int x = 0; x < StructureTransform.transformedWidth(
+                    structure.width(), structure.depth(), rotation); x++) {
+                for (int z = 0; z < StructureTransform.transformedDepth(
+                        structure.width(), structure.depth(), rotation); z++) {
+                    for (int offsetY = 0; offsetY < cover; offsetY++) {
+                        Material roof = world.getBlockAt(at.getBlockX() + x, roofStart + offsetY,
+                                at.getBlockZ() + z).getType();
+                        if (!roof.isSolid() || roof == Material.WATER || roof == Material.LAVA) return false;
+                    }
+                }
+            }
+        }
         for (var entry : structure.blocks()) {
             Material material;
             try {
