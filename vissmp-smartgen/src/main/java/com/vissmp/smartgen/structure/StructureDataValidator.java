@@ -12,8 +12,22 @@ public final class StructureDataValidator {
     private static final int MAX_ENTRIES = 100_000;
     private static final int MAX_INVENTORY_BASE64 = 2_000_000;
     private static final int MAX_SIGN_LINE_LENGTH = 384;
+    private static final int MAX_ENTITY_ITEM_BASE64 = 2_000_000;
+    private static final int MAX_ENTITY_ITEM_BYTES = 1_500_000;
 
     private StructureDataValidator() {}
+
+    /** Rejects oversized or malformed serialized equipment/item-frame payloads before storage. */
+    public static void validateEntityItemData(String payload) {
+        if (payload == null || payload.isBlank() || payload.length() > MAX_ENTITY_ITEM_BASE64)
+            throw new IllegalArgumentException("invalid or excessive entity item payload");
+        try {
+            if (Base64.getDecoder().decode(payload).length > MAX_ENTITY_ITEM_BYTES)
+                throw new IllegalArgumentException("entity item payload is too large");
+        } catch (IllegalArgumentException ex) {
+            throw new IllegalArgumentException("invalid entity item Base64", ex);
+        }
+    }
 
     public static void validate(String name, int width, int height, int depth,
                                 List<StructureStore.BlockEntry> blocks,
