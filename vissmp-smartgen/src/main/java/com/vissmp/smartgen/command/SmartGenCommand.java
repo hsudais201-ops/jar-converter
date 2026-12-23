@@ -3,6 +3,7 @@ package com.vissmp.smartgen.command;
 import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.selection.SelectionManager;
 import com.vissmp.smartgen.structure.StructureStore;
+import com.vissmp.smartgen.structure.PlacementUndoManager;
 import com.vissmp.smartgen.generation.GenerationEngine;
 import org.bukkit.Location;
 import org.bukkit.block.Biome;
@@ -16,8 +17,8 @@ import java.util.Locale;
 import java.util.Set;
 
 public final class SmartGenCommand implements CommandExecutor, TabCompleter {
-    private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine;
-    public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;}
+    private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine; private final PlacementUndoManager undo;
+    public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;undo=new PlacementUndoManager(p);}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
         if(a.length==0){help(sender);return true;}
         String sub=a[0].toLowerCase(Locale.ROOT);
@@ -49,6 +50,14 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
+            case "undo"->{
+                int amount=1;
+                if(a.length>1)try{amount=Integer.parseInt(a[1]);}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cUsage: /"+label+" undo [1-5]"));return true;}
+                if(amount<1||amount>5){sender.sendMessage(plugin.msg("&cUndo amount must be between 1 and 5."));return true;}
+                int undone=undo.undo(p,amount,engine);
+                sender.sendMessage(plugin.msg(undone==0?"&eNothing to undo. Undo history is kept for this session only."
+                        :"&aUndid "+undone+" manual placement(s)."));
+            }
             case "retry"->{
                 try{engine.retryCurrentChunk(p.getLocation().getChunk());sender.sendMessage(plugin.msg("&eRetried generation checks for this chunk. Check /"+label+" status."));}
                 catch(IllegalStateException ex){sender.sendMessage(plugin.msg("&c"+ex.getMessage()));}
@@ -130,14 +139,20 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(plugin.msg("&cSpawn blocked: "+report.issues().get(0)));
                         return true;
                     }
+                    com.vissmp.smartgen.structure.PlacementUndoManager.Snapshot undoSnapshot=null;
                     try{
+                        undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
-                        engine.recordManualPlacement(at,st.name(),
+                        engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
+                        undo.commit(p,undoSnapshot,true);
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
-                        sender.sendMessage(plugin.msg("&7This chunk is now protected by the generation spacing ledger."));
-                    }catch(Exception ex){sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));}
+                        sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
+                    }catch(Exception ex){
+                        if(undoSnapshot!=null)undo.commit(p,undoSnapshot,false);
+                        sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));
+                    }
                 }
             }
             case "tune"->{
@@ -173,5 +188,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 .map(StructureStore.Structure::name).toList());
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name> [confirm], import <filename> [confirm], imports, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name> [confirm], import <filename> [confirm], imports, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
