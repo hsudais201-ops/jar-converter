@@ -75,6 +75,14 @@ public final class MobSpawnManager {
 
     public synchronized void removeStructure(String structure) throws IOException {
         String canonical = canonicalStructureName(structure);
+        if (canonical == null) {
+            var section = profiles.getConfigurationSection("structures");
+            if (section != null) {
+                for (String key : section.getKeys(false)) {
+                    if (key.equalsIgnoreCase(structure)) { canonical = key; break; }
+                }
+            }
+        }
         if (canonical != null) profiles.set("structures." + canonical, null);
         save();
     }
