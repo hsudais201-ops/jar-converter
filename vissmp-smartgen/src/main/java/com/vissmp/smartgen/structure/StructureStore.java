@@ -111,6 +111,8 @@ public final class StructureStore {
             String fallback=fileName.substring(0,fileName.length()-4);
             File safe=StructureFileResolver.resolve(folder,fallback);
             if(!safe.getCanonicalFile().equals(f.getCanonicalFile())) throw new IllegalArgumentException("Structure file path is not canonical.");
+            if(Files.size(f.toPath())>64L*1024*1024)
+                throw new IllegalArgumentException("Structure file exceeds the 64 MiB safety limit.");
             YamlConfiguration y=YamlConfiguration.loadConfiguration(f);
             String name=y.getString("name",fallback);
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
@@ -123,6 +125,8 @@ public final class StructureStore {
                 int x=requiredInt(m,"x"),by=requiredInt(m,"y"),z=requiredInt(m,"z");
                 Object data=m.get("data");
                 if(!(data instanceof String blockData))throw new IllegalArgumentException("Missing block data.");
+                try { Bukkit.createBlockData(blockData); }
+                catch(IllegalArgumentException ex) { throw new IllegalArgumentException("Invalid block data at "+x+","+by+","+z,ex); }
                 String inventory=m.get("inventory") instanceof String v?v:null;
                 String[] sign=null;
                 if(m.containsKey("sign")){
@@ -143,10 +147,11 @@ public final class StructureStore {
                     throw new IllegalArgumentException("Unsupported entity type: "+type);
                 double ex=requiredDouble(m,"x"),ey=requiredDouble(m,"y"),ez=requiredDouble(m,"z");
                 float yaw=(float)requiredDouble(m,"yaw"),pitch=(float)requiredDouble(m,"pitch");
-                if(ex<0||ex>width||ey<0||ey>height||ez<0||ez>depth||!Float.isFinite(yaw)||!Float.isFinite(pitch))
+                if(ex<0||ex>width||ey<0||ey>height||ez<0||ez>depth
+                        ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||pitch < -90.0f||pitch > 90.0f)
                     throw new IllegalArgumentException("Entity position or rotation outside structure bounds.");
                 String itemData=m.get("itemData") instanceof String v?v:null;
-                if(itemData==null)throw new IllegalArgumentException("Missing entity item/equipment data.");
+                StructureDataValidator.validateEntityItemData(itemData);
                 String facing=m.get("facing") instanceof String v?v:null;
                 String itemRotation=m.get("itemRotation") instanceof String v?v:null;
                 if(!type.equals("ARMOR_STAND")){org.bukkit.block.BlockFace.valueOf(facing);org.bukkit.Rotation.valueOf(itemRotation);}
