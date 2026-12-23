@@ -70,7 +70,7 @@ public final class StructureStore {
         for(org.bukkit.entity.Entity entity:w.getNearbyEntities(corner,width,height,depth)){
             Location at=entity.getLocation();
             double rx=at.getX()-s.minX(),ry=at.getY()-s.minY(),rz=at.getZ()-s.minZ();
-            if(rx<0||rx>width||ry<0||ry>height||rz<0||rz>depth)continue;
+            if(!StructureDataValidator.isEntityWithinBounds(rx,ry,rz,width,height,depth))continue;
             if(entity instanceof ArmorStand stand){
                 var equipment=stand.getEquipment();
                 entities.add(new EntityEntry("ARMOR_STAND",rx,ry,rz,at.getYaw(),at.getPitch(),
