@@ -12,15 +12,21 @@ public final class StructureSpacingIndex {
     private final Map<String, Map<Long, List<Point>>> worlds = new HashMap<>();
     private int size;
 
-    public void addChunk(String world, int chunkX, int chunkZ) {
+    /** Adds the actual structure origin, rather than approximating it by chunk center. */
+    public void addLocation(String world, double x, double z) {
         if (world == null || world.isBlank()) throw new IllegalArgumentException("World is required.");
-        double x = (double) chunkX * 16.0 + 8.0;
-        double z = (double) chunkZ * 16.0 + 8.0;
+        if (!Double.isFinite(x) || !Double.isFinite(z))
+            throw new IllegalArgumentException("Location coordinates must be finite.");
         int cellX = cell(x), cellZ = cell(z);
         worlds.computeIfAbsent(world, ignored -> new HashMap<>())
                 .computeIfAbsent(key(cellX, cellZ), ignored -> new ArrayList<>())
                 .add(new Point(x, z));
         size++;
+    }
+
+    /** Legacy ledger entries only contain chunk coordinates, so reserve their centers. */
+    public void addChunk(String world, int chunkX, int chunkZ) {
+        addLocation(world, (double) chunkX * 16.0 + 8.0, (double) chunkZ * 16.0 + 8.0);
     }
 
     public boolean isTooClose(String world, double x, double z, double minimumDistance) {
