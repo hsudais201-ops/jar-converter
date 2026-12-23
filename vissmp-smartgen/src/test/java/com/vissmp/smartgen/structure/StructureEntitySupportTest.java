@@ -11,8 +11,8 @@ class StructureEntitySupportTest {
         assertTrue(StructureStore.isSupportedEntityType("ITEM_FRAME"));
         assertTrue(StructureStore.isSupportedEntityType("GLOW_ITEM_FRAME"));
         assertTrue(StructureStore.isSupportedEntityType("PAINTING"));
-        assertFalse(StructureStore.isSupportedEntityType("VILLAGER"));
-        assertFalse(StructureStore.isSupportedEntityType("ZOMBIE"));
+        assertTrue(StructureStore.isSupportedEntityType("VILLAGER"));
+        assertTrue(StructureStore.isSupportedEntityType("ZOMBIE"));
     }
 
     @Test
