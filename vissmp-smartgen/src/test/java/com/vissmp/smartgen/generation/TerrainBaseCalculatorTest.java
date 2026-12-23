@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class TerrainBaseCalculatorTest {
     @Test void choosesMedianSurfacePlusOneRatherThanOneRandomColumn() {
-        assertEquals(OptionalInt.of(65),
+        assertEquals(OptionalInt.of(66),
                 TerrainBaseCalculator.baseY(new int[]{64, 65, 64, 66, 65}, 2));
     }
 
