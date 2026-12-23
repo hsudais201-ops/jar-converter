@@ -27,7 +27,7 @@ public final class GenerationEngine implements Listener {
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
-    private final List<String> recentStructures = new ArrayList<>();
+    private final List<RecentStructureUse> recentStructures = new ArrayList<>();
     private final Map<java.util.UUID, Deque<ManualPlacement>> manualPlacements = new HashMap<>();
     private final File ledger;
     private YamlConfiguration data;
@@ -71,7 +71,7 @@ public final class GenerationEngine implements Listener {
         int cooldown = Math.max(0, Math.min(100,
                 plugin.getConfig().getInt("generation.structure-repeat-cooldown", 3)));
         List<StructureStore.Structure> eligible = StructureCooldown.filter(
-                candidates, StructureStore.Structure::name, recentStructures, cooldown);
+                candidates, StructureStore.Structure::name, recentStructureNames(), cooldown);
         int maxCandidates = Math.max(1, Math.min(20,
                 plugin.getConfig().getInt("generation.max-candidates-per-chunk", 5)));
         int attemptsPerStructure = Math.max(1, Math.min(16,
@@ -566,7 +566,7 @@ public final class GenerationEngine implements Listener {
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
         data.set("locations", new ArrayList<>(generated));
         data.set("attempted", new ArrayList<>(attempted));
-        data.set("recent-structures", new ArrayList<>(recentStructures));
+        data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
         data.set("footprints", new ArrayList<>(savedFootprints.values()));
         try {
             Files.createDirectories(ledger.getParentFile().toPath());
@@ -609,7 +609,7 @@ public final class GenerationEngine implements Listener {
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         loadFootprints();
-        recentStructures.addAll(data.getStringList("recent-structures"));
+        for (String name : data.getStringList("recent-structures")) recentStructures.add(new RecentStructureUse(name));
     }
 
     public void retryCurrentChunk(Chunk chunk) {
@@ -634,9 +634,9 @@ public final class GenerationEngine implements Listener {
         attempted.add(chunkKey);
         spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
+        RecentStructureUse recentUse = recordStructureUse(structureName);
         manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>())
-                .addFirst(new ManualPlacement(chunkKey, structureName));
-        recordStructureUse(structureName);
+                .addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
         save();
     }
 
@@ -660,22 +660,26 @@ public final class GenerationEngine implements Listener {
             spacingIndex.addLocation(world, x, z);
             footprintIndex.add(world, x, z, width, depth);
         }
-        for (int i = recentStructures.size() - 1; i >= 0; i--) {
-            if (recentStructures.get(i).equalsIgnoreCase(placement.structureName())) {
-                recentStructures.remove(i);
-                break;
-            }
-        }
+        // Remove only the cooldown event created by this exact manual placement.
+        recentStructures.remove(placement.recentUse());
         save();
         return true;
     }
 
-    private record ManualPlacement(String chunkKey, String structureName) {}
+    private record ManualPlacement(String chunkKey, String structureName, RecentStructureUse recentUse) {}
 
-    private void recordStructureUse(String structureName) {
-        recentStructures.add(structureName);
+    private record RecentStructureUse(String name) {}
+
+    private RecentStructureUse recordStructureUse(String structureName) {
+        RecentStructureUse use = new RecentStructureUse(structureName);
+        recentStructures.add(use);
         // Bound ledger growth while preserving enough history for repeat protection.
         if (recentStructures.size() > 100) recentStructures.subList(0, recentStructures.size() - 100).clear();
+        return use;
+    }
+
+    private List<String> recentStructureNames() {
+        return recentStructures.stream().map(RecentStructureUse::name).toList();
     }
 
     public int generatedCount() { return generated.size(); }
