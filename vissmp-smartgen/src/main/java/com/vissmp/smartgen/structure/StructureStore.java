@@ -28,19 +28,19 @@ public final class StructureStore {
     public synchronized void setRarity(String name,double rarity) throws IOException {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
-        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        File file=StructureFileResolver.resolve(folder,name);
         YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); y.save(file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),rarity,old.biomes()));
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
-        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        File file=StructureFileResolver.resolve(folder,name);
         YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); y.save(file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.rarity(),Set.copyOf(biomes)));
     }
     public synchronized void delete(String name) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
-        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        File file=StructureFileResolver.resolve(folder,name);
         if(!file.delete())throw new IOException("Could not delete "+file.getName());
         cache.remove(old.name());
     }
@@ -62,7 +62,7 @@ public final class StructureStore {
         yml.set("rarity",1.0); yml.set("biomes",List.of());
         List<Map<String,Object>> rows=new ArrayList<>();
         for(BlockEntry e:entries){Map<String,Object> m=new LinkedHashMap<>();m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());m.put("data",e.data());if(e.inventory()!=null)m.put("inventory",e.inventory());if(e.signLines()!=null)m.put("sign",Arrays.asList(e.signLines()));rows.add(m);}
-        yml.set("blocks",rows); File out=new File(folder,name.toLowerCase(Locale.ROOT)+".yml"); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
+        yml.set("blocks",rows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
         Structure st=new Structure(name,s.maxX()-s.minX()+1,s.maxY()-s.minY()+1,s.maxZ()-s.minZ()+1,List.copyOf(entries),1.0,Set.of());cache.put(name,st);return true;
     }
     public synchronized void loadAll(){
