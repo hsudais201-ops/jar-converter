@@ -2,7 +2,6 @@ package com.vissmp.smartgen.loot;
 
 import com.vissmp.smartgen.VisSMP;
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.bukkit.Material;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -21,7 +20,6 @@ import java.util.concurrent.ThreadLocalRandom;
  */
 public final class LootRandomizer {
     public static final String MARKER_NAME = "SmartGen Loot Chest";
-    private static final PlainTextComponentSerializer PLAIN = PlainTextComponentSerializer.plainText();
     private static final String MARKER_KEY = "random_loot_container";
 
     private LootRandomizer() {}
