@@ -408,6 +408,63 @@ jobs:
 
 
 
+
+          # Prevent summoned companions from acquiring players or other summoned Pals as targets.
+          rules_file = source_root / "model/CompanionRules.java"
+          rules_text = rules_file.read_text()
+          rules_marker = "    public static boolean isBeyond("
+          rules_method = """    public static boolean shouldRejectTarget(boolean targetIsPlayer, boolean targetIsSummonedPal) {
+                  return targetIsPlayer || targetIsSummonedPal;
+              }
+
+          """
+          if "shouldRejectTarget" not in rules_text:
+              if rules_marker not in rules_text:
+                  raise SystemExit("CompanionRules insertion point missing")
+              rules_file.write_text(rules_text.replace(rules_marker, rules_method + rules_marker, 1))
+
+          rules_test = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/model/CompanionRulesTest.java"
+          rules_test_text = rules_test.read_text()
+          target_test = """
+              @Test void rejectsPlayerAndFriendlyPalTargets() {
+                  assertTrue(CompanionRules.shouldRejectTarget(true, false));
+                  assertTrue(CompanionRules.shouldRejectTarget(false, true));
+                  assertTrue(CompanionRules.shouldRejectTarget(true, true));
+                  assertFalse(CompanionRules.shouldRejectTarget(false, false));
+              }
+          """
+          if "rejectsPlayerAndFriendlyPalTargets" not in rules_test_text:
+              rules_test.write_text(rules_test_text.rsplit("}", 1)[0] + target_test + "\n}\n")
+
+          combat_file = source_root / "PalCombatListener.java"
+          combat_text = combat_file.read_text()
+          if "EntityTargetLivingEntityEvent" not in combat_text:
+              combat_text = combat_text.replace(
+                  "import com.flamelabs.flamepals.model.PalCombatRules;",
+                  "import com.flamelabs.flamepals.model.PalCombatRules;\nimport com.flamelabs.flamepals.model.CompanionRules;",
+                  1,
+              )
+              combat_text = combat_text.replace(
+                  "import org.bukkit.event.entity.EntityDeathEvent;",
+                  "import org.bukkit.event.entity.EntityDeathEvent;\nimport org.bukkit.event.entity.EntityTargetLivingEntityEvent;",
+                  1,
+              )
+              target_handler = """    @EventHandler(ignoreCancelled = true)
+              public void onCompanionTarget(EntityTargetLivingEntityEvent event) {
+                  if (!isSummonedPal(event.getEntity()) || event.getTarget() == null) return;
+                  boolean playerTarget = event.getTarget() instanceof Player;
+                  boolean palTarget = isSummonedPal(event.getTarget());
+                  if (CompanionRules.shouldRejectTarget(playerTarget, palTarget)) event.setCancelled(true);
+              }
+
+          """
+              death_marker = "    @EventHandler\n    public void onEntityDeath("
+              if death_marker not in combat_text:
+                  raise SystemExit("PalCombatListener target-handler insertion point missing")
+              combat_text = combat_text.replace(death_marker, target_handler + death_marker, 1)
+              combat_file.write_text(combat_text)
+          print("Added companion target-acquisition protection and regression tests")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
