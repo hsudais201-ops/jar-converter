@@ -259,7 +259,7 @@ jobs:
           )
           plugin_text = plugin_text.replace(
               'getServer().getPluginManager().registerEvents(new WildSpawnListener(this),this);',
-              'getServer().getPluginManager().registerEvents(new WildSpawnListener(this),this);\\n        getServer().getPluginManager().registerEvents(new CompanionPersistenceListener(this),this);',
+              'getServer().getPluginManager().registerEvents(new WildSpawnListener(this),this);\n        getServer().getPluginManager().registerEvents(new CompanionPersistenceListener(this),this);',
               1,
           )
           plugin_text = plugin_text.replace(
