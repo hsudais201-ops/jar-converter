@@ -1,6 +1,7 @@
 package com.vissmp.smartgen.structure;
 
 import com.vissmp.smartgen.VisSMP;
+import com.vissmp.smartgen.loot.LootRandomizer;
 import com.vissmp.smartgen.selection.SelectionManager.Selection;
 import org.bukkit.*;
 import org.bukkit.block.*;
@@ -419,7 +420,7 @@ public final class StructureStore {
                 block.setBlockData(transformed,false);
                 BlockState state=block.getState();
                 if(entry.inventory()!=null){
-                    ItemStack[] contents=decodeItems(entry.inventory());
+                    ItemStack[] contents=LootRandomizer.randomizeIfMarked(plugin,decodeItems(entry.inventory()));
                     if(state instanceof Chest chest)chest.getBlockInventory().setContents(contents);
                     else if(state instanceof Container container)container.getInventory().setContents(contents);
                     else throw new IllegalStateException("Inventory data is attached to a non-container block at "+key+".");
