@@ -3,7 +3,7 @@
 A standalone custom structure capture and world-placement plugin for Paper 1.21.4 / Java 21. It does not depend on WorldEdit.
 
 ## Release candidate build and installation
-The GitHub Actions test-build workflow runs `mvn clean verify`, which compiles the plugin, runs unit tests and packages `target/VisSMP-SmartGen-1.3.0.jar`. It verifies that the archive contains `plugin.yml`, `config.yml` and the main plugin class, then uploads the JAR as the `VisSMP-SmartGen-1.3.0-test` workflow artifact (14-day retention). Download it from the successful workflow run's **Artifacts** section.
+The GitHub Actions test-build workflow runs `mvn clean verify`, which compiles the plugin, runs unit tests and packages `target/VisSMP-SmartGen-1.3.0.jar`. It verifies that the archive contains `plugin.yml`, `config.yml` and the main plugin class, then uploads the JAR and its SHA-256 checksum as the `VisSMP-SmartGen-1.3.0-Paper-1.21.4` workflow artifact (30-day retention). Download it from the successful workflow run's **Artifacts** section.
 
 This is a release candidate. Automated verification includes unit tests, JAR inspection and a disposable Paper 1.21.4 startup smoke test; still test on your target server and back up the world before deployment. Install the JAR in `plugins/` on a disposable Paper 1.21.4 / Java 21 server, restart, then edit `plugins/VisSMP-SmartGen/config.yml`. Back up the world first.
 
@@ -27,7 +27,7 @@ Loot uses Paper's actual vanilla item-rarity metadata to build COMMON, UNCOMMON,
 
 Natural world generation and successful manual/random structure placements can spawn mobs inside a structure after its blocks and randomized loot have been placed. Configure each structure independently; a structure with no selected mobs does not spawn any extra mobs. The mob profile is stored in `plugins/VisSMP-SmartGen/mob-profiles.yml`, separate from the structure snapshot.
 
-The mob count is calculated from all detected loot containers in that structure combined. Common items add 1 point, uncommon 2, rare 4 and epic 7; the result is the configured minimum plus the rarity score, capped by the configured maximum. Defaults are 5–20 mobs per structure. The selected mob list is sampled randomly for each spawn. Spawn positions are selected from safe air spaces inside the structure footprint, with a solid floor and headroom. Bosses and special high-danger entities (Wither, Ender Dragon, Warden and Giant) are excluded.
+The mob count is calculated from all detected loot containers in that structure combined. Common items add 1 point, uncommon 2, rare 4 and epic 7; the result is the configured minimum plus the rarity score, capped by the configured maximum. Defaults are 5–20 mobs per structure. The selected mob list is sampled randomly for each spawn. Land mobs use safe air spaces with a solid floor and headroom; aquatic mobs are placed in water spaces inside the structure. Spawn counts are capped by available safe positions. Bosses and special high-danger entities (Wither, Ender Dragon, Warden and Giant) are excluded.
 
 Commands:
 - `/vissmpgen mobs <structure> list` — show that structure's selected mobs and global limits.
@@ -37,7 +37,7 @@ Commands:
 - `/vissmpgen mobtypes` — list all selectable mob types.
 - `/vissmpgen mobs limits <minimum> <maximum>` — set global per-structure limits (1–100; defaults 5 and 20).
 
-Only structures with at least one loot container and at least one valid spawn position can trigger this feature. The global limits apply to each naturally generated structure, not to the entire world. Mob profiles remain independent when another structure is captured or imported.
+Only structures with at least one loot container and at least one valid spawn position can trigger this feature. The global limits apply to each placed structure, not to the entire world. Mob profiles remain independent when another structure is captured or imported.
 
 ## Commands
 
