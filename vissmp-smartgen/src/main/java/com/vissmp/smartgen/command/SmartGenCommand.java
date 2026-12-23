@@ -33,7 +33,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
             return true;
         }
-        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
+        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all()){String mode=store.placementMode(s.name());if(mode==null)mode=plugin.getConfig().getString("generation.placement-mode","LAND")+" (default)";sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()+" &7mode="+mode));}return true;}
         if(sub.equals("imports")){
             try{
                 var files=store.availableSchematics();
