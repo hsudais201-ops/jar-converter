@@ -12,7 +12,7 @@ This is a test build, not a production release. The automated tests do not repla
 2. Left-click a block for position 1 and right-click for position 2, or use `/vissmpgen pos1 x y z` and `pos2`.
 3. Run `/vissmpgen capture abandoned_lab`.
 
-Captured block data, container inventories, front/back sign text, armor stands, item frames (including glow item frames) and paintings are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support preserves armor-stand size/arms/base-plate flags, custom name and six equipment slots; item-frame facing, rotation and displayed item; and painting art variant and facing. Other entity types are intentionally ignored.
+Captured block data, container inventories, front/back sign text, armor stands, item frames (including glow item frames), paintings and spawnable living entity types (excluding players) are stored in `plugins/VisSMP-SmartGen/structures/`. Living-entity capture preserves custom names, invulnerability, gravity, silence, persistence, mob AI and six equipment slots where available. Additional species state includes age, tame state/owner, sheep colour/sheared state, villager profession/type/level/experience, horse colour/style/domestication/jump strength, cat type/collar, wolf collar/anger, rabbit and parrot variants, fox/axolotl/frog variants, goat screaming state, panda genes, llama colour/strength and tropical-fish pattern/colours.
 
 ## Commands
 
@@ -47,7 +47,7 @@ For each eligible chunk, SmartGen now selects a weighted candidate order without
 Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file or use the `rarity` and `biome` commands; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload` after manual file edits.
 
 ## Current limitations
-Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. SmartGen captures spawnable living entity types except players, but this does not mean every internal state of every mob is preserved. Species-specific support is limited to the properties listed in the capture section; for example, horse inventory/saddle/armor, animal health and potion effects, attributes, leash relationships, breeding cooldowns, exact villager trade offers, and every newer mob's unique state are not yet fully serialized. Entity placement is attempted after blocks; item frames and paintings may fail to attach if their supporting block is missing or unsuitable. Test on a disposable world before production.
+Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included. The plugin captures spawnable living entity types except players, but does not serialize every internal property of every mob. Horse inventory/saddle/armor, health, potion effects, attributes, leash relationships, breeding cooldowns, exact villager trade offers and some newer mob-specific states are not yet preserved. Entity placement is attempted after blocks; item frames and paintings may fail to attach if their supporting block is missing or unsuitable. Some entity types may have world-specific spawn requirements or side effects. Test on a disposable world before production.
 
 
 ## Built-in schematic import
