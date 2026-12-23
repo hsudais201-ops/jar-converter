@@ -85,9 +85,12 @@ public final class StructureStore {
         }
         if(entities.size()>10000)throw new IllegalArgumentException("Selection contains too many supported entities.");
         StructureDataValidator.validate(name,width,height,depth,entries,1.0,Set.of());
+        Structure previous=cache.get(name);
+        double rarity=previous==null?1.0:previous.rarity();
+        Set<String> biomes=previous==null?Set.of():previous.biomes();
         YamlConfiguration yml=new YamlConfiguration();
         yml.set("name",name); yml.set("width",width); yml.set("height",height); yml.set("depth",depth);
-        yml.set("rarity",1.0); yml.set("biomes",List.of());
+        yml.set("rarity",rarity); yml.set("biomes",new ArrayList<>(biomes));
         List<Map<String,Object>> rows=new ArrayList<>();
         for(BlockEntry e:entries){Map<String,Object> m=new LinkedHashMap<>();m.put("x",e.x());m.put("y",e.y());m.put("z",e.z());m.put("data",e.data());if(e.inventory()!=null)m.put("inventory",e.inventory());if(e.signLines()!=null)m.put("sign",Arrays.asList(e.signLines()));rows.add(m);}
         yml.set("blocks",rows);
@@ -99,7 +102,7 @@ public final class StructureStore {
             m.put("gravity",e.gravity());m.put("small",e.small());m.put("arms",e.arms());m.put("basePlate",e.basePlate());
             m.put("facing",e.facing());m.put("itemRotation",e.itemRotation());m.put("itemData",e.itemData());entityRows.add(m);}
         yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); yml.save(out);
-        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),1.0,Set.of());cache.put(name,st);return true;
+        Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);return true;
     }
     public synchronized void loadAll(){
         cache.clear();
