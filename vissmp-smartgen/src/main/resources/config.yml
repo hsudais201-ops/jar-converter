@@ -14,6 +14,30 @@ generation:
   avoid-water: true
   avoid-lava: true
   avoid-existing-blocks: true
+  respect-world-border: true
+  world-border-padding: 16.0
+  # Natural terrain materials that structures may replace during generation.
+  replaceable-materials:
+    - STONE
+    - DEEPSLATE
+    - ANDESITE
+    - DIORITE
+    - GRANITE
+    - TUFF
+    - DIRT
+    - COARSE_DIRT
+    - ROOTED_DIRT
+    - GRASS_BLOCK
+    - PODZOL
+    - MYCELIUM
+    - MOSS_BLOCK
+    - SAND
+    - RED_SAND
+    - GRAVEL
+    - CLAY
+    - SNOW_BLOCK
+    - MUD
+    - TERRACOTTA
   # Set true to place only in chunks generated after SmartGen is installed.
   new-chunks-only: true
 selection:
