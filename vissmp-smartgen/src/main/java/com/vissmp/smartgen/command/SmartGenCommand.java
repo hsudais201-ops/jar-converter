@@ -204,6 +204,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     try{
                         snapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, width, depth);
                         pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),width,depth);
                         undo.commit(p,snapshot,true);
@@ -269,6 +270,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     try{
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
+                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, placementWidth, placementDepth);
                         pasted=true;
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
