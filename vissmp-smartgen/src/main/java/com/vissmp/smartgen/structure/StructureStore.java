@@ -251,8 +251,7 @@ public final class StructureStore {
                 else if(!isSupportedEntityType(type))
                     throw new IllegalArgumentException("Unsupported entity type: "+type);
                 String mobData=m.get("mobData") instanceof String mob?mob:null;
-                if(mobData!=null && mobData.length()>16_384)
-                    throw new IllegalArgumentException("Mob-specific entity data exceeds the 16 KiB limit.");
+                StructureDataValidator.validateMobData(mobData);
                 entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
