@@ -23,6 +23,23 @@ public final class LootRandomizer {
 
     private LootRandomizer() {}
 
+    /** Containers in a captured build become fresh-loot containers automatically. */
+    public static boolean isLootContainer(Material type) {
+        if (type == null) return false;
+        String name = type.name();
+        return type == Material.CHEST || type == Material.TRAPPED_CHEST || type == Material.BARREL
+                || name.endsWith("_SHULKER_BOX");
+    }
+
+    /** Adds an internal marker to the saved snapshot, never to the live world inventory. */
+    public static ItemStack[] prepareForCapture(VisSMP plugin, Material type, ItemStack[] source) {
+        ItemStack[] copy = cloneContents(source == null ? new ItemStack[0] : source);
+        if (!plugin.getConfig().getBoolean("loot.auto-detect", true) || !isLootContainer(type) || copy.length == 0)
+            return copy;
+        copy[0] = createMarker();
+        return copy;
+    }
+
     public static ItemStack createMarker() {
         ItemStack marker = new ItemStack(Material.PAPER);
         ItemMeta meta = marker.getItemMeta();
