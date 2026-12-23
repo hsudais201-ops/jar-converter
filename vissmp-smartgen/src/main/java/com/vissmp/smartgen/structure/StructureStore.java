@@ -189,12 +189,12 @@ public final class StructureStore {
     }
 
     private static int requiredInt(YamlConfiguration y,String path){
-        Object value=y.get(path);
-        if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
-        double value=n.doubleValue();
-        if(!Double.isFinite(value)||value!=Math.rint(value)||value<Integer.MIN_VALUE||value>Integer.MAX_VALUE)
+        Object raw=y.get(path);
+        if(!(raw instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+path+".");
+        double numeric=n.doubleValue();
+        if(!Double.isFinite(numeric)||numeric!=Math.rint(numeric)||numeric<Integer.MIN_VALUE||numeric>Integer.MAX_VALUE)
             throw new IllegalArgumentException("Out-of-range or non-integral "+path+".");
-        return (int)value;
+        return (int)numeric;
     }
     private static double requiredDouble(Map<?,?> map,String key){
         Object value=map.get(key);if(!(value instanceof Number n))throw new IllegalArgumentException("Missing or invalid "+key+".");
