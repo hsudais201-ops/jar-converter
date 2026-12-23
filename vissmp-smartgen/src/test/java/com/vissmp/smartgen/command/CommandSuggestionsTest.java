@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CommandSuggestionsTest {
     @Test void suggestsCommandsAndFiltersByPrefix() {
-        assertTrue(CommandSuggestions.complete(new String[]{"sp"}, List.of()).containsAll(List.of("spawn", "status")));
+        assertEquals(List.of("spawn"), CommandSuggestions.complete(new String[]{"sp"}, List.of()));
         assertEquals(List.of("spawn"), CommandSuggestions.complete(new String[]{"spa"}, List.of()));
     }
 
@@ -18,7 +18,7 @@ class CommandSuggestionsTest {
 
     @Test void suggestsRotationAndMirrorArguments() {
         assertEquals(List.of("CLOCKWISE_90"), CommandSuggestions.complete(
-                new String[]{"spawn", "castle", "CLOCK"}, List.of("castle")));
+                new String[]{"spawn", "castle", "CLOCKWISE_9"}, List.of("castle")));
         assertEquals(List.of("LEFT_RIGHT"), CommandSuggestions.complete(
                 new String[]{"test", "castle", "NONE", "LEFT"}, List.of("castle")));
     }
