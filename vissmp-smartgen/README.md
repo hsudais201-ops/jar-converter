@@ -23,12 +23,28 @@ Every time the saved structure is placed—through natural world generation, ran
 Loot uses Paper's actual vanilla item-rarity metadata to build COMMON, UNCOMMON, RARE and EPIC pools. Default relative weights are COMMON 70, UNCOMMON 22, RARE 7 and EPIC 1. Configure `loot.rarity-weights`, `loot.min-items`, `loot.max-items` and `loot.max-stack-size` to tune the results. Optional `loot.items.<tier>` lists can override the automatically discovered pool for a tier.
 
 
+## Per-structure mob spawning
+
+Natural world generation can spawn mobs inside a structure after its blocks and randomized loot have been placed. Configure each structure independently; a structure with no selected mobs does not spawn any extra mobs. The mob profile is stored in `plugins/VisSMP-SmartGen/mob-profiles.yml`, separate from the structure snapshot.
+
+The mob count is calculated from all detected loot containers in that structure combined. Common items add 1 point, uncommon 2, rare 4 and epic 7; the result is the configured minimum plus the rarity score, capped by the configured maximum. Defaults are 5–20 mobs per structure. The selected mob list is sampled randomly for each spawn. Spawn positions are selected from safe air spaces inside the structure footprint, with a solid floor and headroom. Bosses and special high-danger entities (Wither, Ender Dragon, Warden and Giant) are excluded.
+
+Commands:
+- `/vissmpgen mobs <structure> list` — show that structure's selected mobs and global limits.
+- `/vissmpgen mobs <structure> add <mob_type>` — add a selectable mob to the structure's random pool.
+- `/vissmpgen mobs <structure> remove <mob_type>` — remove a mob from the pool.
+- `/vissmpgen mobs <structure> clear` — disable extra mob spawning for that structure.
+- `/vissmpgen mobtypes` — list all selectable mob types.
+- `/vissmpgen mobs limits <minimum> <maximum>` — set global per-structure limits (1–100; defaults 5 and 20).
+
+Only structures with at least one loot container and at least one valid spawn position can trigger this feature. The global limits apply to each naturally generated structure, not to the entire world. Mob profiles remain independent when another structure is captured or imported.
+
 ## Commands
 
 Command arguments support permission-checked tab completion: the plugin suggests subcommands, saved structure names, rotation and mirror values, and generation tuning keys. Suggestions are filtered as you type. The `vissmpgen.use` permission grants only `/vissmpgen pos1` and `/vissmpgen pos2` plus the selection wand; `vissmpgen.admin` grants the full command set and automatically includes selection access. Non-admin players only see selection commands in tab completion.
 - `/vissmpgen import <filename>` — import a Sponge `.schem` file from `plugins/VisSMP-SmartGen/schematics/` into SmartGen's native YAML structure store. No WorldEdit or other plugin is required.
 - `/vissmpgen imports` — list available `.schem` files in the import folder.
-- `/vissmpgen list`
+- `/vissmpgen list` — lists every saved build available for natural terrain generation, including its placement mode and mob-profile status.
 - `/vissmpgen copy <name> [confirm]` — copy the selected region into a saved structure that can be pasted or generated later. It uses the same two-position selection and overwrite confirmation as capture.
 - `/vissmpgen capture <name> [confirm]` — capture a new structure; if the name already exists, the first request displays a confirmation command and does not overwrite the saved structure. Confirm with `/vissmpgen capture <name> confirm`.
 - `/vissmpgen info <name>` — inspect dimensions, volume, captured blocks/entities, rarity and biome restrictions.
@@ -43,7 +59,7 @@ Command arguments support permission-checked tab completion: the plugin suggests
 - `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.
 - `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
 - `/vissmpgen tune <setting> <value>` — adjust generation live and save the setting: `chance` (0–1), `spacing` (blocks), `mindistance`, `maxdistance`, `terrain` (0–64), `repeatcooldown` (0–100), `attempts` (1–16 positions per structure), `candidates` (1–20 weighted structure types), `rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, `RANDOM`), `mirror` (`true`/`false`) or `mode` (`SKY`, `LAND`, `UNDERGROUND`).
-- `/vissmpgen reload`
+- `/vissmpgen reload` — reload configuration, structure files and the generation ledger. Mob profiles are read again on server startup.
 
 ## Undo and rollback
 Manual `/spawn`, `/paste` and `/generate` placements capture a bounded pre-placement snapshot. Confirmed `/remove` captures every block in the selected cuboid (including air and container contents) before clearing it, so the same undo command restores the region. `/vissmpgen undo` restores the last snapshot; `/vissmpgen undo 3` restores up to three recent placements in reverse order. The undo history is held in memory per player (five entries maximum) and is intentionally not persisted across restarts. Natural world-generation placements are not included in player undo history. The default snapshot limit is 50,000 structure blocks and can be adjusted with `undo.max-blocks`.
