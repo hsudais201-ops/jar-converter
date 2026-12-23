@@ -226,7 +226,7 @@ jobs:
                   YamlFileSupport.saveAtomically(yaml, file);
               }
           }
-""")
+          """)
 
           listener_file = source_root / "CompanionPersistenceListener.java"
           listener_file.write_text("""package com.flamelabs.flamepals;
@@ -243,7 +243,7 @@ jobs:
                   plugin.getServer().getScheduler().runTask(plugin, () -> plugin.restoreActivePals(event.getPlayer()));
               }
           }
-""")
+          """)
 
           plugin_path = source_root / "FlamePalsPlugin.java"
           plugin_text = plugin_path.read_text()
@@ -269,39 +269,39 @@ jobs:
           )
           marker = "    public void awardExperience(UUID ownerId, UUID palId, long amount) {"
           restore = """
-    public void restoreActivePals(Player player) {
-        if (player == null || !player.isOnline()) return;
-        int limit = maxActivePalsPerPlayer();
-        for (UUID palId : activeStorage.get(player.getUniqueId())) {
-            if (activePalCount(player.getUniqueId()) >= limit) break;
-            if (activePals.containsKey(palId)) {
-                Entity existing = findEntity(activePals.get(palId));
-                if (existing != null && existing.isValid()) continue;
-                activePals.remove(palId);
-            }
-            var record = storage.find(player.getUniqueId(), palId);
-            if (record.isEmpty()) {
-                try { activeStorage.remove(player.getUniqueId(), palId); }
-                catch (java.io.IOException ex) { getLogger().warning("Could not clean stale active Pal entry: " + ex.getMessage()); }
-                continue;
-            }
-            var pal = record.get();
-            Entity entity = player.getWorld().spawnEntity(player.getLocation().clone().add(1, 0, 1), pal.species().entityType());
-            markSummoned(entity, player.getUniqueId(), pal.id(), pal.species(), pal.level(), pal.nickname());
-            activePals.put(pal.id(), entity.getUniqueId());
-        }
-    }
+              public void restoreActivePals(Player player) {
+                  if (player == null || !player.isOnline()) return;
+                  int limit = maxActivePalsPerPlayer();
+                  for (UUID palId : activeStorage.get(player.getUniqueId())) {
+                      if (activePalCount(player.getUniqueId()) >= limit) break;
+                      if (activePals.containsKey(palId)) {
+                          Entity existing = findEntity(activePals.get(palId));
+                          if (existing != null && existing.isValid()) continue;
+                          activePals.remove(palId);
+                      }
+                      var record = storage.find(player.getUniqueId(), palId);
+                      if (record.isEmpty()) {
+                          try { activeStorage.remove(player.getUniqueId(), palId); }
+                          catch (java.io.IOException ex) { getLogger().warning("Could not clean stale active Pal entry: " + ex.getMessage()); }
+                          continue;
+                      }
+                      var pal = record.get();
+                      Entity entity = player.getWorld().spawnEntity(player.getLocation().clone().add(1, 0, 1), pal.species().entityType());
+                      markSummoned(entity, player.getUniqueId(), pal.id(), pal.species(), pal.level(), pal.nickname());
+                      activePals.put(pal.id(), entity.getUniqueId());
+                  }
+              }
 
-    public void setPalActive(UUID owner, UUID palId, boolean active) {
-        try {
-            if (active) activeStorage.add(owner, palId);
-            else activeStorage.remove(owner, palId);
-        } catch (java.io.IOException ex) {
-            getLogger().severe("Could not persist active Pal selection for " + owner + ": " + ex.getMessage());
-        }
-    }
+              public void setPalActive(UUID owner, UUID palId, boolean active) {
+                  try {
+                      if (active) activeStorage.add(owner, palId);
+                      else activeStorage.remove(owner, palId);
+                  } catch (java.io.IOException ex) {
+                      getLogger().severe("Could not persist active Pal selection for " + owner + ": " + ex.getMessage());
+                  }
+              }
 
-"""
+          """
           if "restoreActivePals(Player player)" not in plugin_text:
               plugin_text = plugin_text.replace(marker, restore + marker, 1)
           plugin_path.write_text(plugin_text)
@@ -362,7 +362,7 @@ jobs:
                   assertEquals(1, storage.get(owner).size());
               }
           }
-""")
+          """)
           print("Added persistent active-party storage, reconnect restoration, and storage tests")
 
 
