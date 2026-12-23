@@ -19,6 +19,16 @@ class GenerationSettingsValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("terrain", "65"));
     }
 
+    @Test void parsesAndValidatesRepeatCooldown() {
+        var cooldown = GenerationSettingsValidator.parse("repeatcooldown", "5");
+        assertEquals("generation.structure-repeat-cooldown", cooldown.path());
+        assertEquals(5, cooldown.value());
+        assertEquals(0, GenerationSettingsValidator.parse("repeatcooldown", "0").value());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("repeatcooldown", "-1"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("repeatcooldown", "101"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("repeatcooldown", "2.5"));
+    }
+
     @Test void parsesRotationAndMirrorSettings() {
         assertEquals("RANDOM", GenerationSettingsValidator.parse("rotation", "random").value());
         assertEquals(Boolean.TRUE, GenerationSettingsValidator.parse("mirror", "true").value());
