@@ -28,6 +28,11 @@ class CommandSuggestionsTest {
                 new String[]{"capture", "castle", "con"}, List.of("castle")));
     }
 
+    @Test void suggestsUndoableWorldRemovalConfirmation() {
+        assertEquals(List.of("confirm"), CommandSuggestions.complete(
+                new String[]{"remove", "con"}, List.of()));
+    }
+
     @Test void suggestsDeleteConfirmationToken() {
         assertEquals(List.of("confirm"), CommandSuggestions.complete(
                 new String[]{"delete", "castle", "con"}, List.of("castle")));
