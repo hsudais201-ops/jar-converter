@@ -138,6 +138,42 @@ public final class GenerationEngine implements Listener {
         return null;
     }
 
+    /**
+     * Displays a temporary particle outline for a placement that has passed validation.
+     * This is visual-only: it does not place blocks or spawn entities.
+     */
+    public void showPlacementPreview(StructureStore.Structure structure, Location at,
+                                     StructureRotation rotation, Mirror mirror) {
+        if (at == null || at.getWorld() == null) return;
+        int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        int height = structure.height();
+        int perimeter = 2 * (width + depth);
+        int step = Math.max(1, (int) Math.ceil(perimeter / 160.0));
+        World world = at.getWorld();
+        int baseY = at.getBlockY();
+        for (int x = 0; x <= width; x += step) {
+            particle(world, at.getBlockX() + x, baseY, at.getBlockZ());
+            particle(world, at.getBlockX() + x, baseY, at.getBlockZ() + depth);
+            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ());
+            particle(world, at.getBlockX() + x, baseY + height, at.getBlockZ() + depth);
+        }
+        for (int z = 0; z <= depth; z += step) {
+            particle(world, at.getBlockX(), baseY, at.getBlockZ() + z);
+            particle(world, at.getBlockX() + width, baseY, at.getBlockZ() + z);
+            particle(world, at.getBlockX(), baseY + height, at.getBlockZ() + z);
+            particle(world, at.getBlockX() + width, baseY + height, at.getBlockZ() + z);
+        }
+        for (int[] corner : new int[][]{{0,0},{width,0},{0,depth},{width,depth}}) {
+            for (int y = 1; y < height; y += Math.max(1, height / 12))
+                particle(world, at.getBlockX() + corner[0], baseY + y, at.getBlockZ() + corner[1]);
+        }
+    }
+
+    private void particle(World world, int x, int y, int z) {
+        world.spawnParticle(Particle.END_ROD, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, 0);
+    }
+
     private StructureRotation chooseRotation() {
         String setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
         if (setting == null || setting.equalsIgnoreCase("RANDOM")) {
