@@ -1,5 +1,5 @@
 name: VisSMP SmartGen Build
-# Validates compilation, unit tests, and the distributable plugin JAR.
+# Validates compilation, unit tests, and the distributable plugin JAR.\n# Includes footprint and placement-safety regression coverage.
 on:
   push:
     branches: ['smartgen/**']
