@@ -32,7 +32,12 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("import")){
-            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename>"));return true;}
+            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename> [confirm] [confirm]"));return true;}
+            if(store.get(a[1])!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
+                sender.sendMessage(plugin.msg("&eA structure named &f"+a[1]+"&e already exists."));
+                sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+a[1]+" confirm"));
+                return true;
+            }
             try{
                 var imported=store.importSchematic(a[1]);
                 sender.sendMessage(plugin.msg("&aImported &f"+imported.name()+" &aschematic ("+imported.width()+"x"+imported.height()+"x"+imported.depth()+")."));
@@ -168,5 +173,5 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 .map(StructureStore.Structure::name).toList());
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name> [confirm], test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name> [confirm], import <filename> [confirm], imports, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
