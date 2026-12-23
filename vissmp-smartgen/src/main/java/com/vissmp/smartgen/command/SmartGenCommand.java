@@ -22,7 +22,7 @@ public final class SmartGenCommand implements CommandExecutor {
         if(a.length==0){help(sender);return true;}
         String sub=a[0].toLowerCase(Locale.ROOT);
         if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
-        if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()));return true;}
+        if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
