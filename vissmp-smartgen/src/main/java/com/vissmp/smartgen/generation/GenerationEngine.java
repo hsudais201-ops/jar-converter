@@ -39,7 +39,6 @@ public final class GenerationEngine implements Listener {
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
-        generated.forEach(this::indexGeneratedKey);
         loadFootprints();
         recentStructures.addAll(data.getStringList("recent-structures"));
     }
@@ -136,7 +135,7 @@ public final class GenerationEngine implements Listener {
                 try {
                     store.paste(structure, at, rotation, mirror, false);
                     generated.add(key);
-                    indexGeneratedKey(key);
+                    spacingIndex.addLocation(world.getName(), x, z);
                     indexFootprint(key, world.getName(), x, z, footprintWidth, footprintDepth);
                     recordStructureUse(structure.name());
                     save();
@@ -365,8 +364,10 @@ public final class GenerationEngine implements Listener {
                 int width = ((Number) row.get("width")).intValue();
                 int depth = ((Number) row.get("depth")).intValue();
                 if (chunk.isBlank() || world.isBlank() || width < 1 || depth < 1) continue;
-                indexFootprint(chunk, world, x, z, width, depth);
-                indexedChunks.add(chunk);
+                if (indexedChunks.add(chunk)) {
+                    indexFootprint(chunk, world, x, z, width, depth);
+                    spacingIndex.addLocation(world, x, z);
+                }
             } catch (RuntimeException ex) {
                 plugin.getLogger().warning("Ignoring malformed structure footprint in generated.yml.");
             }
@@ -380,6 +381,7 @@ public final class GenerationEngine implements Listener {
             try {
                 int chunkX = Integer.parseInt(parts[1]), chunkZ = Integer.parseInt(parts[2]);
                 indexFootprint(chunk, parts[0], chunkX * 16, chunkZ * 16, 16, 16);
+                spacingIndex.addChunk(parts[0], chunkX, chunkZ);
             } catch (NumberFormatException ignored) {
                 // Ignore malformed legacy chunk keys.
             }
@@ -389,16 +391,6 @@ public final class GenerationEngine implements Listener {
     private boolean tooClose(Location at) {
         double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
         return spacingIndex.isTooClose(at.getWorld().getName(), at.getX(), at.getZ(), min);
-    }
-
-    private void indexGeneratedKey(String value) {
-        String[] parts = value.split(":");
-        if (parts.length != 4) return;
-        try {
-            spacingIndex.addChunk(parts[0], Integer.parseInt(parts[1]), Integer.parseInt(parts[2]));
-        } catch (NumberFormatException ignored) {
-            // Ignore malformed legacy ledger entries.
-        }
     }
 
     private boolean insideWorldBorder(Location at, int width, int depth) {
@@ -492,7 +484,6 @@ public final class GenerationEngine implements Listener {
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
-        generated.forEach(this::indexGeneratedKey);
         loadFootprints();
         recentStructures.clear();
         recentStructures.addAll(data.getStringList("recent-structures"));
@@ -517,7 +508,7 @@ public final class GenerationEngine implements Listener {
         if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");
         generated.add(chunkKey);
         attempted.add(chunkKey);
-        indexGeneratedKey(chunkKey);
+        spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
         recordStructureUse(structureName);
         save();
