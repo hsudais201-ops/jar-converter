@@ -11,6 +11,8 @@ generation:
   placement-attempts-per-structure: 4
   # Weighted candidates checked at most once each per chunk attempt.
   max-candidates-per-chunk: 5
+  # Log detailed placement rejection summaries when no structure fits.
+  debug-placement: false
   max-terrain-delta: 4
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
