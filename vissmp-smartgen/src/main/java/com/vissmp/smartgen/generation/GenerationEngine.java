@@ -11,6 +11,9 @@ import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.configuration.file.YamlConfiguration;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -459,8 +462,19 @@ public final class GenerationEngine implements Listener {
         data.set("recent-structures", new ArrayList<>(recentStructures));
         data.set("footprints", new ArrayList<>(savedFootprints.values()));
         try {
-            if (!ledger.getParentFile().exists()) ledger.getParentFile().mkdirs();
-            data.save(ledger);
+            Files.createDirectories(ledger.getParentFile().toPath());
+            File temporary = File.createTempFile("generated-", ".yml.tmp", ledger.getParentFile());
+            try {
+                Files.writeString(temporary.toPath(), data.saveToString(), StandardCharsets.UTF_8);
+                try {
+                    Files.move(temporary.toPath(), ledger.toPath(),
+                            StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                    Files.move(temporary.toPath(), ledger.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                }
+            } finally {
+                Files.deleteIfExists(temporary.toPath());
+            }
         } catch (IOException ex) {
             plugin.getLogger().severe("Could not save generation ledger: " + ex.getMessage());
         }
