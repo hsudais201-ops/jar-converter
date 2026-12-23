@@ -54,7 +54,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
 
-            case "test","spawn","generate"->{
+            case "test","spawn","generate","paste"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
                 var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure. Use /"+label+" list."));return true;}
                 StructureRotation rotation=StructureRotation.NONE;Mirror mirror=Mirror.NONE;
@@ -113,20 +113,6 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     plugin.saveConfig();
                     sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+a[1]+"&a to &f"+a[2]+"&a."));
                 }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
-            }
-            case "paste"->{
-                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
-                var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure."));return true;}
-                StructureRotation rotation=StructureRotation.NONE; Mirror mirror=Mirror.NONE;
-                try{
-                    if(a.length>2) rotation=a[2].equalsIgnoreCase("RANDOM")
-                        ? new StructureRotation[]{StructureRotation.NONE,StructureRotation.CLOCKWISE_90,StructureRotation.CLOCKWISE_180,StructureRotation.COUNTERCLOCKWISE_90}[ThreadLocalRandom.current().nextInt(4)]
-                        : StructureRotation.valueOf(a[2].toUpperCase(Locale.ROOT));
-                    if(a.length>3) mirror=Mirror.valueOf(a[3].toUpperCase(Locale.ROOT));
-                }catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cRotation: NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, RANDOM. Mirror: NONE, LEFT_RIGHT, FRONT_BACK."));return true;}
-                Location at=p.getLocation().getBlock().getLocation();
-                try{store.paste(st,at,rotation,mirror,false);sender.sendMessage(plugin.msg("&aPlaced "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));}
-                catch(Exception ex){sender.sendMessage(plugin.msg("&cPlacement failed: "+ex.getMessage()));}
             }
             case "info"->{if(a.length<2||store.get(a[1])==null)sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));else{var s=store.get(a[1]);sender.sendMessage(plugin.msg("&e"+s.name()+" &7"+s.width()+"x"+s.height()+"x"+s.depth()+", "+s.blocks().size()+" blocks, rarity "+s.rarity()));}}
             default->help(sender);
