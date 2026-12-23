@@ -429,7 +429,7 @@ public final class GenerationEngine implements Listener {
                         if (top == Material.WATER || top == Material.LAVA) wet++;
                     }
                 }
-                int[] surroundings = new int[2 * width + 2 * depth];
+                int[] surroundings = new int[2 * width + 2 * depth + 4];
                 int index = 0;
                 for (int dx = -1; dx <= width; dx++) {
                     surroundings[index++] = world.getHighestBlockYAt(x + dx, z - 1);
@@ -439,8 +439,6 @@ public final class GenerationEngine implements Listener {
                     surroundings[index++] = world.getHighestBlockYAt(x - 1, z + dz);
                     surroundings[index++] = world.getHighestBlockYAt(x + width, z + dz);
                 }
-                // The two extra corner samples above are trimmed to the allocated perimeter
-                // length by using the actual populated prefix.
                 int[] perimeter = Arrays.copyOf(surroundings, index);
                 double score = TerrainFitScorer.score(heights, width, depth, perimeter, wet);
                 if (score < bestScore) {
