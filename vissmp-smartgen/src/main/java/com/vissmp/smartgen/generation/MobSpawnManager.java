@@ -1,0 +1,190 @@
+package com.vissmp.smartgen.generation;
+
+import com.vissmp.smartgen.VisSMP;
+import com.vissmp.smartgen.structure.StructureStore;
+import org.bukkit.*;
+import org.bukkit.block.Block;
+import org.bukkit.block.Container;
+import org.bukkit.entity.EntityType;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.configuration.file.YamlConfiguration;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
+
+/**
+ * Per-structure mob profiles and rarity-scaled spawning after natural generation.
+ * Profiles are stored separately so older structure snapshots remain compatible.
+ */
+public final class MobSpawnManager {
+    private static final Set<String> EXCLUDED = Set.of(
+            "PLAYER", "ENDER_DRAGON", "WITHER", "WARDEN", "GIANT",
+            "ARMOR_STAND", "ITEM_FRAME", "GLOW_ITEM_FRAME", "PAINTING"
+    );
+    private final VisSMP plugin;
+    private final File profilesFile;
+    private YamlConfiguration profiles;
+
+    public MobSpawnManager(VisSMP plugin) {
+        this.plugin = plugin;
+        this.profilesFile = new File(plugin.getDataFolder(), "mob-profiles.yml");
+        load();
+    }
+
+    public synchronized void load() {
+        profiles = YamlConfiguration.loadConfiguration(profilesFile);
+    }
+
+    public synchronized List<String> selected(String structure) {
+        return profiles.getStringList("structures." + structure + ".mobs");
+    }
+
+    public synchronized void add(String structure, String rawType) throws IOException {
+        requireStructure(structure);
+        EntityType type = parseMob(rawType);
+        List<String> values = new ArrayList<>(selected(structure));
+        if (!values.contains(type.name())) values.add(type.name());
+        values.sort(String.CASE_INSENSITIVE_ORDER);
+        profiles.set("structures." + structure + ".mobs", values);
+        save();
+    }
+
+    public synchronized void remove(String structure, String rawType) throws IOException {
+        requireStructure(structure);
+        EntityType type = parseMob(rawType);
+        List<String> values = new ArrayList<>(selected(structure));
+        values.removeIf(value -> value.equalsIgnoreCase(type.name()));
+        profiles.set("structures." + structure + ".mobs", values);
+        save();
+    }
+
+    public synchronized void clear(String structure) throws IOException {
+        requireStructure(structure);
+        profiles.set("structures." + structure + ".mobs", null);
+        save();
+    }
+
+    public synchronized void removeStructure(String structure) throws IOException {
+        profiles.set("structures." + structure, null);
+        save();
+    }
+
+    public List<String> availableMobs() {
+        return Arrays.stream(EntityType.values())
+                .filter(MobSpawnManager::isAllowed)
+                .map(Enum::name).sorted().toList();
+    }
+
+    public int spawnForGeneratedStructure(StructureStore.Structure structure, Location origin,
+                                           int width, int depth) {
+        List<String> choices = selected(structure.name());
+        if (choices.isEmpty() || origin.getWorld() == null) return 0;
+
+        World world = origin.getWorld();
+        int minItems = Math.max(5, Math.min(100, plugin.getConfig().getInt("mobs.min-per-structure", 5)));
+        int maxItems = Math.max(minItems, Math.min(100, plugin.getConfig().getInt("mobs.max-per-structure", 20)));
+        int lootContainers = 0;
+        int rarityScore = 0;
+        List<Location> safeSpots = new ArrayList<>();
+
+        for (int x = 0; x < width; x++) {
+            for (int z = 0; z < depth; z++) {
+                for (int y = 0; y < structure.height(); y++) {
+                    Block block = world.getBlockAt(origin.getBlockX() + x, origin.getBlockY() + y,
+                            origin.getBlockZ() + z);
+                    if (block.getState() instanceof Container container) {
+                        lootContainers++;
+                        for (ItemStack item : container.getInventory().getContents()) {
+                            if (item == null || item.getType().isAir()) continue;
+                            rarityScore += rarityPoints(item) * Math.max(1, item.getAmount());
+                        }
+                    }
+                    if (block.isPassable() && block.getType().isAir()) {
+                        Block below = block.getRelative(0, -1, 0);
+                        Block above = block.getRelative(0, 1, 0);
+                        if (below.getType().isSolid() && above.isPassable())
+                            safeSpots.add(block.getLocation().add(0.5, 0, 0.5));
+                    }
+                }
+            }
+        }
+        if (lootContainers == 0 || safeSpots.isEmpty()) return 0;
+
+        // Every tier contributes more than the previous one; the global cap is authoritative.
+        int count = Math.min(maxItems, minItems + rarityScore);
+        Collections.shuffle(safeSpots);
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int spawned = 0;
+        int attempts = Math.min(safeSpots.size() * 3, count * 12);
+        for (int i = 0; i < attempts && spawned < count; i++) {
+            Location spot = safeSpots.get(random.nextInt(safeSpots.size()));
+            String chosen = choices.get(random.nextInt(choices.size()));
+            EntityType type;
+            try { type = EntityType.valueOf(chosen); }
+            catch (IllegalArgumentException ignored) { continue; }
+            if (!isAllowed(type)) continue;
+            try {
+                if (world.getNearbyEntities(spot, 1.5, 1.5, 1.5).stream()
+                        .anyMatch(entity -> entity.getType() == type)) continue;
+                world.spawnEntity(spot, type);
+                spawned++;
+            } catch (RuntimeException ex) {
+                plugin.getLogger().fine("Could not spawn " + type + " in " + structure.name() + ": " + ex.getMessage());
+            }
+        }
+        return spawned;
+    }
+
+    private int rarityPoints(ItemStack item) {
+        try {
+            ItemMeta meta = item.getItemMeta();
+            String rarity = meta != null && meta.hasRarity()
+                    ? meta.getRarity().name() : item.getType().getItemRarity().name();
+            return switch (rarity.toUpperCase(Locale.ROOT)) {
+                case "UNCOMMON" -> 2;
+                case "RARE" -> 4;
+                case "EPIC" -> 7;
+                default -> 1;
+            };
+        } catch (RuntimeException ignored) {
+            return 1;
+        }
+    }
+
+    private static boolean isAllowed(EntityType type) {
+        return type != null && type.isAlive() && type.isSpawnable()
+                && !EXCLUDED.contains(type.name()) && !type.name().endsWith("_PROJECTILE");
+    }
+
+    private EntityType parseMob(String raw) {
+        EntityType type;
+        try { type = EntityType.valueOf(raw.toUpperCase(Locale.ROOT)); }
+        catch (RuntimeException ex) { throw new IllegalArgumentException("Unknown mob type: " + raw); }
+        if (!isAllowed(type)) throw new IllegalArgumentException("That entity is not selectable (bosses and non-mobs are excluded).");
+        return type;
+    }
+
+    private void requireStructure(String name) {
+        if (plugin.structures() == null || plugin.structures().get(name) == null)
+            throw new IllegalArgumentException("Unknown structure: " + name);
+    }
+
+    private void save() throws IOException {
+        File parent = profilesFile.getParentFile();
+        if (parent != null) Files.createDirectories(parent.toPath());
+        File temp = File.createTempFile("mob-profiles", ".tmp", parent);
+        try {
+            Files.writeString(temp.toPath(), profiles.saveToString(), StandardCharsets.UTF_8);
+            try { Files.move(temp.toPath(), profilesFile.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING); }
+            catch (java.nio.file.AtomicMoveNotSupportedException ex) {
+                Files.move(temp.toPath(), profilesFile.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+        } finally { Files.deleteIfExists(temp.toPath()); }
+    }
+}
