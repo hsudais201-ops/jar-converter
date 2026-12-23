@@ -32,13 +32,13 @@ class MobSpawnManagerTest {
 
     @Test
     void landSpawnSpotsRejectHazardousFloorsAndDangerousHeadroom() {
-        assertTrue(MobSpawnManager.isSafeLandSpawn(true, Material.STONE, Material.AIR, true, Material.AIR));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.CACTUS, Material.AIR, true, Material.AIR));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.MAGMA_BLOCK, Material.AIR, true, Material.AIR));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.CAMPFIRE, Material.AIR, true, Material.AIR));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.STONE, Material.AIR, true, Material.FIRE));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.STONE, Material.AIR, true, Material.LAVA));
-        assertFalse(MobSpawnManager.isSafeLandSpawn(true, Material.STONE, Material.WATER, true, Material.AIR));
+        assertTrue(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.CACTUS, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.MAGMA_BLOCK, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.CAMPFIRE, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.FIRE));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.LAVA));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, false, Material.STONE, true, Material.AIR));
     }
 
     @Test
