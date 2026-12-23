@@ -1,0 +1,74 @@
+package com.vissmp.smartgen.command;
+
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** Builds permission-safe, context-aware command suggestions. */
+public final class CommandSuggestions {
+    private static final List<String> COMMANDS = List.of(
+            "biome", "capture", "delete", "generate", "info", "list", "paste",
+            "pos1", "pos2", "rarity", "reload", "retry", "spawn", "status",
+            "test", "tune"
+    );
+    private static final List<String> ROTATIONS = List.of(
+            "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
+    );
+    private static final List<String> MIRRORS = List.of("NONE", "LEFT_RIGHT", "FRONT_BACK");
+    private static final List<String> TUNING_KEYS = List.of(
+            "chance", "spacing", "mindistance", "maxdistance", "terrain",
+            "repeatcooldown", "attempts", "candidates", "rotation", "mirror"
+    );
+    private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
+            "test", "spawn", "paste", "generate", "info", "delete", "rarity", "biome"
+    );
+    private static final Set<String> PLACEMENT_COMMANDS = Set.of(
+            "test", "spawn", "paste", "generate"
+    );
+
+    private CommandSuggestions() {}
+
+    public static List<String> complete(String[] args, Collection<String> structureNames) {
+        if (args == null || args.length == 0) return COMMANDS;
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 1) return matching(COMMANDS, args[0]);
+
+        if (args.length == 2) {
+            if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
+            if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
+        }
+
+        if (args.length == 3) {
+            if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
+            if (sub.equals("biome")) return matching(List.of("all"), args[2]);
+            if (sub.equals("rarity")) return matching(List.of("1.0"), args[2]);
+            if (sub.equals("tune")) {
+                String setting = args[1].toLowerCase(Locale.ROOT);
+                if (setting.equals("rotation")) return matching(ROTATIONS, args[2]);
+                if (setting.equals("mirror")) return matching(List.of("true", "false"), args[2]);
+            }
+        }
+
+        if (args.length == 4 && PLACEMENT_COMMANDS.contains(sub))
+            return matching(MIRRORS, args[3]);
+        return List.of();
+    }
+
+    private static List<String> sorted(Collection<String> values) {
+        if (values == null || values.isEmpty()) return List.of();
+        return values.stream().filter(value -> value != null && !value.isBlank())
+                .distinct().sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
+    private static List<String> matching(Collection<String> values, String prefix) {
+        String start = prefix == null ? "" : prefix.toLowerCase(Locale.ROOT);
+        List<String> matches = new ArrayList<>();
+        for (String value : values) {
+            if (value.toLowerCase(Locale.ROOT).startsWith(start)) matches.add(value);
+        }
+        return List.copyOf(matches);
+    }
+}
