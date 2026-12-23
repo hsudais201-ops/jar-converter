@@ -66,6 +66,38 @@ public final class PlacementUndoManager {
                 existingEntities, blocks);
     }
 
+    /** Capture every block in a selected cuboid so a destructive clear can be undone. */
+    public Snapshot beginRegion(Player player, Location first, Location second) {
+        if (first.getWorld() == null || second.getWorld() == null
+                || !first.getWorld().equals(second.getWorld()))
+            throw new IllegalArgumentException("Both selection points must be in the same world.");
+        World world = first.getWorld();
+        int minX=Math.min(first.getBlockX(),second.getBlockX());
+        int minY=Math.min(first.getBlockY(),second.getBlockY());
+        int minZ=Math.min(first.getBlockZ(),second.getBlockZ());
+        int maxX=Math.max(first.getBlockX(),second.getBlockX());
+        int maxY=Math.max(first.getBlockY(),second.getBlockY());
+        int maxZ=Math.max(first.getBlockZ(),second.getBlockZ());
+        int width=maxX-minX+1, height=maxY-minY+1, depth=maxZ-minZ+1;
+        long volume=(long)width*height*depth;
+        int max=plugin.getConfig().getInt("undo.max-blocks",50000);
+        if(volume>max) throw new IllegalArgumentException("Selected region has "+volume
+                +" blocks; undo.max-blocks is "+max+". Reduce the selection or raise the limit.");
+        Location center=new Location(world,minX+width/2.0,minY+height/2.0,minZ+depth/2.0);
+        Set<UUID> existingEntities=new HashSet<>();
+        for(Entity entity:world.getNearbyEntities(center,width/2.0+1.0,height/2.0+1.0,depth/2.0+1.0))
+            existingEntities.add(entity.getUniqueId());
+        List<SavedBlock> blocks=new ArrayList<>((int)volume);
+        for(int x=minX;x<=maxX;x++) for(int y=minY;y<=maxY;y++) for(int z=minZ;z<=maxZ;z++) {
+            BlockState state=world.getBlockAt(x,y,z).getState();
+            ItemStack[] contents=null;
+            if(state instanceof Chest chest) contents=cloneItems(chest.getBlockInventory().getContents());
+            else if(state instanceof Container container) contents=cloneItems(container.getInventory().getContents());
+            blocks.add(new SavedBlock(state,contents));
+        }
+        return new Snapshot(world,center,width,height,depth,existingEntities,blocks);
+    }
+
     public void commit(Player player, Snapshot snapshot, boolean ledgerRecorded) {
         if (snapshot == null) return;
         Set<UUID> spawned = new HashSet<>();
