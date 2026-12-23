@@ -1,4 +1,5 @@
 name: VisSMP SmartGen Build
+# Validates compilation, unit tests, and the distributable plugin JAR.
 on:
   push:
     branches: ['smartgen/**']
