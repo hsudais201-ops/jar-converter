@@ -50,7 +50,7 @@ public final class GenerationEngine implements Listener {
     }
     private boolean tooClose(Location at){
         double min=plugin.getConfig().getDouble("generation.min-spacing",300);if(min<=0)return false;
-        for(String k:generated){String[] p=k.split(":");if(p.length!=4||!p[0].equals(at.getWorld().getName()))continue;try{double dx=Double.parseDouble(p[1])-at.getX(),dz=Double.parseDouble(p[3])-at.getZ();if(dx*dx+dz*dz<min*min)return true;}catch(NumberFormatException ignored){}}
+        for(String k:generated){String[] p=k.split(":");if(p.length!=4||!p[0].equals(at.getWorld().getName()))continue;try{double dx=(Double.parseDouble(p[1])*16.0+8.0)-at.getX(),dz=(Double.parseDouble(p[2])*16.0+8.0)-at.getZ();if(dx*dx+dz*dz<min*min)return true;}catch(NumberFormatException ignored){}}
         return false;
     }
     private boolean terrainOkay(Location at,StructureStore.Structure s){
