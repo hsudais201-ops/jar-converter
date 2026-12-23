@@ -50,6 +50,9 @@ generation:
     - TERRACOTTA
   # Set true to place only in chunks generated after SmartGen is installed.
   new-chunks-only: true
+undo:
+  # Maximum block snapshots recorded for one manual placement.
+  max-blocks: 50000
 selection:
   max-blocks: 50000
   wand-material: GOLDEN_AXE
