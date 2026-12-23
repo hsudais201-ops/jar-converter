@@ -40,6 +40,14 @@ class StructureDataValidatorTest {
                 "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0,"minecraft:oak_sign",null,new String[]{"one"})), 1, Set.of()));
     }
 
+    @Test void validatesEntityItemPayloadBoundsAndEncoding() {
+        assertDoesNotThrow(() -> StructureDataValidator.validateEntityItemData("AQ=="));
+        assertThrows(IllegalArgumentException.class,
+                () -> StructureDataValidator.validateEntityItemData("not base64"));
+        assertThrows(IllegalArgumentException.class,
+                () -> StructureDataValidator.validateEntityItemData("A".repeat(2_000_001)));
+    }
+
     @Test void rejectsInvalidInventoryPayload() {
         assertThrows(IllegalArgumentException.class, () -> StructureDataValidator.validate(
                 "castle", 1, 1, 1, List.of(new StructureStore.BlockEntry(0,0,0,"minecraft:chest","not base64",null)), 1, Set.of()));
