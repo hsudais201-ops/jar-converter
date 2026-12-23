@@ -25,6 +25,25 @@ public final class StructureStore {
     public synchronized int count(){return cache.size();}
     public synchronized Collection<Structure> all(){return List.copyOf(cache.values());}
     public synchronized Structure get(String name){return cache.get(name);}
+    public synchronized void setRarity(String name,double rarity) throws IOException {
+        if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); y.save(file);
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),rarity,old.biomes()));
+    }
+    public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); y.save(file);
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.rarity(),Set.copyOf(biomes)));
+    }
+    public synchronized void delete(String name) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=new File(folder,name.toLowerCase(Locale.ROOT)+".yml");
+        if(!file.delete())throw new IOException("Could not delete "+file.getName());
+        cache.remove(old.name());
+    }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
         long volume=s.volume(), max=plugin.getConfig().getLong("selection.max-blocks",50000);
