@@ -168,11 +168,11 @@ public final class WorkerProtection {
           worker_files = {
               "ResourceWorkService.java": (
                   "            String harvestedType = block.getType().name();",
-                  "            if (!WorkerProtection.canModify(plugin, owner, block)) continue;\\n            String harvestedType = block.getType().name();",
+                  "            if (!WorkerProtection.canModify(plugin, owner, block)) continue;\n            String harvestedType = block.getType().name();",
               ),
               "FarmWorkService.java": (
                   "            if (!WorkRules.isMature(type, crop.getAge(), crop.getMaximumAge())) continue;",
-                  "            if (!WorkRules.isMature(type, crop.getAge(), crop.getMaximumAge())) continue;\\n            if (!WorkerProtection.canModify(plugin, owner, block)) continue;",
+                  "            if (!WorkRules.isMature(type, crop.getAge(), crop.getMaximumAge())) continue;\n            if (!WorkerProtection.canModify(plugin, owner, block)) continue;",
               ),
           }
           for filename, (old, new) in worker_files.items():
