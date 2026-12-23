@@ -87,7 +87,7 @@ public final class MobSpawnManager {
         if (choices.isEmpty() || origin.getWorld() == null) return 0;
 
         World world = origin.getWorld();
-        int minItems = Math.max(5, Math.min(100, plugin.getConfig().getInt("mobs.min-per-structure", 5)));
+        int minItems = Math.max(1, Math.min(100, plugin.getConfig().getInt("mobs.min-per-structure", 5)));
         int maxItems = Math.max(minItems, Math.min(100, plugin.getConfig().getInt("mobs.max-per-structure", 20)));
         int lootContainers = 0;
         int rarityScore = 0;
@@ -102,7 +102,7 @@ public final class MobSpawnManager {
                         lootContainers++;
                         for (ItemStack item : container.getInventory().getContents()) {
                             if (item == null || item.getType().isAir()) continue;
-                            rarityScore += rarityPoints(item) * Math.max(1, item.getAmount());
+                            rarityScore += rarityPoints(item);
                         }
                     }
                     if (block.isPassable() && block.getType().isAir()) {
