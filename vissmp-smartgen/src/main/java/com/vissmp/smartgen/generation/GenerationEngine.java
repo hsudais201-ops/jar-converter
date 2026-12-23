@@ -19,6 +19,8 @@ public final class GenerationEngine implements Listener {
     private final StructureStore store;
     private final Set<String> generated = new HashSet<>();
     private final Set<String> attempted = new HashSet<>();
+    // Oldest entry first; only the most recent configured number are excluded.
+    private final List<String> recentStructures = new ArrayList<>();
     private final File ledger;
     private YamlConfiguration data;
 
@@ -30,6 +32,7 @@ public final class GenerationEngine implements Listener {
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
+        recentStructures.addAll(data.getStringList("recent-structures"));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)
@@ -91,6 +94,7 @@ public final class GenerationEngine implements Listener {
 
             store.paste(structure, at, rotation, mirror, false);
             generated.add(key);
+            recordStructureUse(structure.name());
             save();
             plugin.getLogger().info("Generated " + structure.name() + " at "
                     + world.getName() + " " + x + " " + at.getBlockY() + " " + z
@@ -192,14 +196,17 @@ public final class GenerationEngine implements Listener {
     }
 
     private StructureStore.Structure weighted(List<StructureStore.Structure> list) {
-        double total = list.stream().mapToDouble(StructureStore.Structure::rarity).sum();
+        int cooldown = Math.max(0, plugin.getConfig().getInt("generation.structure-repeat-cooldown", 3));
+        List<StructureStore.Structure> eligible = StructureCooldown.filter(
+                list, StructureStore.Structure::name, recentStructures, cooldown);
+        double total = eligible.stream().mapToDouble(StructureStore.Structure::rarity).sum();
         if (total <= 0) return null;
         double roll = ThreadLocalRandom.current().nextDouble(total);
-        for (var structure : list) {
+        for (var structure : eligible) {
             roll -= structure.rarity();
             if (roll <= 0) return structure;
         }
-        return list.get(list.size() - 1);
+        return eligible.get(eligible.size() - 1);
     }
 
     private boolean tooClose(Location at) {
@@ -275,6 +282,7 @@ public final class GenerationEngine implements Listener {
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
         data.set("locations", new ArrayList<>(generated));
         data.set("attempted", new ArrayList<>(attempted));
+        data.set("recent-structures", new ArrayList<>(recentStructures));
         try {
             if (!ledger.getParentFile().exists()) ledger.getParentFile().mkdirs();
             data.save(ledger);
@@ -292,6 +300,8 @@ public final class GenerationEngine implements Listener {
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
+        recentStructures.clear();
+        recentStructures.addAll(data.getStringList("recent-structures"));
     }
 
     public void retryCurrentChunk(Chunk chunk) {
@@ -306,13 +316,21 @@ public final class GenerationEngine implements Listener {
      * random generation, so later placements respect duplicate-chunk and spacing rules.
      * Call only after StructureStore.paste has completed successfully.
      */
-    public void recordManualPlacement(Location at) {
+    public void recordManualPlacement(Location at, String structureName) {
         if (at == null || at.getWorld() == null) throw new IllegalArgumentException("A valid world location is required.");
+        if (structureName == null || structureName.isBlank()) throw new IllegalArgumentException("A structure name is required.");
         String chunkKey = key(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
         if (generated.contains(chunkKey)) throw new IllegalStateException("This chunk already contains a generated structure.");
         generated.add(chunkKey);
         attempted.add(chunkKey);
+        recordStructureUse(structureName);
         save();
+    }
+
+    private void recordStructureUse(String structureName) {
+        recentStructures.add(structureName);
+        // Bound ledger growth while preserving enough history for repeat protection.
+        if (recentStructures.size() > 100) recentStructures.subList(0, recentStructures.size() - 100).clear();
     }
 
     public int generatedCount() { return generated.size(); }
