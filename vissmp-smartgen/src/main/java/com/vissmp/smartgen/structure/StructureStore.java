@@ -95,6 +95,10 @@ public final class StructureStore {
                 entities.add(new EntityEntry(type,rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
                     frame.isInvulnerable(),frame.hasGravity(),false,false,false,frame.getFacing().name(),
                     frame.getRotation().name(),encodeItems(new ItemStack[]{frame.getItem()})));
+            }else if(entity instanceof Painting painting){
+                entities.add(new EntityEntry("PAINTING",rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
+                    painting.isInvulnerable(),painting.hasGravity(),false,false,false,
+                    painting.getFacing().name(),painting.getArt().name(),null));
             }
         }
         if(entities.size()>10000)throw new IllegalArgumentException("Selection contains too many supported entities.");
@@ -219,7 +223,7 @@ public final class StructureStore {
             for(Object raw:rawEntities){
                 if(!(raw instanceof Map<?,?> m))throw new IllegalArgumentException("Invalid entity entry.");
                 String type=String.valueOf(m.get("type"));
-                if(!type.equals("ARMOR_STAND")&&!type.equals("ITEM_FRAME")&&!type.equals("GLOW_ITEM_FRAME"))
+                if(!isSupportedEntityType(type))
                     throw new IllegalArgumentException("Unsupported entity type: "+type);
                 double ex=requiredDouble(m,"x"),ey=requiredDouble(m,"y"),ez=requiredDouble(m,"z");
                 float yaw=(float)requiredDouble(m,"yaw"),pitch=(float)requiredDouble(m,"pitch");
@@ -230,7 +234,7 @@ public final class StructureStore {
                 StructureDataValidator.validateEntityItemData(itemData);
                 String facing=m.get("facing") instanceof String v?v:null;
                 String itemRotation=m.get("itemRotation") instanceof String v?v:null;
-                if(!type.equals("ARMOR_STAND")){org.bukkit.block.BlockFace.valueOf(facing);org.bukkit.Rotation.valueOf(itemRotation);}
+                if(!type.equals("ARMOR_STAND"))validateEntityOrientation(type,facing,itemRotation);
                 entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
@@ -289,6 +293,17 @@ public final class StructureStore {
         } finally {
             Files.deleteIfExists(temporary.toPath());
         }
+    }
+
+    static boolean isSupportedEntityType(String type){
+        return "ARMOR_STAND".equals(type)||"ITEM_FRAME".equals(type)
+                ||"GLOW_ITEM_FRAME".equals(type)||"PAINTING".equals(type);
+    }
+
+    static void validateEntityOrientation(String type,String facing,String rotation){
+        org.bukkit.block.BlockFace.valueOf(Objects.requireNonNull(facing,"Missing entity facing."));
+        if("PAINTING".equals(type))Art.valueOf(Objects.requireNonNull(rotation,"Missing painting art."));
+        else org.bukkit.Rotation.valueOf(Objects.requireNonNull(rotation,"Missing item-frame rotation."));
     }
 
     private static int requiredInt(YamlConfiguration y,String path){
@@ -388,6 +403,14 @@ public final class StructureStore {
                         equipment.setLeggings(gear[2]);equipment.setBoots(gear[3]);
                         equipment.setItemInMainHand(gear[4]);equipment.setItemInOffHand(gear[5]);
                     }
+                }else if(entry.type().equals("PAINTING")){
+                    Painting painting=(Painting)world.spawnEntity(at,EntityType.PAINTING);
+                    painting.setFacingDirection(StructureTransform.transformFacing(
+                            org.bukkit.block.BlockFace.valueOf(entry.facing()),rotation,mirror),true);
+                    if(!painting.setArt(Art.valueOf(entry.itemRotation()),true))
+                        throw new IllegalStateException("Could not restore painting art "+entry.itemRotation()+".");
+                    painting.setInvulnerable(entry.invulnerable());
+                    painting.setGravity(entry.gravity());
                 }else{
                     EntityType type=entry.type().equals("GLOW_ITEM_FRAME")?EntityType.GLOW_ITEM_FRAME:EntityType.ITEM_FRAME;
                     ItemFrame frame=(ItemFrame)world.spawnEntity(at,type);

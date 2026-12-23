@@ -12,7 +12,7 @@ This is a test build, not a production release. The automated tests do not repla
 2. Left-click a block for position 1 and right-click for position 2, or use `/vissmpgen pos1 x y z` and `pos2`.
 3. Run `/vissmpgen capture abandoned_lab`.
 
-Captured block data, container inventories, front/back sign text, armor stands and item frames (including glow item frames) are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support currently preserves armor-stand size/arms/base-plate flags, custom name and six equipment slots, plus item-frame facing, rotation and displayed item. Other entity types are intentionally ignored.
+Captured block data, container inventories, front/back sign text, armor stands, item frames (including glow item frames) and paintings are stored in `plugins/VisSMP-SmartGen/structures/`. Entity support preserves armor-stand size/arms/base-plate flags, custom name and six equipment slots; item-frame facing, rotation and displayed item; and painting art variant and facing. Other entity types are intentionally ignored.
 
 ## Commands
 
@@ -47,7 +47,7 @@ For each eligible chunk, SmartGen now selects a weighted candidate order without
 Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file or use the `rarity` and `biome` commands; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload` after manual file edits.
 
 ## Current limitations
-Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. SmartGen currently captures armor stands and item frames (including glow item frames), but does not capture arbitrary living entities, mobs or villagers. Entity placement is attempted after blocks; item frames may fail to attach if their supporting block is missing or unsuitable. Test on a disposable world before production.
+Scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. SmartGen currently captures armor stands, item frames (including glow item frames) and paintings, but does not capture arbitrary living entities, mobs or villagers. Entity placement is attempted after blocks; item frames may fail to attach if their supporting block is missing or unsuitable. Test on a disposable world before production.
 
 
 ## Built-in schematic import
