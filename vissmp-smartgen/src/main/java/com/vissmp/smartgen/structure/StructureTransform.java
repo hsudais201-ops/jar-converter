@@ -32,4 +32,42 @@ public final class StructureTransform {
             default -> new Offset(x,z);
         };
     }
+    public record EntityOffset(double x,double z,float yaw) {}
+
+    /** Transforms a fractional entity position and horizontal facing with the structure footprint. */
+    public static EntityOffset applyEntity(double x,double z,double width,double depth,float yaw,
+            StructureRotation rotation,Mirror mirror) {
+        if(x<0||x>width||z<0||z>depth)throw new IllegalArgumentException("Entity coordinates are outside structure bounds.");
+        if(mirror==Mirror.LEFT_RIGHT)z=depth-z;
+        else if(mirror==Mirror.FRONT_BACK)x=width-x;
+        double dx=-Math.sin(Math.toRadians(yaw)),dz=Math.cos(Math.toRadians(yaw));
+        if(mirror==Mirror.LEFT_RIGHT)dz=-dz;
+        else if(mirror==Mirror.FRONT_BACK)dx=-dx;
+        double tx,tz,tdx,tdz;
+        switch(rotation) {
+            case CLOCKWISE_90->{tx=depth-z;tz=x;tdx=-dz;tdz=dx;}
+            case CLOCKWISE_180->{tx=width-x;tz=depth-z;tdx=-dx;tdz=-dz;}
+            case COUNTERCLOCKWISE_90->{tx=z;tz=width-x;tdx=dz;tdz=-dx;}
+            default->{tx=x;tz=z;tdx=dx;tdz=dz;}
+        }
+        return new EntityOffset(tx,tz,(float)Math.toDegrees(Math.atan2(-tdx,tdz)));
+    }
+
+    public static org.bukkit.block.BlockFace transformFacing(org.bukkit.block.BlockFace face,
+            StructureRotation rotation,Mirror mirror) {
+        int x=face.getModX(),z=face.getModZ();
+        if(mirror==Mirror.LEFT_RIGHT)z=-z;
+        else if(mirror==Mirror.FRONT_BACK)x=-x;
+        int tx,tz;
+        switch(rotation) {
+            case CLOCKWISE_90->{tx=-z;tz=x;}
+            case CLOCKWISE_180->{tx=-x;tz=-z;}
+            case COUNTERCLOCKWISE_90->{tx=z;tz=-x;}
+            default->{tx=x;tz=z;}
+        }
+        for(org.bukkit.block.BlockFace candidate:org.bukkit.block.BlockFace.values())
+            if(candidate.getModX()==tx&&candidate.getModZ()==tz&&candidate.getModY()==face.getModY())return candidate;
+        return face;
+    }
+
 }
