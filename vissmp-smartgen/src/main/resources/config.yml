@@ -77,53 +77,9 @@ loot:
     uncommon: 22
     rare: 7
     epic: 1
-  # Pools follow Minecraft-style tooltip rarity bands. Edit these lists to customize loot.
-  items:
-    common:
-      - BREAD
-      - COAL
-      - TORCH
-      - ARROW
-      - STRING
-      - BONE
-      - ROTTEN_FLESH
-      - OAK_PLANKS
-      - IRON_NUGGET
-      - WHEAT
-      - POTATO
-      - COOKED_BEEF
-      - LEATHER
-      - FLINT
-    uncommon:
-      - IRON_INGOT
-      - GOLD_INGOT
-      - LAPIS_LAZULI
-      - ENDER_PEARL
-      - GOLDEN_APPLE
-      - EXPERIENCE_BOTTLE
-      - NAME_TAG
-      - SADDLE
-      - COMPASS
-      - CLOCK
-      - SHIELD
-    rare:
-      - DIAMOND
-      - EMERALD
-      - OBSIDIAN
-      - BLAZE_ROD
-      - GHAST_TEAR
-      - HEART_OF_THE_SEA
-      - NETHERITE_SCRAP
-      - ENCHANTED_BOOK
-      - DIAMOND_HORSE_ARMOR
-    epic:
-      - ENCHANTED_GOLDEN_APPLE
-      - NETHER_STAR
-      - ELYTRA
-      - DRAGON_HEAD
-      - TRIDENT
-      - NETHERITE_INGOT
-      - TOTEM_OF_UNDYING
+  # By default, SmartGen discovers items from Paper's actual vanilla ItemMeta rarity.
+  # Optional custom overrides: add material names under items.common/uncommon/rare/epic.
+  # If a tier list is non-empty, it replaces automatic discovery for that tier.
 storage:
   save-generated-locations: true
 messages:
