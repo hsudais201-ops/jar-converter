@@ -7,6 +7,20 @@ import org.bukkit.block.structure.StructureRotation;
 public final class StructureTransform {
     private StructureTransform() {}
     public record Offset(int x,int z) {}
+
+    public static int transformedWidth(int width, int depth, StructureRotation rotation) {
+        return isQuarterTurn(rotation) ? depth : width;
+    }
+
+    public static int transformedDepth(int width, int depth, StructureRotation rotation) {
+        return isQuarterTurn(rotation) ? width : depth;
+    }
+
+    private static boolean isQuarterTurn(StructureRotation rotation) {
+        return rotation == StructureRotation.CLOCKWISE_90
+                || rotation == StructureRotation.COUNTERCLOCKWISE_90;
+    }
+
     public static Offset apply(int x,int z,int width,int depth,StructureRotation rotation,Mirror mirror) {
         if(width<1||depth<1||x<0||x>=width||z<0||z>=depth) throw new IllegalArgumentException("Coordinates are outside the structure bounds.");
         if(mirror==Mirror.LEFT_RIGHT) z=depth-1-z;
