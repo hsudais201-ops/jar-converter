@@ -88,8 +88,8 @@ public final class StructureStore {
         for(int x=s.minX();x<=s.maxX();x++) for(int y=s.minY();y<=s.maxY();y++) for(int z=s.minZ();z<=s.maxZ();z++){
             Block b=w.getBlockAt(x,y,z); BlockState state=b.getState();
             String inv=null; String[] lines=null;
-            if(state instanceof Chest chest) inv=encodeItems(chest.getBlockInventory().getContents());
-            else if(state instanceof Container c) inv=encodeItems(c.getInventory().getContents());
+            if(state instanceof Chest chest) inv=encodeItems(LootRandomizer.prepareForCapture(plugin,b.getType(),chest.getBlockInventory().getContents()));
+            else if(state instanceof Container c) inv=encodeItems(LootRandomizer.prepareForCapture(plugin,b.getType(),c.getInventory().getContents()));
             if(state instanceof Sign sign){lines=new String[8]; for(int i=0;i<4;i++){lines[i]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.FRONT).line(i));lines[i+4]=net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(sign.getSide(Side.BACK).line(i));}}
             entries.add(new BlockEntry(x-s.minX(),y-s.minY(),z-s.minZ(),b.getBlockData().getAsString(),inv,lines));
         }
