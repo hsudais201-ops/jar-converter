@@ -1,1 +1,1 @@
-worker protection event pipeline build trigger
+worker protection newline correction verification
