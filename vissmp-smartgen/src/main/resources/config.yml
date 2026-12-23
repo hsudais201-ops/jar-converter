@@ -11,7 +11,9 @@ generation:
   min-spacing: 300
   # Skip the most recently placed structure types when alternatives are available.
   structure-repeat-cooldown: 3
-  # Number of random positions tested for each selected structure type.
+  # Number of best-fit terrain samples checked for each placement attempt (1-64).
+  terrain-search-samples: 20
+  # Number of placement attempts per selected structure type after terrain ranking.
   placement-attempts-per-structure: 4
   # Weighted candidates checked at most once each per chunk attempt.
   max-candidates-per-chunk: 5
