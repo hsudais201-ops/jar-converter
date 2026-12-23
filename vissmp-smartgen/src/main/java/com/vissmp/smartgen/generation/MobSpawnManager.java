@@ -132,13 +132,14 @@ public final class MobSpawnManager {
                     }
                     if (block.getType() == Material.WATER) {
                         Block above = block.getRelative(0, 1, 0);
-                        if (above.getType() == Material.WATER || above.isPassable())
+                        if (isSafeWaterSpawn(block.getType(), above.getType()))
                             waterSpots.add(block.getLocation().add(0.5, 0, 0.5));
-                    } else if (block.isPassable() && block.getType().isAir()) {
+                    } else if (block.getType().isAir()) {
                         Block below = block.getRelative(0, -1, 0);
                         Block above = block.getRelative(0, 1, 0);
                         Block aboveTwo = block.getRelative(0, 2, 0);
-                        if (below.getType().isSolid() && above.isPassable() && aboveTwo.isPassable())
+                        if (isSafeLandSpawn(below.getType(), block.getType(), above.getType())
+                                && aboveTwo.isPassable() && !isHazard(aboveTwo.getType()))
                             safeSpots.add(block.getLocation().add(0.5, 0, 0.5));
                     }
                 }
@@ -198,6 +199,30 @@ public final class MobSpawnManager {
         } catch (RuntimeException ignored) {
             return 1;
         }
+    }
+
+
+    private static final Set<Material> SPAWN_HAZARDS = Set.of(
+            Material.FIRE, Material.SOUL_FIRE, Material.LAVA, Material.CACTUS,
+            Material.MAGMA_BLOCK, Material.CAMPFIRE, Material.SOUL_CAMPFIRE,
+            Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW, Material.POINTED_DRIPSTONE,
+            Material.WITHER_ROSE
+    );
+
+    static boolean isSafeLandSpawn(Material floor, Material feet, Material head) {
+        return floor != null && floor.isSolid() && !isHazard(floor)
+                && feet != null && feet.isAir()
+                && head != null && head.isPassable() && !isHazard(head);
+    }
+
+    static boolean isSafeWaterSpawn(Material water, Material above) {
+        return water == Material.WATER && above != null
+                && (above == Material.WATER || (above.isPassable() && !isHazard(above)));
+    }
+
+    private static boolean isHazard(Material material) {
+        return material == null || material.isAir() == false && (
+                material == Material.WATER || SPAWN_HAZARDS.contains(material));
     }
 
     static boolean requiresWater(EntityType type) {
