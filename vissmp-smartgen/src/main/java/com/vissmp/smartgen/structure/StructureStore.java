@@ -50,10 +50,15 @@ public final class StructureStore {
         File file=StructureFileResolver.resolve(folder,name);
         File schematicsFolder=new File(plugin.getDataFolder(),"schematics");
         File source=SchematicFileResolver.resolve(schematicsFolder,name);
-        if(!file.delete())throw new IOException("Could not delete "+file.getName());
+        File marker=new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled");
+        boolean createdMarker=false;
         if(source!=null) {
-            File marker=new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled");
             Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "+java.time.Instant.now()+"\\n",StandardCharsets.UTF_8);
+            createdMarker=true;
+        }
+        if(!file.delete()) {
+            if(createdMarker) Files.deleteIfExists(marker.toPath());
+            throw new IOException("Could not delete "+file.getName());
         }
         cache.remove(old.name());
     }
