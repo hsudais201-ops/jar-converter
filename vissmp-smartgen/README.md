@@ -31,7 +31,7 @@ SmartGen listens for newly generated chunks and performs a controlled post-gener
 This is a post-generation placer, not a native biome-provider/vanilla structure registry. Existing chunks are not retroactively populated. Back up worlds before testing custom structures.
 
 ## Structure configuration
-Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload`.
+Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file or use the `rarity` and `biome` commands; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload` after manual file edits.
 
 ## Current limitations
 Entity capture, scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. Rotation and mirroring are supported by the placement engine. Containers and sign text are supported. Test on a disposable world before production.
