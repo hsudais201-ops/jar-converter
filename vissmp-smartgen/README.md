@@ -26,7 +26,7 @@ Captured block data, container inventories and front/back sign text are stored i
 - `/vissmpgen reload`
 
 ## Generation
-SmartGen listens for newly generated chunks and performs a controlled post-generation placement pass. It supports world allowlists, per-chunk chance, spawn-distance bounds, biome allowlists per structure file, minimum spacing, terrain slope checks and placement collision checks. Generated chunk locations are recorded in `generated.yml` to prevent repeat placement.
+SmartGen listens for newly generated chunks and performs a controlled post-generation placement pass. It supports world allowlists, per-chunk chance, spawn-distance bounds, biome allowlists per structure file, minimum spacing, terrain slope checks, placement collision checks, random quarter-turn rotation and optional random mirroring. Rotation is configurable globally with `generation.rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, or `RANDOM`); `generation.random-mirror` optionally enables random mirroring. Generated chunk locations are recorded in `generated.yml` to prevent repeat placement.
 
 This is a post-generation placer, not a native biome-provider/vanilla structure registry. Existing chunks are not retroactively populated. Back up worlds before testing custom structures.
 
@@ -34,4 +34,4 @@ This is a post-generation placer, not a native biome-provider/vanilla structure 
 Each captured structure is saved as YAML. You can edit `rarity` and `biomes` in its file; rarity is a relative selection weight, and an empty biome list allows all biomes. Reload with `/vissmpgen reload`.
 
 ## Current limitations
-Entity capture, scheduled clue chains, structure rotation/mirroring and full terrain blending are not included in 1.0.0. Containers and sign text are supported. Test on a disposable world before production.
+Entity capture, scheduled clue chains, full terrain blending and a native Paper structure-generation registry are not included yet. Rotation and mirroring are supported by the placement engine. Containers and sign text are supported. Test on a disposable world before production.
