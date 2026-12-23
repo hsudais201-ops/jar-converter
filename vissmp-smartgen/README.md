@@ -24,7 +24,7 @@ To make a chest, barrel or shulker box in a build generate fresh loot whenever S
 4. Every future paste, spawn, random-area placement or natural generation of that structure replaces the marker with a new randomized inventory. Each placed copy gets its own roll; the marker is never shown to players.
 5. To remove the marker from a build before recapturing it, look at the container and run `/vissmpgen loot unmark`.
 
-Loot is selected from configurable Minecraft-style rarity pools. Default relative weights are COMMON 70, UNCOMMON 22, RARE 7 and EPIC 1, so epic items are deliberately very uncommon. The default pools include representative vanilla items for each tier; customize `loot.items.<tier>` in `config.yml` to change them. Configure `loot.rarity-weights`, `loot.min-items`, `loot.max-items` and `loot.max-stack-size` to tune the drop rate and inventory size. Existing unmarked containers keep their captured contents unchanged. Marking a container requires it to be empty so existing items are not accidentally lost.
+Loot is selected using Paper's actual vanilla item-rarity data, so the default pools automatically follow Minecraft's COMMON, UNCOMMON, RARE and EPIC rarity bands rather than relying on a hand-maintained item list. Default relative weights are COMMON 70, UNCOMMON 22, RARE 7 and EPIC 1, so epic items are deliberately very uncommon. Optional `loot.items.<tier>` lists in `config.yml` can override any tier with a custom material pool. Configure `loot.rarity-weights`, `loot.min-items`, `loot.max-items` and `loot.max-stack-size` to tune drop chances and inventory size. Existing unmarked containers keep their captured contents unchanged. Marking a container requires it to be empty so existing items are not accidentally lost.
 
 ## Commands
 
