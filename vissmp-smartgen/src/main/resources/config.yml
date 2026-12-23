@@ -13,6 +13,8 @@ generation:
   structure-repeat-cooldown: 3
   # Number of best-fit terrain samples checked for each placement attempt (1-64).
   terrain-search-samples: 20
+  # Approximate maximum footprint columns sampled per candidate (at least one full sample is required).
+  max-terrain-sample-blocks: 200000
   # Number of placement attempts per selected structure type after terrain ranking.
   placement-attempts-per-structure: 4
   # Weighted candidates checked at most once each per chunk attempt.
