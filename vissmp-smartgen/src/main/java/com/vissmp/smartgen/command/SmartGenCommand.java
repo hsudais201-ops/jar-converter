@@ -84,8 +84,14 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     return true;
                 }
                 var s=selections.get(p);if(s==null){sender.sendMessage(plugin.msg("&cSelect two positions in the same world first."));return true;}
-                try{store.capture(a[1],s);sender.sendMessage(plugin.msg("&a"+(existing==null?"Copied":"Replaced")+" selected build as structure &f"+a[1]+"&a. Use /"+label+" paste "+a[1]+" to place a copy."));}
-                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCapture failed: "+ex.getMessage()));}
+                try{
+                    store.capture(a[1],s);
+                    String verb=existing!=null?"Replaced":(sub.equals("copy")?"Copied":"Captured");
+                    sender.sendMessage(plugin.msg("&a"+verb+" selected build as structure &f"+a[1]
+                            +"&a. Use /"+label+" paste "+a[1]+" to place a copy."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&c"+(sub.equals("copy")?"Copy":"Capture")+" failed: "+ex.getMessage()));
+                }
             }
             case "rarity"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rarity <name> <weight>"));return true;}
