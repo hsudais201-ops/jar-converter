@@ -25,7 +25,7 @@ Loot uses Paper's actual vanilla item-rarity metadata to build COMMON, UNCOMMON,
 
 ## Per-structure mob spawning
 
-Natural world generation can spawn mobs inside a structure after its blocks and randomized loot have been placed. Configure each structure independently; a structure with no selected mobs does not spawn any extra mobs. The mob profile is stored in `plugins/VisSMP-SmartGen/mob-profiles.yml`, separate from the structure snapshot.
+Natural world generation and successful manual/random structure placements can spawn mobs inside a structure after its blocks and randomized loot have been placed. Configure each structure independently; a structure with no selected mobs does not spawn any extra mobs. The mob profile is stored in `plugins/VisSMP-SmartGen/mob-profiles.yml`, separate from the structure snapshot.
 
 The mob count is calculated from all detected loot containers in that structure combined. Common items add 1 point, uncommon 2, rare 4 and epic 7; the result is the configured minimum plus the rarity score, capped by the configured maximum. Defaults are 5–20 mobs per structure. The selected mob list is sampled randomly for each spawn. Spawn positions are selected from safe air spaces inside the structure footprint, with a solid floor and headroom. Bosses and special high-danger entities (Wither, Ender Dragon, Warden and Giant) are excluded.
 
