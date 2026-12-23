@@ -14,6 +14,18 @@ class CommandAccessPolicyTest {
         assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("reload"));
     }
 
+    @Test void worldRemovalIsAdminOnly() {
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("remove"));
+    }
+
+    @Test void lootAdministrationIsAdminOnly() {
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("loot"));
+    }
+
+    @Test void placementModeIsAdminOnly() {
+        assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("mode"));
+    }
+
     @Test void limitsNonAdminSuggestionsToSelectionCommands() {
         var suggestions = List.of("pos1", "pos2", "paste", "copy");
         assertEquals(suggestions, CommandAccessPolicy.visibleSuggestions(suggestions, true, true));

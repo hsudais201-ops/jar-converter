@@ -5,6 +5,9 @@ import com.vissmp.smartgen.selection.SelectionManager;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.structure.PlacementUndoManager;
 import com.vissmp.smartgen.generation.GenerationEngine;
+import com.vissmp.smartgen.loot.LootRandomizer;
+import org.bukkit.block.Block;
+import org.bukkit.block.Container;
 import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.command.*;
@@ -33,7 +36,8 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             sender.sendMessage(plugin.msg("&cYou do not have permission to use /"+label+" "+sub+"."));
             return true;
         }
-        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
+        if(sub.equals("mobs") || sub.equals("mobtypes")) return mobCommand(sender, a, label);
+        if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all()){String mode=store.placementMode(s.name());if(mode==null)mode=plugin.getConfig().getString("generation.placement-mode","LAND")+" (default)";var mobList=plugin.mobSpawns().selected(s.name());sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()+" &7mode="+mode+" &7mobs="+(mobList.isEmpty()?"disabled":mobList.size()+" selected")));}return true;}
         if(sub.equals("imports")){
             try{
                 var files=store.availableSchematics();
@@ -58,9 +62,42 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
-        if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
+        if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();plugin.mobSpawns().load();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
+            case "loot"->{lootCommand(p,a,label);}
+            case "remove"->{
+                var region=selections.get(p);
+                if(region==null){sender.sendMessage(plugin.msg("&cSelect two corners of the world structure first."));return true;}
+                if(!region.first().getWorld().equals(p.getWorld())){
+                    sender.sendMessage(plugin.msg("&cYour selection must be in your current world."));return true;
+                }
+                if(a.length<2||!a[1].equalsIgnoreCase("confirm")){
+                    sender.sendMessage(plugin.msg("&eThis clears every block in the selected cuboid in &f"+p.getWorld().getName()+"&e."));
+                    sender.sendMessage(plugin.msg("&7The change is undoable with /"+label+" undo, but entities are not removed."));
+                    sender.sendMessage(plugin.msg("&cMake sure the selection is correct. Confirm with: &f/"+label+" remove confirm"));
+                    return true;
+                }
+                PlacementUndoManager.Snapshot snapshot;
+                try{snapshot=undo.beginRegion(p,region.first(),region.second());}
+                catch(IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCannot remove region: "+ex.getMessage()));return true;}
+                int removed=0;
+                try{
+                    for(int x=region.minX();x<=region.maxX();x++)
+                        for(int y=region.minY();y<=region.maxY();y++)
+                            for(int z=region.minZ();z<=region.maxZ();z++){
+                                var block=p.getWorld().getBlockAt(x,y,z);
+                                if(!block.getType().isAir()){block.setType(org.bukkit.Material.AIR,false);removed++;}
+                            }
+                    undo.commit(p,snapshot,false);
+                    sender.sendMessage(plugin.msg("&aCleared "+removed+" non-air block(s) from the selected region."));
+                    sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
+                }catch(RuntimeException ex){
+                    undo.commit(p,snapshot,false);
+                    undo.undo(p,1,engine);
+                    sender.sendMessage(plugin.msg("&cRegion removal failed; the captured blocks were restored: "+ex.getMessage()));
+                }
+            }
             case "undo"->{
                 int amount=1;
                 if(a.length>1)try{amount=Integer.parseInt(a[1]);}catch(NumberFormatException ex){sender.sendMessage(plugin.msg("&cUsage: /"+label+" undo [1-5]"));return true;}
@@ -117,10 +154,19 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" delete "+a[1]+" confirm"));
                     return true;
                 }
-                try{store.delete(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
+                try{store.delete(a[1]);plugin.mobSpawns().removeStructure(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
 
+            case "mode"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" mode <name> <SKY|LAND|UNDERGROUND>"));return true;}
+                try{
+                    store.setPlacementMode(a[1],a[2]);
+                    sender.sendMessage(plugin.msg("&aSet "+a[1]+" placement mode to &f"+a[2].toUpperCase(Locale.ROOT)+"&a."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set placement mode: "+ex.getMessage()));
+                }
+            }
             case "random"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" random <name> <count>"));return true;}
                 var st=store.get(a[1]);
@@ -147,7 +193,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     int z=minZ+ThreadLocalRandom.current().nextInt(zRange);
                     int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
                     int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
-                    var baseY=engine.findTerrainBaseY(p.getWorld(),x,z,width,depth);
+                    var baseY=engine.findPlacementBaseY(p.getWorld(),x,z,width,depth,st.height(),st.name());
                     if(baseY.isEmpty())continue;
                     Location at=new Location(p.getWorld(),x,baseY.getAsInt(),z);
                     checked++;
@@ -159,6 +205,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         snapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
                         pasted=true;
+                        plugin.mobSpawns().spawnSafely(st, at, width, depth);
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),width,depth);
                         undo.commit(p,snapshot,true);
                         placed++;
@@ -185,7 +232,17 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }catch(IllegalArgumentException ex){
                     sender.sendMessage(plugin.msg("&cRotation: NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, RANDOM. Mirror: NONE, LEFT_RIGHT, FRONT_BACK."));return true;
                 }
-                Location at=p.getLocation().getBlock().getLocation();
+                int placementWidth=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
+                int placementDepth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
+                var selectedY=engine.findPlacementBaseY(p.getWorld(),p.getLocation().getBlockX(),
+                        p.getLocation().getBlockZ(),placementWidth,placementDepth,st.height(),st.name());
+                if(selectedY.isEmpty()){
+                    sender.sendMessage(plugin.msg("&cNo safe "+(store.placementMode(st.name())==null?plugin.getConfig().getString("generation.placement-mode","LAND"):store.placementMode(st.name())).toLowerCase(Locale.ROOT)
+                            +" placement height fits this footprint. Try a flatter area or adjust terrain settings."));
+                    return true;
+                }
+                Location at=new Location(p.getWorld(),p.getLocation().getBlockX(),selectedY.getAsInt(),
+                        p.getLocation().getBlockZ());
                 var report=engine.inspectPlacement(st,at,rotation,mirror);
                 if(sub.equals("test")){
                     engine.showPlacementPreview(st,at,rotation,mirror,report.valid());
@@ -214,6 +271,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
                         pasted=true;
+                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, placementWidth, placementDepth);
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
@@ -227,7 +285,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "tune"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror> <value>"));return true;}
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode> <value>"));return true;}
                 try{
                     var setting=com.vissmp.smartgen.generation.GenerationSettingsValidator.parse(a[1],a[2]);
                     if(setting.path().equals("generation.min-distance-from-spawn")
@@ -255,10 +313,132 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
     @Override
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         java.util.List<String> suggestions=CommandSuggestions.complete(args,
-                store.all().stream().map(StructureStore.Structure::name).toList());
+                store.all().stream().map(StructureStore.Structure::name).toList(),
+                plugin.mobSpawns().availableMobs());
         return CommandAccessPolicy.visibleSuggestions(suggestions,
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+
+    private boolean mobCommand(CommandSender sender, String[] args, String label) {
+        if (args[0].equalsIgnoreCase("mobtypes")) {
+            sender.sendMessage(plugin.msg("&eSelectable mob types (bosses excluded):"));
+            sender.sendMessage(plugin.msg("&7" + String.join(", ", plugin.mobSpawns().availableMobs())));
+            return true;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(plugin.msg("&eUsage: /"+label+" mobs <structure> <list|add|remove|clear> [mob]"));
+            sender.sendMessage(plugin.msg("&eGlobal limits: /"+label+" mobs limits <minimum> <maximum>"));
+            return true;
+        }
+        if (args[1].equalsIgnoreCase("limits")) {
+            if (args.length < 4) {
+                sender.sendMessage(plugin.msg("&eCurrent global mob limits: &f"
+                        + plugin.getConfig().getInt("mobs.min-per-structure", 5) + "-"
+                        + plugin.getConfig().getInt("mobs.max-per-structure", 20)));
+                sender.sendMessage(plugin.msg("&7Usage: /"+label+" mobs limits <minimum> <maximum>"));
+                return true;
+            }
+            try {
+                int min = Integer.parseInt(args[2]), max = Integer.parseInt(args[3]);
+                if (min < 1 || max > 100 || min > max)
+                    throw new IllegalArgumentException("Limits must satisfy 1 <= minimum <= maximum <= 100.");
+                plugin.getConfig().set("mobs.min-per-structure", min);
+                plugin.getConfig().set("mobs.max-per-structure", max);
+                plugin.saveConfig();
+                sender.sendMessage(plugin.msg("&aGlobal mob count limits updated to "+min+"-"+max+"."));
+            } catch (IllegalArgumentException ex) {
+                sender.sendMessage(plugin.msg("&cInvalid limits: "+ex.getMessage()));
+            }
+            return true;
+        }
+        String structure = args[1];
+        if (store.get(structure) == null) {
+            sender.sendMessage(plugin.msg("&cUnknown structure. Use /"+label+" list."));
+            return true;
+        }
+        String action = args.length > 2 ? args[2].toLowerCase(Locale.ROOT) : "list";
+        try {
+            switch (action) {
+                case "list" -> {
+                    var selected = plugin.mobSpawns().selected(structure);
+                    sender.sendMessage(plugin.msg("&eMob profile for &f"+structure+"&e:"));
+                    sender.sendMessage(plugin.msg(selected.isEmpty() ? "&cNo mobs selected; automatic mob spawning is disabled."
+                            : "&aRandom selection from: &f"+String.join(", ", selected)));
+                    sender.sendMessage(plugin.msg("&7Global count: "
+                            + plugin.getConfig().getInt("mobs.min-per-structure", 5) + "-"
+                            + plugin.getConfig().getInt("mobs.max-per-structure", 20)));
+                }
+                case "add", "remove" -> {
+                    if (args.length < 4) {
+                        sender.sendMessage(plugin.msg("&eUsage: /"+label+" mobs "+structure+" "+action+" <mob_type>"));
+                        return true;
+                    }
+                    if (action.equals("add")) plugin.mobSpawns().add(structure, args[3]);
+                    else plugin.mobSpawns().remove(structure, args[3]);
+                    sender.sendMessage(plugin.msg("&aUpdated "+structure+" mob profile: "+action+" "+args[3]+"."));
+                }
+                case "clear" -> {
+                    plugin.mobSpawns().clear(structure);
+                    sender.sendMessage(plugin.msg("&aCleared mob selections for "+structure+"."));
+                }
+                default -> sender.sendMessage(plugin.msg("&eActions: list, add <mob>, remove <mob>, clear."));
+            }
+        } catch (IOException | IllegalArgumentException ex) {
+            sender.sendMessage(plugin.msg("&cCould not update mob profile: "+ex.getMessage()));
+        }
+        return true;
+    }
+
+    private void lootCommand(Player player,String[] args,String label){
+        if(args.length<2||(!args[1].equalsIgnoreCase("mark")&&!args[1].equalsIgnoreCase("unmark"))){
+            player.sendMessage(plugin.msg("&eUsage: /"+label+" loot <mark|unmark>"));
+            player.sendMessage(plugin.msg("&7Look at an empty chest, barrel or shulker box within 6 blocks."));
+            return;
+        }
+        Block target=player.getTargetBlockExact(6);
+        if(target==null||!(target.getState() instanceof Container container)){
+            player.sendMessage(plugin.msg("&cLook directly at a chest, barrel or shulker box within 6 blocks."));
+            return;
+        }
+        if(!LootRandomizer.isLootContainer(target.getType())) {
+            player.sendMessage(plugin.msg("&cOnly chests, trapped chests, barrels and shulker boxes can be marked."));
+            return;
+        }
+        var inventory=container.getInventory();
+        if(args[1].equalsIgnoreCase("mark")){
+            for(var item:inventory.getContents()){
+                if(item!=null&&!item.getType().isAir()&&!LootRandomizer.isMarker(plugin,item)){
+                    player.sendMessage(plugin.msg("&cThis container is not empty. Empty it before marking it as a SmartGen loot container."));
+                    return;
+                }
+            }
+            inventory.clear();
+            inventory.setItem(0,LootRandomizer.createMarker(plugin));
+            if(!container.update(true,false)){
+                player.sendMessage(plugin.msg("&cCould not save the loot marker to this container."));
+                return;
+            }
+            player.sendMessage(plugin.msg("&aMarked this container as a SmartGen random-loot container. Capture the structure to save it."));
+        }else{
+            boolean removed=false;
+            for(int slot=0;slot<inventory.getSize();slot++){
+                if(LootRandomizer.isMarker(plugin,inventory.getItem(slot))){
+                    inventory.setItem(slot,null);
+                    removed=true;
+                }
+            }
+            if(!removed){
+                player.sendMessage(plugin.msg("&cThis container is not marked as a SmartGen loot container."));
+                return;
+            }
+            if(!container.update(true,false)){
+                player.sendMessage(plugin.msg("&cCould not remove the loot marker."));
+                return;
+            }
+            player.sendMessage(plugin.msg("&aRemoved the SmartGen loot marker."));
+        }
+    }
+
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }

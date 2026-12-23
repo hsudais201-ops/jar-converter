@@ -27,7 +27,7 @@ public final class GenerationEngine implements Listener {
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
-    private final List<String> recentStructures = new ArrayList<>();
+    private final List<RecentStructureUse> recentStructures = new ArrayList<>();
     private final Map<java.util.UUID, Deque<ManualPlacement>> manualPlacements = new HashMap<>();
     private final File ledger;
     private YamlConfiguration data;
@@ -71,7 +71,7 @@ public final class GenerationEngine implements Listener {
         int cooldown = Math.max(0, Math.min(100,
                 plugin.getConfig().getInt("generation.structure-repeat-cooldown", 3)));
         List<StructureStore.Structure> eligible = StructureCooldown.filter(
-                candidates, StructureStore.Structure::name, recentStructures, cooldown);
+                candidates, StructureStore.Structure::name, recentStructureNames(), cooldown);
         int maxCandidates = Math.max(1, Math.min(20,
                 plugin.getConfig().getInt("generation.max-candidates-per-chunk", 5)));
         int attemptsPerStructure = Math.max(1, Math.min(16,
@@ -82,10 +82,9 @@ public final class GenerationEngine implements Listener {
         Map<String, Integer> rejections = new LinkedHashMap<>();
         int testedPositions = 0;
         for (StructureStore.Structure structure : order) {
+            Set<Long> rejectedCandidates = new HashSet<>();
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
                 testedPositions++;
-                int x = (chunk.getX() << 4) + ThreadLocalRandom.current().nextInt(16);
-                int z = (chunk.getZ() << 4) + ThreadLocalRandom.current().nextInt(16);
                 StructureRotation rotation = chooseRotation();
                 Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
                         ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
@@ -94,10 +93,15 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
+                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth, structure.height(), structure.name(), rejectedCandidates);
+                if (candidate == null) { reject(rejections, "terrain-fit"); continue; }
+                int x = candidate[0];
+                int z = candidate[1];
+                rejectedCandidates.add((((long) x) << 32) ^ (z & 0xffffffffL));
                 Location at = null;
 
                 try {
-                    OptionalInt baseY = terrainBaseY(world, x, z, footprintWidth, footprintDepth);
+                    OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height(), structure.name());
                     if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
                     at = new Location(world, x, baseY.getAsInt(), z);
                     Location spawn = world.getSpawnLocation();
@@ -130,6 +134,10 @@ public final class GenerationEngine implements Listener {
 
                 try {
                     store.paste(structure, at, rotation, mirror, false);
+                    int mobsSpawned = plugin.mobSpawns().spawnSafely(
+                            structure, at, footprintWidth, footprintDepth);
+                    if (mobsSpawned > 0) plugin.getLogger().info("Spawned " + mobsSpawned
+                            + " configured mob(s) inside generated structure " + structure.name() + ".");
                     generated.add(key);
                     spacingIndex.addLocation(world.getName(), x, z);
                     indexFootprint(key, world.getName(), x, z, footprintWidth, footprintDepth);
@@ -248,8 +256,13 @@ public final class GenerationEngine implements Listener {
             return "The structure would cross the world border or its safety padding.";
         if (overlapsExisting(at, width, depth))
             return "The structure footprint overlaps a previously placed structure.";
-        if (terrainBaseY(world, at.getBlockX(), at.getBlockZ(), width, depth).isEmpty())
-            return "Terrain slope is too steep for the configured maximum terrain delta.";
+        OptionalInt expectedBaseY = findPlacementBaseY(world, at.getBlockX(), at.getBlockZ(),
+                width, depth, structure.height(), structure.name());
+        if (expectedBaseY.isEmpty())
+            return "Terrain is too steep or there is not enough vertical room for this placement mode.";
+        if (expectedBaseY.getAsInt() != at.getBlockY())
+            return "The target Y does not match the configured " + placementMode(structure.name()).name().toLowerCase(Locale.ROOT)
+                    + " placement height; use the automatically selected placement height.";
         if (!spaceOkay(at, structure, rotation, mirror))
             return "The target area is blocked, contains protected liquids, or is not replaceable.";
         if (!structure.biomes().isEmpty()
@@ -397,13 +410,77 @@ public final class GenerationEngine implements Listener {
                 border.getSize(), padding, at.getBlockX(), at.getBlockZ(), width, depth);
     }
 
-    /** Returns the median surface base Y for a complete structure footprint, or empty on steep terrain. */
-    public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
-        return terrainBaseY(world, startX, startZ, width, depth);
+    /**
+     * Samples several X/Z origins in the newly generated chunk and chooses the footprint
+     * with the smoothest transition to its surroundings. This avoids taking the first
+     * merely-valid random point when a more natural clearing or plateau is nearby.
+     */
+    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth,
+                                          int structureHeight, String structureName, Set<Long> excluded) {
+        long area = (long) width * depth;
+        long sampleBudget = Math.max(4096L, plugin.getConfig().getLong("generation.max-terrain-sample-blocks", 200000L));
+        int affordable = (int) Math.max(1L, Math.min(64L, sampleBudget / Math.max(1L, area)));
+        int samples = Math.max(1, Math.min(affordable,
+                plugin.getConfig().getInt("generation.terrain-search-samples", 20)));
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        int[] best = null;
+        double bestScore = Double.POSITIVE_INFINITY;
+        for (int sample = 0; sample < samples; sample++) {
+            int x = (chunk.getX() << 4) + random.nextInt(16);
+            int z = (chunk.getZ() << 4) + random.nextInt(16);
+            long coordinate = (((long) x) << 32) ^ (z & 0xffffffffL);
+            if (excluded.contains(coordinate)) continue;
+            try {
+                int[] heights = new int[Math.multiplyExact(width, depth)];
+                int wet = 0;
+                for (int dx = 0; dx < width; dx++) {
+                    for (int dz = 0; dz < depth; dz++) {
+                        int surface = world.getHighestBlockYAt(x + dx, z + dz);
+                        heights[dx * depth + dz] = surface;
+                        Material top = world.getBlockAt(x + dx, surface, z + dz).getType();
+                        if (top == Material.WATER || top == Material.LAVA) wet++;
+                    }
+                }
+                int maxDelta = Math.max(0, plugin.getConfig().getInt("generation.max-terrain-delta", 4));
+                OptionalInt validBase = PlacementModeCalculator.baseY(heights, structureHeight, maxDelta,
+                        placementMode(structureName),
+                        Math.max(0, plugin.getConfig().getInt("generation.sky-clearance", 12)),
+                        Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3)));
+                if (validBase.isEmpty()) continue;
+
+                int[] surroundings = new int[2 * width + 2 * depth + 4];
+                int index = 0;
+                for (int dx = -1; dx <= width; dx++) {
+                    surroundings[index++] = world.getHighestBlockYAt(x + dx, z - 1);
+                    surroundings[index++] = world.getHighestBlockYAt(x + dx, z + depth);
+                }
+                for (int dz = 0; dz < depth; dz++) {
+                    surroundings[index++] = world.getHighestBlockYAt(x - 1, z + dz);
+                    surroundings[index++] = world.getHighestBlockYAt(x + width, z + dz);
+                }
+                int[] perimeter = Arrays.copyOf(surroundings, index);
+                double score = TerrainFitScorer.score(heights, width, depth, perimeter, wet);
+                if (score < bestScore) {
+                    bestScore = score;
+                    best = new int[]{x, z};
+                }
+            } catch (RuntimeException ex) {
+                // A single unavailable or out-of-range sample must not abort the chunk pass.
+            }
+        }
+        return best;
     }
 
-    private OptionalInt terrainBaseY(World world, int startX, int startZ, int width, int depth) {
-        int maxDelta = plugin.getConfig().getInt("generation.max-terrain-delta", 4);
+    /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
+    public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
+                                          int structureHeight) {
+        return findPlacementBaseY(world, startX, startZ, width, depth, structureHeight, null);
+    }
+
+    public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
+                                          int structureHeight, String structureName) {
+        if (world == null || width < 1 || depth < 1 || structureHeight < 1) return OptionalInt.empty();
+        int maxDelta = Math.max(0, plugin.getConfig().getInt("generation.max-terrain-delta", 4));
         int[] surfaceHeights = new int[Math.multiplyExact(width, depth)];
         int index = 0;
         for (int x = 0; x < width; x++) {
@@ -411,7 +488,26 @@ public final class GenerationEngine implements Listener {
                 surfaceHeights[index++] = world.getHighestBlockYAt(startX + x, startZ + z);
             }
         }
-        return TerrainBaseCalculator.baseY(surfaceHeights, maxDelta);
+        return PlacementModeCalculator.baseY(surfaceHeights, structureHeight, maxDelta, placementMode(structureName),
+                Math.max(0, plugin.getConfig().getInt("generation.sky-clearance", 12)),
+                Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3)));
+    }
+
+    /** Compatibility helper for callers that only need a surface base. */
+    public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
+        return findPlacementBaseY(world, startX, startZ, width, depth, 1);
+    }
+
+    private PlacementModeCalculator.Mode placementMode(String structureName) {
+        String configured = structureName == null ? null : store.placementMode(structureName);
+        if (configured == null) configured = plugin.getConfig().getString("generation.placement-mode", "LAND");
+        try {
+            return PlacementModeCalculator.Mode.valueOf(
+                    configured == null ? "LAND" : configured.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException ex) {
+            plugin.getLogger().warning("Invalid generation.placement-mode '" + configured + "'; using LAND.");
+            return PlacementModeCalculator.Mode.LAND;
+        }
     }
 
     private void reject(Map<String, Integer> rejections, String reason) {
@@ -421,6 +517,24 @@ public final class GenerationEngine implements Listener {
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
                               StructureRotation rotation, Mirror mirror) {
         World world = at.getWorld();
+        if (placementMode(structure.name()) == PlacementModeCalculator.Mode.UNDERGROUND) {
+            int cover = Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3));
+            int roofStart = at.getBlockY() + structure.height();
+            if (roofStart < world.getMinHeight() || roofStart + cover > world.getMaxHeight()) return false;
+            // Do not place underground structures into caves or ravines: every column must
+            // have the configured number of solid, non-liquid roof blocks above the build.
+            for (int x = 0; x < StructureTransform.transformedWidth(
+                    structure.width(), structure.depth(), rotation); x++) {
+                for (int z = 0; z < StructureTransform.transformedDepth(
+                        structure.width(), structure.depth(), rotation); z++) {
+                    for (int offsetY = 0; offsetY < cover; offsetY++) {
+                        Material roof = world.getBlockAt(at.getBlockX() + x, roofStart + offsetY,
+                                at.getBlockZ() + z).getType();
+                        if (!roof.isSolid() || roof == Material.WATER || roof == Material.LAVA) return false;
+                    }
+                }
+            }
+        }
         for (var entry : structure.blocks()) {
             Material material;
             try {
@@ -452,7 +566,7 @@ public final class GenerationEngine implements Listener {
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
         data.set("locations", new ArrayList<>(generated));
         data.set("attempted", new ArrayList<>(attempted));
-        data.set("recent-structures", new ArrayList<>(recentStructures));
+        data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
         data.set("footprints", new ArrayList<>(savedFootprints.values()));
         try {
             Files.createDirectories(ledger.getParentFile().toPath());
@@ -495,7 +609,7 @@ public final class GenerationEngine implements Listener {
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         loadFootprints();
-        recentStructures.addAll(data.getStringList("recent-structures"));
+        for (String name : data.getStringList("recent-structures")) recentStructures.add(new RecentStructureUse(name));
     }
 
     public void retryCurrentChunk(Chunk chunk) {
@@ -520,9 +634,9 @@ public final class GenerationEngine implements Listener {
         attempted.add(chunkKey);
         spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
+        RecentStructureUse recentUse = recordStructureUse(structureName);
         manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>())
-                .addFirst(new ManualPlacement(chunkKey, structureName));
-        recordStructureUse(structureName);
+                .addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
         save();
     }
 
@@ -546,22 +660,26 @@ public final class GenerationEngine implements Listener {
             spacingIndex.addLocation(world, x, z);
             footprintIndex.add(world, x, z, width, depth);
         }
-        for (int i = recentStructures.size() - 1; i >= 0; i--) {
-            if (recentStructures.get(i).equalsIgnoreCase(placement.structureName())) {
-                recentStructures.remove(i);
-                break;
-            }
-        }
+        // Remove only the cooldown event created by this exact manual placement.
+        recentStructures.remove(placement.recentUse());
         save();
         return true;
     }
 
-    private record ManualPlacement(String chunkKey, String structureName) {}
+    private record ManualPlacement(String chunkKey, String structureName, RecentStructureUse recentUse) {}
 
-    private void recordStructureUse(String structureName) {
-        recentStructures.add(structureName);
+    private record RecentStructureUse(String name) {}
+
+    private RecentStructureUse recordStructureUse(String structureName) {
+        RecentStructureUse use = new RecentStructureUse(structureName);
+        recentStructures.add(use);
         // Bound ledger growth while preserving enough history for repeat protection.
         if (recentStructures.size() > 100) recentStructures.subList(0, recentStructures.size() - 100).clear();
+        return use;
+    }
+
+    private List<String> recentStructureNames() {
+        return recentStructures.stream().map(RecentStructureUse::name).toList();
     }
 
     public int generatedCount() { return generated.size(); }

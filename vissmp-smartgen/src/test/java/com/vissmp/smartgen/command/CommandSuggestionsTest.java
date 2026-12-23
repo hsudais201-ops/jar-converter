@@ -28,6 +28,18 @@ class CommandSuggestionsTest {
                 new String[]{"capture", "castle", "con"}, List.of("castle")));
     }
 
+    @Test void suggestsLootMarkAndUnmarkActions() {
+        assertEquals(List.of("mark", "unmark"), CommandSuggestions.complete(
+                new String[]{"loot", ""}, List.of()));
+        assertEquals(List.of("mark"), CommandSuggestions.complete(
+                new String[]{"loot", "m"}, List.of()));
+    }
+
+    @Test void suggestsUndoableWorldRemovalConfirmation() {
+        assertEquals(List.of("confirm"), CommandSuggestions.complete(
+                new String[]{"remove", "con"}, List.of()));
+    }
+
     @Test void suggestsDeleteConfirmationToken() {
         assertEquals(List.of("confirm"), CommandSuggestions.complete(
                 new String[]{"delete", "castle", "con"}, List.of("castle")));
@@ -48,6 +60,28 @@ class CommandSuggestionsTest {
                 new String[]{"tune", "rotation", "R"}, List.of()));
         assertEquals(List.of("true"), CommandSuggestions.complete(
                 new String[]{"tune", "mirror", "t"}, List.of()));
+    }
+
+    @Test void suggestsPlacementModesForTuning() {
+        assertEquals(List.of("SKY", "LAND", "UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"tune", "mode", ""}, List.of()));
+        assertEquals(List.of("UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"tune", "mode", "u"}, List.of()));
+    }
+
+    @Test void suggestsStructureNamesAndPlacementModesForModeCommand() {
+        assertEquals(List.of("Castle", "Dungeon"), CommandSuggestions.complete(
+                new String[]{"mode", ""}, List.of("Castle", "Dungeon")));
+        assertEquals(List.of("SKY", "LAND", "UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"mode", "Castle", ""}, List.of("Castle", "Dungeon")));
+        assertEquals(List.of("UNDERGROUND"), CommandSuggestions.complete(
+                new String[]{"mode", "Castle", "u"}, List.of("Castle", "Dungeon")));
+    }
+
+    @Test void suggestsEveryAvailableMobTypeForMobProfiles() {
+        assertEquals(List.of("COD", "COW"), CommandSuggestions.complete(
+                new String[]{"mobs", "Castle", "add", "C"}, List.of("Castle"),
+                List.of("COW", "COD", "ZOMBIE")));
     }
 
     @Test void returnsNoSuggestionsForUnknownOrExcessArguments() {

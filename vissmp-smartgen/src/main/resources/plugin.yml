@@ -1,5 +1,5 @@
 name: VisSMP-SmartGen
-version: 1.2.0
+version: 1.3.0
 main: com.vissmp.smartgen.VisSMP
 api-version: '1.21'
 authors: [Flame Labs]
@@ -7,7 +7,7 @@ description: Custom structure capture, management and intelligent world placemen
 commands:
   vissmpgen:
     description: Manage VisSMP SmartGen structures and generation.
-    usage: /vissmpgen <pos1|pos2|copy|capture|import|imports|test|spawn|paste|generate|random|undo|tune|retry|list|info|delete|reload|status>
+    usage: /vissmpgen <pos1|pos2|loot|mobs|mobtypes|remove|copy|capture|import|imports|test|spawn|paste|generate|random|undo|tune|retry|list|info|delete|reload|status>
     aliases: [smartgen, vsg]
 permissions:
   vissmpgen.admin:

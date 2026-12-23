@@ -11,7 +11,11 @@ generation:
   min-spacing: 300
   # Skip the most recently placed structure types when alternatives are available.
   structure-repeat-cooldown: 3
-  # Number of random positions tested for each selected structure type.
+  # Number of best-fit terrain samples checked for each placement attempt (1-64).
+  terrain-search-samples: 20
+  # Approximate maximum footprint columns sampled per candidate (at least one full sample is required).
+  max-terrain-sample-blocks: 200000
+  # Number of placement attempts per selected structure type after terrain ranking.
   placement-attempts-per-structure: 4
   # Weighted candidates checked at most once each per chunk attempt.
   max-candidates-per-chunk: 5
@@ -19,6 +23,10 @@ generation:
   debug-placement: false
   # Reject placements whose horizontal footprint intersects a recorded structure.
   prevent-overlap: true
+  # SKY: above the highest point; LAND: median surface; UNDERGROUND: below the lowest surface with a natural roof.
+  placement-mode: LAND
+  sky-clearance: 12
+  underground-cover: 3
   max-terrain-delta: 4
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
@@ -60,7 +68,28 @@ undo:
 selection:
   max-blocks: 50000
   wand-material: GOLDEN_AXE
+loot:
+  # Automatically randomize captured chests, trapped chests, barrels and shulker boxes.
+  # Only the saved structure snapshot is marked; the original world inventory is untouched.
+  auto-detect: true
+  min-items: 3
+  max-items: 8
+  max-stack-size: 4
+  # Relative weights: default 70:22:7:1 (common items are much more likely than epic items).
+  rarity-weights:
+    common: 70
+    uncommon: 22
+    rare: 7
+    epic: 1
+  # By default, SmartGen discovers items from Paper's actual vanilla ItemMeta rarity.
+  # Optional custom overrides: add material names under items.common/uncommon/rare/epic.
+  # If a tier list is non-empty, it replaces automatic discovery for that tier.
 storage:
   save-generated-locations: true
 messages:
   prefix: '&8[&6SmartGen&8] &r'
+
+mobs:
+  # Global per-structure spawn count bounds; mob profiles are stored separately per structure.
+  min-per-structure: 5
+  max-per-structure: 20

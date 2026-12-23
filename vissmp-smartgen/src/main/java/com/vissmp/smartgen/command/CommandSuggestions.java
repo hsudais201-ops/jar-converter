@@ -11,8 +11,8 @@ import java.util.Set;
 public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
-            "pos1", "pos2", "random", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune", "undo"
+            "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
+            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
@@ -20,10 +20,10 @@ public final class CommandSuggestions {
     private static final List<String> MIRRORS = List.of("NONE", "LEFT_RIGHT", "FRONT_BACK");
     private static final List<String> TUNING_KEYS = List.of(
             "chance", "spacing", "mindistance", "maxdistance", "terrain",
-            "repeatcooldown", "attempts", "candidates", "rotation", "mirror"
+            "repeatcooldown", "attempts", "candidates", "rotation", "mirror", "mode"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
-            "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome"
+            "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome", "mode"
     );
     private static final Set<String> PLACEMENT_COMMANDS = Set.of(
             "test", "spawn", "paste", "generate"
@@ -32,13 +32,22 @@ public final class CommandSuggestions {
     private CommandSuggestions() {}
 
     public static List<String> complete(String[] args, Collection<String> structureNames) {
+        return complete(args, structureNames, List.of());
+    }
+
+    public static List<String> complete(String[] args, Collection<String> structureNames,
+                                        Collection<String> mobTypes) {
         if (args == null || args.length == 0) return COMMANDS;
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 1) return matching(COMMANDS, args[0]);
 
         if (args.length == 2) {
+            if (sub.equals("remove")) return matching(List.of("confirm"), args[1]);
+            if (sub.equals("mobs")) return matching(new ArrayList<String>() {{ add("limits"); addAll(sorted(structureNames)); }}, args[1]);
+            if (sub.equals("loot")) return matching(List.of("mark", "unmark"), args[1]);
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
+            if (sub.equals("mode")) return matching(sorted(structureNames), args[1]);
             if (sub.equals("undo")) return matching(List.of("1", "2", "3", "4", "5"), args[1]);
         }
 
@@ -48,13 +57,20 @@ public final class CommandSuggestions {
             if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
             if (sub.equals("biome")) return matching(List.of("all"), args[2]);
             if (sub.equals("rarity")) return matching(List.of("1.0"), args[2]);
+            if (sub.equals("mode")) return matching(List.of("SKY", "LAND", "UNDERGROUND"), args[2]);
             if (sub.equals("tune")) {
                 String setting = args[1].toLowerCase(Locale.ROOT);
                 if (setting.equals("rotation")) return matching(ROTATIONS, args[2]);
                 if (setting.equals("mirror")) return matching(List.of("true", "false"), args[2]);
+                if (setting.equals("mode")) return matching(List.of("SKY", "LAND", "UNDERGROUND"), args[2]);
             }
         }
 
+        if (sub.equals("mobs") && args.length == 3 && !args[1].equalsIgnoreCase("limits"))
+            return matching(List.of("list", "add", "remove", "clear"), args[2]);
+        if (sub.equals("mobs") && args.length == 4
+                && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove")))
+            return matching(sorted(mobTypes), args[3]);
         if (args.length == 4 && PLACEMENT_COMMANDS.contains(sub))
             return matching(MIRRORS, args[3]);
         return List.of();
