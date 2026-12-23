@@ -106,6 +106,61 @@ public final class StructureStore {
         yml.set("entities",entityRows); File out=StructureFileResolver.resolve(folder,name); if(!folder.exists())Files.createDirectories(folder.toPath()); saveAtomically(yml,out);
         Structure st=new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes));cache.put(name,st);return true;
     }
+
+    /** Imports a Sponge .schem file into SmartGen's native YAML structure store. */
+    public synchronized Structure importSchematic(String name) throws IOException {
+        if (!name.matches("[A-Za-z0-9_-]{1,32}"))
+            throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
+        File schematicsFolder = new File(plugin.getDataFolder(), "schematics");
+        Files.createDirectories(schematicsFolder.toPath());
+        File source = new File(schematicsFolder, name + ".schem");
+        if (!source.getCanonicalFile().toPath().startsWith(schematicsFolder.getCanonicalFile().toPath()))
+            throw new IOException("Invalid schematic path.");
+        if (!source.isFile()) throw new FileNotFoundException("Missing " + name + ".schem in plugins/VisSMP-SmartGen/schematics/.");
+        long maxBlocks = plugin.getConfig().getLong("selection.max-blocks", 50000);
+        SpongeSchematicReader.Parsed parsed = SpongeSchematicReader.read(source, maxBlocks);
+        StructureDataValidator.validate(name, parsed.width(), parsed.height(), parsed.length(),
+                parsed.blocks(), 1.0, Set.of());
+        Structure previous = cache.get(name);
+        double rarity = previous == null ? 1.0 : previous.rarity();
+        Set<String> biomes = previous == null ? Set.of() : previous.biomes();
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.set("name", name);
+        yaml.set("width", parsed.width());
+        yaml.set("height", parsed.height());
+        yaml.set("depth", parsed.length());
+        yaml.set("rarity", rarity);
+        yaml.set("biomes", new ArrayList<>(biomes));
+        List<Map<String,Object>> rows = new ArrayList<>(parsed.blocks().size());
+        for (BlockEntry entry : parsed.blocks()) {
+            Map<String,Object> row = new LinkedHashMap<>();
+            row.put("x", entry.x()); row.put("y", entry.y()); row.put("z", entry.z());
+            row.put("data", entry.data());
+            rows.add(row);
+        }
+        yaml.set("blocks", rows);
+        yaml.set("entities", List.of());
+        if (!folder.exists()) Files.createDirectories(folder.toPath());
+        File destination = StructureFileResolver.resolve(folder, name);
+        saveAtomically(yaml, destination);
+        Structure imported = new Structure(name, parsed.width(), parsed.height(), parsed.length(),
+                parsed.blocks(), List.of(), rarity, Set.copyOf(biomes));
+        cache.put(name, imported);
+        return imported;
+    }
+
+    /** Lists safe, importable Sponge schematic filenames without extensions. */
+    public synchronized List<String> availableSchematics() throws IOException {
+        File schematicsFolder = new File(plugin.getDataFolder(), "schematics");
+        Files.createDirectories(schematicsFolder.toPath());
+        File[] files = schematicsFolder.listFiles((dir, file) ->
+                file.toLowerCase(Locale.ROOT).endsWith(".schem") && new File(dir, file).isFile());
+        if (files == null) return List.of();
+        return Arrays.stream(files).map(file -> file.getName().substring(0, file.getName().length() - 6))
+                .filter(name -> name.matches("[A-Za-z0-9_-]{1,32}"))
+                .sorted(String.CASE_INSENSITIVE_ORDER).toList();
+    }
+
     public synchronized void loadAll(){
         cache.clear();
         try { Files.createDirectories(folder.toPath()); }
