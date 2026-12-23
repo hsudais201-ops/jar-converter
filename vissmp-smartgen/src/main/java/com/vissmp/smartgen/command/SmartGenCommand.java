@@ -53,6 +53,67 @@ public final class SmartGenCommand implements CommandExecutor {
                 try{store.delete(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
             }
+
+            case "test","spawn"->{
+                if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
+                var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure. Use /"+label+" list."));return true;}
+                StructureRotation rotation=StructureRotation.NONE;Mirror mirror=Mirror.NONE;
+                try{
+                    if(a.length>2)rotation=a[2].equalsIgnoreCase("RANDOM")
+                        ?new StructureRotation[]{StructureRotation.NONE,StructureRotation.CLOCKWISE_90,StructureRotation.CLOCKWISE_180,StructureRotation.COUNTERCLOCKWISE_90}[ThreadLocalRandom.current().nextInt(4)]
+                        :StructureRotation.valueOf(a[2].toUpperCase(Locale.ROOT));
+                    if(a.length>3)mirror=Mirror.valueOf(a[3].toUpperCase(Locale.ROOT));
+                }catch(IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cRotation: NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, RANDOM. Mirror: NONE, LEFT_RIGHT, FRONT_BACK."));return true;
+                }
+                Location at=p.getLocation().getBlock().getLocation();
+                String problem=engine.testPlacement(st,at,rotation,mirror);
+                if(problem!=null){sender.sendMessage(plugin.msg("&cTest failed: "+problem));return true;}
+                if(sub.equals("test")){
+                    sender.sendMessage(plugin.msg("&aTest passed: &f"+st.name()+" &acan fit here."));
+                    sender.sendMessage(plugin.msg("&7No blocks or entities were changed. Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
+                }else{
+                    try{store.paste(st,at,rotation,mirror,false);sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));}
+                    catch(Exception ex){sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));}
+                }
+            }
+            case "tune"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|rotation|mirror> <value>"));return true;}
+                String key=a[1].toLowerCase(Locale.ROOT),value=a[2];
+                try{
+                    switch(key){
+                        case "chance"->{
+                            double n=Double.parseDouble(value);
+                            if(!Double.isFinite(n)||n<0||n>1)throw new IllegalArgumentException("Chance must be between 0 and 1.");
+                            plugin.getConfig().set("generation.chance-per-chunk",n);
+                        }
+                        case "spacing","mindistance","maxdistance"->{
+                            double n=Double.parseDouble(value);
+                            if(!Double.isFinite(n)||n<0||n>10000000)throw new IllegalArgumentException("Distance must be between 0 and 10000000.");
+                            String path=key.equals("spacing")?"generation.min-spacing":"generation."+ (key.equals("mindistance")?"min-distance-from-spawn":"max-distance-from-spawn");
+                            plugin.getConfig().set(path,n);
+                            if(plugin.getConfig().getDouble("generation.min-distance-from-spawn")>plugin.getConfig().getDouble("generation.max-distance-from-spawn"))
+                                throw new IllegalArgumentException("Minimum spawn distance cannot exceed maximum distance.");
+                        }
+                        case "terrain"->{
+                            int n=Integer.parseInt(value);
+                            if(n<0||n>64)throw new IllegalArgumentException("Terrain delta must be between 0 and 64.");
+                            plugin.getConfig().set("generation.max-terrain-delta",n);
+                        }
+                        case "rotation"->{
+                            if(!value.equalsIgnoreCase("RANDOM"))StructureRotation.valueOf(value.toUpperCase(Locale.ROOT));
+                            plugin.getConfig().set("generation.rotation",value.toUpperCase(Locale.ROOT));
+                        }
+                        case "mirror"->{
+                            if(!value.equalsIgnoreCase("true")&&!value.equalsIgnoreCase("false"))throw new IllegalArgumentException("Mirror must be true or false.");
+                            plugin.getConfig().set("generation.random-mirror",Boolean.parseBoolean(value));
+                        }
+                        default->{sender.sendMessage(plugin.msg("&cUnknown setting. Use chance, spacing, mindistance, maxdistance, terrain, rotation or mirror."));return true;}
+                    }
+                    plugin.saveConfig();
+                    sender.sendMessage(plugin.msg("&aUpdated generation setting &f"+key+"&a to &f"+value+"&a."));
+                }catch(NumberFormatException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cInvalid setting: "+ex.getMessage()));}
+            }
             case "paste","generate"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" "+sub+" <name> [rotation|RANDOM] [mirror]"));return true;}
                 var st=store.get(a[1]);if(st==null){sender.sendMessage(plugin.msg("&cUnknown structure."));return true;}
@@ -71,5 +132,5 @@ public final class SmartGenCommand implements CommandExecutor {
             default->help(sender);
         }return true;
     }
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, paste <name> [rotation] [mirror], generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name>, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, capture <name>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], tune <setting> <value>, generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name>, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
 }
