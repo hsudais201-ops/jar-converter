@@ -92,7 +92,7 @@ public final class GenerationEngine implements Listener {
                         structure.width(), structure.depth(), rotation);
                 int footprintDepth = StructureTransform.transformedDepth(
                         structure.width(), structure.depth(), rotation);
-                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth);
+                int[] candidate = findBestTerrainCandidate(world, chunk, footprintWidth, footprintDepth, structure.height(), structure.name());
                 if (candidate == null) { reject(rejections, "terrain-fit"); continue; }
                 int x = candidate[0];
                 int z = candidate[1];
@@ -409,7 +409,7 @@ public final class GenerationEngine implements Listener {
      * with the smoothest transition to its surroundings. This avoids taking the first
      * merely-valid random point when a more natural clearing or plateau is nearby.
      */
-    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth) {
+    private int[] findBestTerrainCandidate(World world, Chunk chunk, int width, int depth,\n                                          int structureHeight, String structureName) {
         int samples = Math.max(1, Math.min(64,
                 plugin.getConfig().getInt("generation.terrain-search-samples", 20)));
         ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -429,6 +429,13 @@ public final class GenerationEngine implements Listener {
                         if (top == Material.WATER || top == Material.LAVA) wet++;
                     }
                 }
+                int maxDelta = Math.max(0, plugin.getConfig().getInt("generation.max-terrain-delta", 4));
+                OptionalInt validBase = PlacementModeCalculator.baseY(heights, structureHeight, maxDelta,
+                        placementMode(structureName),
+                        Math.max(0, plugin.getConfig().getInt("generation.sky-clearance", 12)),
+                        Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3)));
+                if (validBase.isEmpty()) continue;
+
                 int[] surroundings = new int[2 * width + 2 * depth + 4];
                 int index = 0;
                 for (int dx = -1; dx <= width; dx++) {
