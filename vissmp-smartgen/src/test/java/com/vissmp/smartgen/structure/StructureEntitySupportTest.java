@@ -30,6 +30,22 @@ class StructureEntitySupportTest {
     }
 
     @Test
+    void acceptsMobTypesWithSpeciesSpecificStateSupport() {
+        assertTrue(StructureStore.isSupportedEntityType("HORSE"));
+        assertTrue(StructureStore.isSupportedEntityType("CAT"));
+        assertTrue(StructureStore.isSupportedEntityType("WOLF"));
+        assertTrue(StructureStore.isSupportedEntityType("RABBIT"));
+        assertTrue(StructureStore.isSupportedEntityType("PARROT"));
+        assertTrue(StructureStore.isSupportedEntityType("FOX"));
+        assertTrue(StructureStore.isSupportedEntityType("AXOLOTL"));
+        assertTrue(StructureStore.isSupportedEntityType("FROG"));
+        assertTrue(StructureStore.isSupportedEntityType("GOAT"));
+        assertTrue(StructureStore.isSupportedEntityType("PANDA"));
+        assertTrue(StructureStore.isSupportedEntityType("LLAMA"));
+        assertTrue(StructureStore.isSupportedEntityType("TROPICAL_FISH"));
+    }
+
+    @Test
     void validatesPaintingFacingAndArtSeparatelyFromItemFrameRotation() {
         assertDoesNotThrow(() ->
                 StructureStore.validateEntityOrientation("PAINTING", "NORTH", "KEBAB"));
