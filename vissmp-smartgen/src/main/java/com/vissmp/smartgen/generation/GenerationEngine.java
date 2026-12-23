@@ -28,6 +28,7 @@ public final class GenerationEngine implements Listener {
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<String> recentStructures = new ArrayList<>();
+    private final Map<java.util.UUID, Deque<ManualPlacement>> manualPlacements = new HashMap<>();
     private final File ledger;
     private YamlConfiguration data;
 
@@ -501,7 +502,8 @@ public final class GenerationEngine implements Listener {
      * random generation, so later placements respect duplicate-chunk and spacing rules.
      * Call only after StructureStore.paste has completed successfully.
      */
-    public void recordManualPlacement(Location at, String structureName, int width, int depth) {
+    public void recordManualPlacement(java.util.UUID playerId, Location at, String structureName, int width, int depth) {
+        if (playerId == null) throw new IllegalArgumentException("A player id is required.");
         if (at == null || at.getWorld() == null) throw new IllegalArgumentException("A valid world location is required.");
         if (structureName == null || structureName.isBlank()) throw new IllegalArgumentException("A structure name is required.");
         String chunkKey = key(at.getWorld(), at.getBlockX() >> 4, at.getBlockZ() >> 4);
@@ -510,9 +512,43 @@ public final class GenerationEngine implements Listener {
         attempted.add(chunkKey);
         spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
+        manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>())
+                .addFirst(new ManualPlacement(chunkKey, structureName));
         recordStructureUse(structureName);
         save();
     }
+
+    /** Removes the most recent manual placement ledger entry for this player. */
+    public boolean undoLastManualPlacement(java.util.UUID playerId) {
+        Deque<ManualPlacement> stack = manualPlacements.get(playerId);
+        if (stack == null || stack.isEmpty()) return false;
+        ManualPlacement placement = stack.removeFirst();
+        if (stack.isEmpty()) manualPlacements.remove(playerId);
+        generated.remove(placement.chunkKey());
+        attempted.remove(placement.chunkKey());
+        savedFootprints.remove(placement.chunkKey());
+        spacingIndex.clear();
+        footprintIndex.clear();
+        for (Map<String, Object> row : savedFootprints.values()) {
+            String world = String.valueOf(row.get("world"));
+            int x = ((Number) row.get("x")).intValue();
+            int z = ((Number) row.get("z")).intValue();
+            int width = ((Number) row.get("width")).intValue();
+            int depth = ((Number) row.get("depth")).intValue();
+            spacingIndex.addLocation(world, x, z);
+            footprintIndex.add(world, x, z, width, depth);
+        }
+        for (int i = recentStructures.size() - 1; i >= 0; i--) {
+            if (recentStructures.get(i).equalsIgnoreCase(placement.structureName())) {
+                recentStructures.remove(i);
+                break;
+            }
+        }
+        save();
+        return true;
+    }
+
+    private record ManualPlacement(String chunkKey, String structureName) {}
 
     private void recordStructureUse(String structureName) {
         recentStructures.add(structureName);
