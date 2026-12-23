@@ -2,14 +2,10 @@
 
 A standalone custom structure capture and world-placement plugin for Paper 1.21.4 / Java 21. It does not depend on WorldEdit.
 
-## Verification and release packaging
-Run the automated compile and unit-test checks:
-```bash
-mvn test
-```
-This verifies the source and tests; it does **not** create a JAR. Release packaging is intentionally deferred until the feature set, compatibility checks and live Paper testing are complete. The eventual packaged file will be `target/VisSMP-SmartGen-1.0.0.jar`.
+## Test build and installation
+The GitHub Actions test-build workflow runs `mvn clean verify`, which compiles the plugin, runs unit tests and packages `target/VisSMP-SmartGen-1.0.0.jar`. It verifies that the archive contains `plugin.yml`, `config.yml` and the main plugin class, then uploads the JAR as the `VisSMP-SmartGen-1.0.0-test` workflow artifact (14-day retention). Download it from the successful workflow run's **Artifacts** section.
 
-After a release build is approved, install its JAR in `plugins/`, restart Paper, then edit `plugins/VisSMP-SmartGen/config.yml`.
+This is a test build, not a production release. The automated tests do not replace testing on a real Paper server. Install the JAR in `plugins/` on a disposable Paper 1.21.4 / Java 21 server, restart, then edit `plugins/VisSMP-SmartGen/config.yml`. Back up the world first.
 
 ## Capture a build
 1. Hold the configured selection wand (default: golden axe).
