@@ -79,8 +79,7 @@ class CommandSuggestionsTest {
     }
 
     @Test void suggestsEveryAvailableMobTypeForMobProfiles() {
-        assertEquals(List.of("COW", "COD", "ZOMBIE").stream().filter(v -> v.startsWith("C"))
-                        .toList(), CommandSuggestions.complete(
+        assertEquals(List.of("COD", "COW"), CommandSuggestions.complete(
                 new String[]{"mobs", "Castle", "add", "C"}, List.of("Castle"),
                 List.of("COW", "COD", "ZOMBIE")));
     }
