@@ -120,7 +120,7 @@ public final class StructureStore {
             List<BlockEntry> entries=new ArrayList<>(rawBlocks.size());
             for(Object raw:rawBlocks){
                 if(!(raw instanceof Map<?,?> m))throw new IllegalArgumentException("Invalid block entry.");
-                int x=requiredInt(m.get("x")),by=requiredInt(m.get("y")),z=requiredInt(m.get("z"));
+                int x=requiredInt(m,"x"),by=requiredInt(m,"y"),z=requiredInt(m,"z");
                 Object data=m.get("data");
                 if(!(data instanceof String blockData))throw new IllegalArgumentException("Missing block data.");
                 String inventory=m.get("inventory") instanceof String v?v:null;
