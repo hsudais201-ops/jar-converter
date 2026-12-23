@@ -224,19 +224,6 @@ public final class GenerationEngine implements Listener {
         }
     }
 
-    private StructureStore.Structure weighted(List<StructureStore.Structure> list) {
-        int cooldown = Math.max(0, plugin.getConfig().getInt("generation.structure-repeat-cooldown", 3));
-        List<StructureStore.Structure> eligible = StructureCooldown.filter(
-                list, StructureStore.Structure::name, recentStructures, cooldown);
-        double total = eligible.stream().mapToDouble(StructureStore.Structure::rarity).sum();
-        if (total <= 0) return null;
-        double roll = ThreadLocalRandom.current().nextDouble(total);
-        for (var structure : eligible) {
-            roll -= structure.rarity();
-            if (roll <= 0) return structure;
-        }
-        return eligible.get(eligible.size() - 1);
-    }
 
     private boolean withinSpawnDistance(Location at, Location spawn) {
         double distanceSquared = at.distanceSquared(spawn);
