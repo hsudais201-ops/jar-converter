@@ -221,8 +221,7 @@ public final class MobSpawnManager {
     }
 
     private static boolean isHazard(Material material) {
-        return material == null || material.isAir() == false && (
-                material == Material.WATER || SPAWN_HAZARDS.contains(material));
+        return material == null || material == Material.WATER || SPAWN_HAZARDS.contains(material);
     }
 
     static boolean requiresWater(EntityType type) {
