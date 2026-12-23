@@ -140,10 +140,14 @@ public final class GenerationEngine implements Listener {
                 }
             }
         }
-        plugin.getLogger().info("SmartGen found no safe placement in chunk "
+        String diagnostic = "SmartGen found no safe placement in chunk "
                 + world.getName() + " " + chunk.getX() + " " + chunk.getZ()
                 + "; tested " + testedPositions + " position(s), rejection reasons: "
-                + (rejections.isEmpty() ? "none" : rejections) + ".");
+                + (rejections.isEmpty() ? "none" : rejections) + ".";
+        if (plugin.getConfig().getBoolean("generation.debug-placement", false))
+            plugin.getLogger().info(diagnostic);
+        else
+            plugin.getLogger().fine(diagnostic);
 
     }
 
