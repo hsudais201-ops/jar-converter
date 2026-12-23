@@ -224,7 +224,38 @@ public final class StructureStore {
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
         }catch(Exception ex){plugin.getLogger().warning("Skipped invalid structure "+f.getName()+": "+ex.getMessage());}
+        if (plugin.getConfig().getBoolean("schematics.auto-import", true)) {
+            autoImportSchematics();
+        }
     }
+
+    /**
+     * Automatically registers uploaded Sponge schematics as natural-generation candidates.
+     * Existing saved structures are left untouched; use the explicit import command with
+     * confirmation when intentionally replacing a saved structure from a schematic.
+     */
+    public synchronized int autoImportSchematics() {
+        if (!plugin.getConfig().getBoolean("schematics.auto-import", true)) return 0;
+        int imported = 0;
+        try {
+            for (String name : availableSchematics()) {
+                if (cache.containsKey(name)) continue;
+                try {
+                    Structure structure = importSchematic(name);
+                    imported++;
+                    plugin.getLogger().info("Auto-imported schematic '" + structure.name()
+                            + "' (" + structure.width() + "x" + structure.height() + "x"
+                            + structure.depth() + ") as a natural-generation candidate.");
+                } catch (Exception ex) {
+                    plugin.getLogger().warning("Could not auto-import schematic '" + name + "': " + ex.getMessage());
+                }
+            }
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Could not scan schematic folder for automatic import: " + ex.getMessage());
+        }
+        return imported;
+    }
+
     /** Writes a complete YAML snapshot before replacing the previous valid file. */
     private static void saveAtomically(YamlConfiguration yaml, File destination) throws IOException {
         File parent = destination.getParentFile();
