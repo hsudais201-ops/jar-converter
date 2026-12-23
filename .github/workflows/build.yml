@@ -142,6 +142,50 @@ jobs:
 
           print("Applied overflow-safe XP accumulation and regression test")
 
+          # Route worker block changes through Bukkit's break event so protection
+          # plugins (WorldGuard, claims, etc.) can veto the operation for the owner.
+          helper = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/work/WorkerProtection.java"
+          helper.write_text("""package com.flamelabs.flamepals.work;
+
+import com.flamelabs.flamepals.FlamePalsPlugin;
+import org.bukkit.block.Block;
+import org.bukkit.entity.Player;
+import org.bukkit.event.block.BlockBreakEvent;
+
+/** Uses the server's normal block-break protection pipeline before a worker edits a block. */
+public final class WorkerProtection {
+    private WorkerProtection() {}
+
+    public static boolean canModify(FlamePalsPlugin plugin, Player owner, Block block) {
+        if (plugin == null || owner == null || block == null || !owner.isOnline()) return false;
+        BlockBreakEvent event = new BlockBreakEvent(block, owner);
+        plugin.getServer().getPluginManager().callEvent(event);
+        return !event.isCancelled();
+    }
+}
+""")
+
+          worker_files = {
+              "ResourceWorkService.java": (
+                  "            String harvestedType = block.getType().name();",
+                  "            if (!WorkerProtection.canModify(plugin, owner, block)) continue;\\n            String harvestedType = block.getType().name();",
+              ),
+              "FarmWorkService.java": (
+                  "            if (!WorkRules.isMature(type, crop.getAge(), crop.getMaximumAge())) continue;",
+                  "            if (!WorkRules.isMature(type, crop.getAge(), crop.getMaximumAge())) continue;\\n            if (!WorkerProtection.canModify(plugin, owner, block)) continue;",
+              ),
+          }
+          for filename, (old, new) in worker_files.items():
+              path = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/work" / filename
+              source_text = path.read_text()
+              if old not in source_text:
+                  raise SystemExit(f"Worker protection insertion point missing in {filename}")
+              if "WorkerProtection.canModify" not in source_text:
+                  path.write_text(source_text.replace(old, new, 1))
+
+          print("Added Bukkit BlockBreakEvent protection checks to worker harvesting")
+
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
