@@ -99,7 +99,9 @@ public final class StructureStore {
                 entities.add(new EntityEntry("PAINTING",rx,ry,rz,at.getYaw(),at.getPitch(),null,false,
                     painting.isInvulnerable(),painting.hasGravity(),false,false,false,
                     painting.getFacing().name(),painting.getArt().name(),null,null));
-            }else if(entity instanceof LivingEntity living && !(entity instanceof ArmorStand)){
+            }else if(entity instanceof LivingEntity living
+                    && !(entity instanceof ArmorStand)
+                    && isSupportedEntityType(entity.getType().name())){
                 EntityEquipment equipment=living.getEquipment();
                 ItemStack[] gear=equipment==null?new ItemStack[0]:new ItemStack[]{
                     equipment.getHelmet(),equipment.getChestplate(),equipment.getLeggings(),
@@ -248,11 +250,14 @@ public final class StructureStore {
                     validateEntityOrientation(type,facing,itemRotation);
                 else if(!isSupportedEntityType(type))
                     throw new IllegalArgumentException("Unsupported entity type: "+type);
+                String mobData=m.get("mobData") instanceof String mob?mob:null;
+                if(mobData!=null && mobData.length()>16_384)
+                    throw new IllegalArgumentException("Mob-specific entity data exceeds the 16 KiB limit.");
                 entities.add(new EntityEntry(type,ex,ey,ez,yaw,pitch,m.get("customName") instanceof String v?v:null,
                     Boolean.TRUE.equals(m.get("customNameVisible")),Boolean.TRUE.equals(m.get("invulnerable")),
                     !Boolean.FALSE.equals(m.get("gravity")),Boolean.TRUE.equals(m.get("small")),
                     Boolean.TRUE.equals(m.get("arms")),!Boolean.FALSE.equals(m.get("basePlate")),facing,itemRotation,itemData,
-                    m.get("mobData") instanceof String mob?mob:null));
+                    mobData));
             }
             if(cache.containsKey(name))throw new IllegalArgumentException("Duplicate structure name.");
             cache.put(name,new Structure(name,width,height,depth,List.copyOf(entries),List.copyOf(entities),rarity,Set.copyOf(biomes)));
