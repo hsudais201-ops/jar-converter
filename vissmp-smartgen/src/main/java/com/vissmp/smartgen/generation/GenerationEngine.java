@@ -134,7 +134,7 @@ public final class GenerationEngine implements Listener {
 
                 try {
                     store.paste(structure, at, rotation, mirror, false);
-                    int mobsSpawned = plugin.mobSpawns().spawnForGeneratedStructure(
+                    int mobsSpawned = plugin.mobSpawns().spawnSafely(
                             structure, at, footprintWidth, footprintDepth);
                     if (mobsSpawned > 0) plugin.getLogger().info("Spawned " + mobsSpawned
                             + " configured mob(s) inside generated structure " + structure.name() + ".");
