@@ -22,6 +22,24 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         if(a.length==0){help(sender);return true;}
         String sub=a[0].toLowerCase(Locale.ROOT);
         if(sub.equals("list")){sender.sendMessage(plugin.msg("&eSaved structures ("+store.count()+"):"));for(var s:store.all())sender.sendMessage(plugin.msg("&f"+s.name()+" &7- "+s.width()+"x"+s.height()+"x"+s.depth()+" &8rarity="+s.rarity()));return true;}
+        if(sub.equals("imports")){
+            try{
+                var files=store.availableSchematics();
+                sender.sendMessage(plugin.msg("&eAvailable .schem files ("+files.size()+"):"));
+                if(files.isEmpty()) sender.sendMessage(plugin.msg("&7Upload .schem files to plugins/VisSMP-SmartGen/schematics/."));
+                else for(String file:files) sender.sendMessage(plugin.msg("&f"+file+" &7- import with /"+label+" import "+file));
+            }catch(IOException ex){sender.sendMessage(plugin.msg("&cCould not list schematics: "+ex.getMessage()));}
+            return true;
+        }
+        if(sub.equals("import")){
+            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename>"));return true;}
+            try{
+                var imported=store.importSchematic(a[1]);
+                sender.sendMessage(plugin.msg("&aImported &f"+imported.name()+" &aschematic ("+imported.width()+"x"+imported.height()+"x"+imported.depth()+")."));
+                sender.sendMessage(plugin.msg("&7It is now saved in SmartGen and available to world generation."));
+            }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cSchematic import failed: "+ex.getMessage()));}
+            return true;
+        }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
         if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
