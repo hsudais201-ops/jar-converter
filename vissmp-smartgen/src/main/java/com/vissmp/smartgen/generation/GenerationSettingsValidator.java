@@ -21,6 +21,20 @@ public final class GenerationSettingsValidator {
                     number(raw, 0, 10_000_000, "Minimum distance must be between 0 and 10000000."));
             case "maxdistance" -> new Setting("generation.max-distance-from-spawn",
                     number(raw, 0, 10_000_000, "Maximum distance must be between 0 and 10000000."));
+            case "attempts" -> {
+                int n;
+                try { n = Integer.parseInt(raw); }
+                catch (NumberFormatException ex) { throw new IllegalArgumentException("Attempts must be an integer."); }
+                if (n < 1 || n > 16) throw new IllegalArgumentException("Attempts must be between 1 and 16.");
+                yield new Setting("generation.placement-attempts-per-structure", n);
+            }
+            case "candidates" -> {
+                int n;
+                try { n = Integer.parseInt(raw); }
+                catch (NumberFormatException ex) { throw new IllegalArgumentException("Candidates must be an integer."); }
+                if (n < 1 || n > 20) throw new IllegalArgumentException("Candidates must be between 1 and 20.");
+                yield new Setting("generation.max-candidates-per-chunk", n);
+            }
             case "repeatcooldown" -> {
                 int n;
                 try { n = Integer.parseInt(raw); }
@@ -48,7 +62,7 @@ public final class GenerationSettingsValidator {
                     throw new IllegalArgumentException("Mirror must be true or false.");
                 yield new Setting("generation.random-mirror", Boolean.parseBoolean(raw));
             }
-            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, rotation or mirror.");
+            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation or mirror.");
         };
     }
 
