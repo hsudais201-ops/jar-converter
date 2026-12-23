@@ -70,8 +70,13 @@ public final class SmartGenCommand implements CommandExecutor {
                 String problem=engine.testPlacement(st,at,rotation,mirror);
                 if(problem!=null){sender.sendMessage(plugin.msg("&cTest failed: "+problem));return true;}
                 if(sub.equals("test")){
+                    engine.showPlacementPreview(st,at,rotation,mirror);
+                    int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
+                    int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
                     sender.sendMessage(plugin.msg("&aTest passed: &f"+st.name()+" &acan fit here."));
-                    sender.sendMessage(plugin.msg("&7No blocks or entities were changed. Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
+                    sender.sendMessage(plugin.msg("&7Preview: "+width+"x"+st.height()+"x"+depth+" at "+at.getBlockX()+", "+at.getBlockY()+", "+at.getBlockZ()+" in "+at.getWorld().getName()+"."));
+                    sender.sendMessage(plugin.msg("&7Temporary outline shown with particles. No blocks or entities were changed."));
+                    sender.sendMessage(plugin.msg("&7Use /"+label+" spawn "+st.name()+" "+rotation+" "+mirror+" to place it."));
                 }else{
                     try{
                         store.paste(st,at,rotation,mirror,false);
