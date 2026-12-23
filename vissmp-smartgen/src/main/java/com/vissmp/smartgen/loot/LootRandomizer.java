@@ -75,10 +75,30 @@ public final class LootRandomizer {
     }
 
     private static List<Material> pool(VisSMP plugin, LootRarity tier) {
+        List<String> overrides = plugin.getConfig().getStringList(
+                "loot.items." + tier.name().toLowerCase(java.util.Locale.ROOT));
         List<Material> materials = new ArrayList<>();
-        for (String name : plugin.getConfig().getStringList("loot.items." + tier.name().toLowerCase(java.util.Locale.ROOT))) {
-            Material material = Material.matchMaterial(name);
-            if (material != null && material.isItem() && !material.isAir()) materials.add(material);
+        if (!overrides.isEmpty()) {
+            for (String name : overrides) {
+                Material material = Material.matchMaterial(name);
+                if (material != null && material.isItem() && !material.isAir()) materials.add(material);
+            }
+            return materials;
+        }
+
+        // Use Paper's actual vanilla item rarity instead of maintaining a guessed material list.
+        for (Material material : Material.values()) {
+            if (!material.isItem() || material.isAir() || material.isLegacy()) continue;
+            String rarity;
+            try {
+                var meta = new ItemStack(material).getItemMeta();
+                rarity = meta != null && meta.hasRarity()
+                        ? meta.getRarity().name()
+                        : material.getItemRarity().name();
+            } catch (RuntimeException ignored) {
+                continue;
+            }
+            if (tier.name().equalsIgnoreCase(rarity)) materials.add(material);
         }
         return materials;
     }
