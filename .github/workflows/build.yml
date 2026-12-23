@@ -112,7 +112,7 @@ jobs:
           if "addExperienceSafely" not in progression_text:
               progression_text = progression_text.replace(
                   "    public static long trainingXpReward(",
-                  method + "\\n    public static long trainingXpReward(",
+                  method + "\n    public static long trainingXpReward(",
                   1,
               )
               progression.write_text(progression_text)
@@ -137,7 +137,7 @@ jobs:
               }
           """
           if "accumulatedExperienceSaturatesInsteadOfOverflowing" not in test_text:
-              test_text = test_text.replace("\\n}", "\\n" + test_method + "\\n}", 1)
+              test_text = test_text.replace("\n}", "\n" + test_method + "\n}", 1)
               test_source.write_text(test_text)
 
           print("Applied overflow-safe XP accumulation and regression test")
