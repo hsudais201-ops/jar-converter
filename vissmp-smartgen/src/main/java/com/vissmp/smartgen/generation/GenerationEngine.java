@@ -750,6 +750,7 @@ public final class GenerationEngine implements Listener {
     }
 
     public int biomeGenerationCount(String structure,String biome){return biomeGenerationCounts.getOrDefault(BiomeQuotaRules.countKey(structure,biome),0);}
+    public void clearBiomeGenerationCounts(String structure){BiomeQuotaRules.clearStructure(biomeGenerationCounts,structure);save();}
     public int generatedCount() { return generated.size(); }
     public int attemptedCount() { return attempted.size(); }
 }
