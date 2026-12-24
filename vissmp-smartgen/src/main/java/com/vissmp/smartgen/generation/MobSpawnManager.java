@@ -45,7 +45,8 @@ public final class MobSpawnManager {
 
     public synchronized List<String> selected(String structure) {
         String canonical = canonicalStructureName(structure);
-        return canonical == null ? List.of() : profiles.getStringList("structures." + canonical + ".mobs");
+        return canonical == null ? List.of()
+                : profiles.getStringList("structures." + profileKey(canonical) + ".mobs");
     }
 
     public synchronized void add(String structure, String rawType) throws IOException {
@@ -54,7 +55,7 @@ public final class MobSpawnManager {
         List<String> values = new ArrayList<>(selected(canonical));
         if (!values.contains(type.name())) values.add(type.name());
         values.sort(String.CASE_INSENSITIVE_ORDER);
-        profiles.set("structures." + canonical + ".mobs", values);
+        profiles.set("structures." + profileKey(canonical) + ".mobs", values);
         save();
     }
 
@@ -69,7 +70,7 @@ public final class MobSpawnManager {
 
     public synchronized void clear(String structure) throws IOException {
         String canonical = requireStructure(structure);
-        profiles.set("structures." + canonical + ".mobs", null);
+        profiles.set("structures." + profileKey(canonical) + ".mobs", null);
         save();
     }
 
@@ -245,6 +246,16 @@ public final class MobSpawnManager {
         catch (RuntimeException ex) { throw new IllegalArgumentException("Unknown mob type: " + raw); }
         if (!isAllowed(type)) throw new IllegalArgumentException("That entity is not selectable (bosses and non-mobs are excluded).");
         return type;
+    }
+
+    private String profileKey(String canonicalName) {
+        var section = profiles.getConfigurationSection("structures");
+        if (section != null) {
+            for (String key : section.getKeys(false)) {
+                if (key.equalsIgnoreCase(canonicalName)) return key;
+            }
+        }
+        return canonicalName;
     }
 
     private String canonicalStructureName(String name) {
