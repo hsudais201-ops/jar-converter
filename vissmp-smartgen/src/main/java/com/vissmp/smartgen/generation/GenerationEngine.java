@@ -4,6 +4,7 @@ import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.structure.StructureTransform;
 import org.bukkit.*;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.event.*;
@@ -277,7 +278,7 @@ public final class GenerationEngine implements Listener {
             return "The target Y does not match the configured " + placementMode(structure.name()).name().toLowerCase(Locale.ROOT)
                     + " placement height; use the automatically selected placement height.";
         if (!spaceOkay(at, structure, rotation, mirror))
-            return "The target area is blocked, contains protected liquids, or is not replaceable.";
+            return "The target area is blocked, contains protected liquids, overlaps an existing entity, or is not replaceable.";
         if (!structure.biomes().isEmpty()
                 && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
@@ -568,6 +569,17 @@ public final class GenerationEngine implements Listener {
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
                               StructureRotation rotation, Mirror mirror) {
         World world = at.getWorld();
+        int footprintWidth = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int footprintDepth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        BoundingBox footprint = new BoundingBox(at.getBlockX(), at.getBlockY(), at.getBlockZ(),
+                at.getBlockX() + (double) footprintWidth, at.getBlockY() + (double) structure.height(),
+                at.getBlockZ() + (double) footprintDepth);
+        Location center = at.clone().add(footprintWidth / 2.0, structure.height() / 2.0, footprintDepth / 2.0);
+        // Do not place a structure through a player, mob, item frame, or dropped item.
+        for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center,
+                footprintWidth / 2.0 + 2.0, structure.height() / 2.0 + 2.0, footprintDepth / 2.0 + 2.0)) {
+            if (entity.getBoundingBox().overlaps(footprint)) return false;
+        }
         if (placementMode(structure.name()) == PlacementModeCalculator.Mode.UNDERGROUND) {
             int cover = Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3));
             int roofStart = at.getBlockY() + structure.height();
