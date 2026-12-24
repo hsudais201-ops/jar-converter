@@ -33,7 +33,7 @@ public final class StructureStore {
     private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File biomeLimitsFile;
     private final File folder;
-    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");biomeLimitsFile=new File(plugin.getDataFolder(),"biome-limits.yml");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();loadBiomeLimits();}
+    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");biomeLimitsFile=new File(plugin.getDataFolder(),"biome-limits.yml");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();}
     public synchronized int count(){return cache.size();}
     public synchronized Collection<Structure> all(){return List.copyOf(cache.values());}
     public synchronized Structure get(String name){return cache.get(name);}
