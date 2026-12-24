@@ -12,7 +12,7 @@ public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes", "help"
+            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes", "stats", "help"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
