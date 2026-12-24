@@ -14,6 +14,10 @@ class CommandAccessPolicyTest {
         assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("reload"));
     }
 
+    @Test void helpIsAvailableToSelectionUsers() {
+        assertEquals("vissmpgen.use", CommandAccessPolicy.requiredPermission("help"));
+    }
+
     @Test void worldRemovalIsAdminOnly() {
         assertEquals("vissmpgen.admin", CommandAccessPolicy.requiredPermission("remove"));
     }
