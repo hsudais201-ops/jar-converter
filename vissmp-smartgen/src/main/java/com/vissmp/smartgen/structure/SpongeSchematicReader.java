@@ -273,6 +273,10 @@ public final class SpongeSchematicReader {
             case 9 -> {
                 int child = in.readUnsignedByte(); int n = checkedLength(in.readInt());
                 if (child == 0 && n > 0) throw new IOException("Invalid NBT list.");
+                // Every list element consumes at least one tag. Reject impossible
+                // lengths before allocating an attacker-controlled backing array.
+                if (n > remainingTags[0])
+                    throw new IOException("NBT list length exceeds the remaining tag budget.");
                 List<Object> list = new ArrayList<>(n);
                 for (int i = 0; i < n; i++) list.add(readPayload(in, child, depth + 1, remainingTags));
                 yield list;
