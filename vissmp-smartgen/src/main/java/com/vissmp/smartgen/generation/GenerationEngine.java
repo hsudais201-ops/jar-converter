@@ -91,7 +91,7 @@ public final class GenerationEngine implements Listener {
             Set<Long> rejectedCandidates = new HashSet<>();
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
                 testedPositions++;
-                StructureRotation rotation = chooseRotation();
+                StructureRotation rotation = chooseRotation(structure.name());
                 Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
                         ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
                         : Mirror.NONE;
@@ -113,7 +113,7 @@ public final class GenerationEngine implements Listener {
                     at = new Location(world, x, baseY.getAsInt(), z);
                     Location spawn = world.getSpawnLocation();
                     if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
-                    if (tooClose(at)) { reject(rejections, "spacing"); continue; }
+                    if (tooClose(at, structure.name())) { reject(rejections, "spacing"); continue; }
                     biomeName=world.getBiome(x,Math.max(world.getMinHeight(),at.getBlockY()-1),z).name();
                     if (!structure.biomes().isEmpty() && !structure.biomes().contains(biomeName)) {
                         reject(rejections, "biome"); continue;
@@ -330,8 +330,9 @@ public final class GenerationEngine implements Listener {
         world.spawnParticle(Particle.DUST, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, dust);
     }
 
-    private StructureRotation chooseRotation() {
-        String setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
+    private StructureRotation chooseRotation(String structureName) {
+        String setting = store.rotationOverride(structureName);
+        if (setting == null) setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
         if (setting == null || setting.equalsIgnoreCase("RANDOM")) {
             StructureRotation[] values = {
                     StructureRotation.NONE, StructureRotation.CLOCKWISE_90,
@@ -408,8 +409,9 @@ public final class GenerationEngine implements Listener {
         }
     }
 
-    private boolean tooClose(Location at) {
-        double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
+    private boolean tooClose(Location at, String structureName) {
+        Double override = store.spacingOverride(structureName);
+        double min = override == null ? plugin.getConfig().getDouble("generation.min-spacing", 300) : override;
         return spacingIndex.isTooClose(at.getWorld().getName(), at.getX(), at.getZ(), min);
     }
 
