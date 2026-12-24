@@ -506,7 +506,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));
                 }else{
                     var s=store.get(a[1]);
-                    for(String line:StructureInfoFormatter.format(s))sender.sendMessage(plugin.msg("&7"+line));
+                    for(String line:StructureInfoFormatter.format(s,store))sender.sendMessage(plugin.msg("&7"+line));
                 }
             }
             default->help(sender);
