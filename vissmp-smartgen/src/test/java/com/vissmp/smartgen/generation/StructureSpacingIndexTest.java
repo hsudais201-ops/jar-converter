@@ -47,6 +47,21 @@ class StructureSpacingIndexTest {
         assertTrue(index.isTooClose("world", Double.NaN, 8, 10));
     }
 
+    @Test void invalidInputsFailClosedEvenWhenIndexIsEmptyOrSpacingIsZero() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        assertTrue(index.isTooClose("world", Double.NaN, 0, 0));
+        assertTrue(index.isTooClose("world", 0, 0, Double.NaN));
+        assertTrue(index.isTooClose("", 0, 0, 0));
+        assertTrue(index.isTooClose("world", 0, 0, -1));
+    }
+
+    @Test void rejectsCoordinatesOutsideSpatialBucketRange() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        assertThrows(IllegalArgumentException.class,
+                () -> index.addLocation("world", Double.MAX_VALUE, 0));
+        assertTrue(index.isTooClose("world", Double.MAX_VALUE, 0, 10));
+    }
+
     @Test void clearResetsAllIndexedLocations() {
         StructureSpacingIndex index = new StructureSpacingIndex();
         index.addChunk("world", 1, 1);
