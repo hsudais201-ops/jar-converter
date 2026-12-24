@@ -297,7 +297,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }
             }
             case "tune"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode> <value>"));return true;}
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode|searchradius|searchstep|searchcandidates> <value>"));return true;}
                 try{
                     var setting=com.vissmp.smartgen.generation.GenerationSettingsValidator.parse(a[1],a[2]);
                     if(setting.path().equals("generation.min-distance-from-spawn")
