@@ -60,9 +60,23 @@ public final class StructureStore {
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Set<String> normalized=normalizeBiomes(biomes);
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); saveAtomically(y,file);
-        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),Set.copyOf(biomes)));
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(normalized)); saveAtomically(y,file);
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),normalized));
+    }
+
+    static Set<String> normalizeBiomes(Collection<String> biomes) {
+        if(biomes==null)throw new IllegalArgumentException("Biome list is required.");
+        Set<String> normalized=new TreeSet<>();
+        for(String raw:biomes) {
+            if(raw==null||raw.isBlank())throw new IllegalArgumentException("Biome names cannot be blank.");
+            String name=raw.trim().toUpperCase(Locale.ROOT);
+            try { Biome.valueOf(name); }
+            catch(IllegalArgumentException ex) { throw new IllegalArgumentException("Unknown biome: "+raw); }
+            normalized.add(name);
+        }
+        return Collections.unmodifiableSet(normalized);
     }
     /** Returns a configured successful natural-generation cap for one biome, or null when unlimited. */
     public synchronized Integer biomeLimit(String name,String biome){
@@ -372,7 +386,7 @@ public final class StructureStore {
                 }
                 entries.add(new BlockEntry(x,by,z,blockData,inventory,sign));
             }
-            Set<String> biomes=new HashSet<>(y.getStringList("biomes"));
+            Set<String> biomes=normalizeBiomes(y.getStringList("biomes"));
             StructureDataValidator.validate(name,width,height,depth,entries,rarity,biomes);
             List<EntityEntry> entities=new ArrayList<>();
             List<?> rawEntities=y.getList("entities",List.of());
