@@ -274,6 +274,30 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     sender.sendMessage(plugin.msg("&cCould not set generation chance: "+ex.getMessage()));
                 }
             }
+            case "world"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" world <name> <world1,world2|all|default>"));return true;}
+                try{
+                    Set<String> worlds=null;
+                    if(!a[2].equalsIgnoreCase("default")){
+                        worlds=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                        if(!a[2].equalsIgnoreCase("all")) for(String world:a[2].split(",")) worlds.add(world.trim());
+                    }
+                    store.setWorldsOverride(a[1],worlds);
+                    sender.sendMessage(plugin.msg(worlds==null?"&a"+a[1]+" now inherits the global world policy.":worlds.isEmpty()?"&a"+a[1]+" is allowed in every world (subject to the global world policy).":"&a"+a[1]+" is restricted to: "+String.join(", ",worlds)+"."));
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set world restriction: "+ex.getMessage()));}
+            }
+            case "height"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY|default>"));return true;}
+                try{
+                    com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range=null;
+                    if(!a[2].equalsIgnoreCase("default")){
+                        if(a.length<4)throw new IllegalArgumentException("Provide both minimum and maximum Y.");
+                        range=new com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange(Integer.parseInt(a[2]),Integer.parseInt(a[3]));
+                    }
+                    store.setHeightOverride(a[1],range);
+                    sender.sendMessage(plugin.msg(range==null?"&a"+a[1]+" now uses the world's full valid height range.":"&a"+a[1]+" may generate between Y="+range.minY()+" and Y="+range.maxY()+" (inclusive)."));
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set height restriction: "+ex.getMessage()));}
+            }
             case "spacing"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" spacing <name> <blocks|default>"));return true;}
                 try{
@@ -622,7 +646,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, world <name> <world1,world2|all|default>, height <name> <minY> <maxY|default>, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }
