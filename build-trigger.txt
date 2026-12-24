@@ -11,3 +11,5 @@ Transactional party dismiss release and transfer
 Training XP overflow safety 2026-12-24
 
 Retry Paper pathfinder implementation 2026-12-24
+
+Fix missing Location import for Paper pathfinder 2026-12-24
