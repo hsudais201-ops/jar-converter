@@ -29,9 +29,18 @@ public final class BiomeQuotaRules {
         counts.keySet().removeIf(key->key.startsWith(prefix));
     }
 
+    /**
+     * Records one successful placement. Saturation keeps corrupted or extremely old
+     * ledgers from wrapping a counter negative and accidentally reopening a quota.
+     */
     public static void record(Map<String,Integer> counts,String structure,String biome) {
         if(counts==null)throw new IllegalArgumentException("Counts are required.");
-        counts.merge(countKey(structure,biome),1,Integer::sum);
-        counts.merge(countKey(structure,"*"),1,Integer::sum);
+        incrementSaturated(counts,countKey(structure,biome));
+        incrementSaturated(counts,countKey(structure,"*"));
+    }
+
+    private static void incrementSaturated(Map<String,Integer> counts,String key) {
+        counts.merge(key,1,(current,increment)->current==Integer.MAX_VALUE
+                ?Integer.MAX_VALUE:Math.max(0,current)+increment);
     }
 }
