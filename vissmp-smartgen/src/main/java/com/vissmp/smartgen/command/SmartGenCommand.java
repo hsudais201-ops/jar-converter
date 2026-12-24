@@ -290,7 +290,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 var safeLocation=engine.findNearestSafePlacement(st,p.getLocation(),rotation,mirror);
                 if(safeLocation.isEmpty()){
                     int radius=Math.max(0,Math.min(64,plugin.getConfig().getInt("generation.manual-search-radius",16)));
-                    sender.sendMessage(plugin.msg("&cNo safe placement found within "+radius+" blocks. Nearby terrain may be too steep, blocked, liquid-filled, too close to spawn/another structure, or outside the allowed biome."));
+                    sender.sendMessage(plugin.msg("&cNo safe placement found within "+radius+" blocks. Nearby terrain may be too steep, blocked, liquid-filled, too close to another structure, or outside the allowed biome."));
                     sender.sendMessage(plugin.msg("&7Try another area or inspect the terrain settings in config.yml."));
                     return true;
                 }
