@@ -30,8 +30,10 @@ public final class StructureStore {
     private final VisSMP plugin;
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> placementModes=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final File biomeLimitsFile;
     private final File folder;
-    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();}
+    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");biomeLimitsFile=new File(plugin.getDataFolder(),"biome-limits.yml");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();loadBiomeLimits();}
     public synchronized int count(){return cache.size();}
     public synchronized Collection<Structure> all(){return List.copyOf(cache.values());}
     public synchronized Structure get(String name){return cache.get(name);}
@@ -62,6 +64,69 @@ public final class StructureStore {
         YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),Set.copyOf(biomes)));
     }
+    /** Returns a configured successful natural-generation cap for one biome, or null when unlimited. */
+    public synchronized Integer biomeLimit(String name,String biome){
+        Map<String,Integer> limits=biomeLimits.get(name);
+        return limits==null?null:limits.get(normalizeBiome(biome));
+    }
+    public synchronized Map<String,Integer> biomeLimits(String name){
+        Map<String,Integer> limits=biomeLimits.get(name);
+        return limits==null?Map.of():Collections.unmodifiableMap(new TreeMap<>(limits));
+    }
+    public synchronized void setBiomeLimit(String name,String biome,Integer amount) throws IOException {
+        Structure structure=cache.get(name);
+        if(structure==null)throw new IllegalArgumentException("Unknown structure.");
+        String normalized=normalizeBiome(biome);
+        if(!normalized.equals("*")) {
+            try { Biome.valueOf(normalized); }
+            catch(IllegalArgumentException ex){throw new IllegalArgumentException("Unknown biome: "+normalized);}
+        }
+        if(amount!=null&&(amount<1||amount>1000000))
+            throw new IllegalArgumentException("Biome amount must be between 1 and 1000000.");
+        Map<String,Integer> limits=biomeLimits.computeIfAbsent(structure.name(),ignored->new TreeMap<>());
+        if(amount==null)limits.remove(normalized);else limits.put(normalized,amount);
+        if(limits.isEmpty())biomeLimits.remove(structure.name());
+        saveBiomeLimits();
+    }
+    private void saveBiomeLimits() throws IOException {
+        YamlConfiguration y=new YamlConfiguration();
+        for(var entry:biomeLimits.entrySet())for(var limit:entry.getValue().entrySet())
+            y.set("limits."+entry.getKey()+"."+limit.getKey(),limit.getValue());
+        Files.createDirectories(biomeLimitsFile.getParentFile().toPath());
+        File temporary=File.createTempFile("biome-limits-",".yml.tmp",biomeLimitsFile.getParentFile());
+        try {
+            Files.writeString(temporary.toPath(),y.saveToString(),StandardCharsets.UTF_8);
+            try { Files.move(temporary.toPath(),biomeLimitsFile.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
+            catch(java.nio.file.AtomicMoveNotSupportedException ex){Files.move(temporary.toPath(),biomeLimitsFile.toPath(),StandardCopyOption.REPLACE_EXISTING);}
+        } finally { Files.deleteIfExists(temporary.toPath()); }
+    }
+    private void loadBiomeLimits(){
+        biomeLimits.clear();
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(biomeLimitsFile);
+        var root=y.getConfigurationSection("limits");
+        if(root==null)return;
+        for(String structure:root.getKeys(false)){
+            var section=root.getConfigurationSection(structure);
+            if(section==null||cache.get(structure)==null)continue;
+            Map<String,Integer> limits=new TreeMap<>();
+            for(String biome:section.getKeys(false)){
+                int amount=section.getInt(biome,-1);
+                String normalized=normalizeBiome(biome);
+                if(amount>=1&&amount<=1000000&&(normalized.equals("*")||isKnownBiome(normalized)))
+                    limits.put(normalized,amount);
+            }
+            if(!limits.isEmpty())biomeLimits.put(cache.get(structure).name(),limits);
+        }
+    }
+    private static boolean isKnownBiome(String biome){
+        try{Biome.valueOf(biome);return true;}catch(IllegalArgumentException ex){return false;}
+    }
+    private static String normalizeBiome(String biome){
+        if(biome==null||biome.isBlank())throw new IllegalArgumentException("Biome is required.");
+        String value=biome.trim().toUpperCase(Locale.ROOT);
+        return value.equals("ALL")?"*":value;
+    }
+
     public synchronized void delete(String name) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
@@ -79,6 +144,8 @@ public final class StructureStore {
         }
         cache.remove(old.name());
         placementModes.remove(old.name());
+        biomeLimits.remove(old.name());
+        saveBiomeLimits();
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
