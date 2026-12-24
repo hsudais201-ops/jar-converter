@@ -465,6 +465,54 @@ jobs:
               combat_file.write_text(combat_text)
           print("Added companion target-acquisition protection and regression tests")
 
+
+          # Prevent direct friendly fire if a summoned Pal hits another Pal outside target AI.
+          combat_rules = source_root / "model/PalCombatRules.java"
+          combat_rules_text = combat_rules.read_text()
+          combat_method = """    public static boolean shouldCancelCompanionAttack(boolean attackerIsPal, boolean victimIsPlayer, boolean victimIsPal) {
+                  return attackerIsPal && (victimIsPlayer || victimIsPal);
+              }
+
+          """
+          if "shouldCancelCompanionAttack" not in combat_rules_text:
+              combat_rules_text = combat_rules_text.replace(
+                  "    public static double attackDamage(",
+                  combat_method + "    public static double attackDamage(",
+                  1,
+              )
+              combat_rules.write_text(combat_rules_text)
+
+          combat_test = root / "flame-pals-1.1.0/src/test/java/com/flamelabs/flamepals/model/PalCombatRulesTest.java"
+          combat_test_text = combat_test.read_text()
+          friendly_test = """
+              @Test void companionAttacksCannotHitPlayersOrOtherCompanions() {
+                  assertTrue(PalCombatRules.shouldCancelCompanionAttack(true, true, false));
+                  assertTrue(PalCombatRules.shouldCancelCompanionAttack(true, false, true));
+                  assertTrue(PalCombatRules.shouldCancelCompanionAttack(true, true, true));
+                  assertFalse(PalCombatRules.shouldCancelCompanionAttack(true, false, false));
+                  assertFalse(PalCombatRules.shouldCancelCompanionAttack(false, true, false));
+              }
+          """
+          if "companionAttacksCannotHitPlayersOrOtherCompanions" not in combat_test_text:
+              combat_test.write_text(combat_test_text.rsplit("}", 1)[0] + friendly_test + "\n}\n")
+
+          listener = source_root / "PalCombatListener.java"
+          listener_text = listener.read_text()
+          old = """        if (palAttacker && victim instanceof Player) {
+                      event.setCancelled(true);
+                      return;
+                  }
+          """
+          new = """        if (PalCombatRules.shouldCancelCompanionAttack(palAttacker, victim instanceof Player, palVictim)) {
+                      event.setCancelled(true);
+                      return;
+                  }
+          """
+          if old not in listener_text:
+              raise SystemExit("Pal combat friendly-fire insertion point missing")
+          listener.write_text(listener_text.replace(old, new, 1))
+          print("Added direct-damage friendly-fire protection for summoned companions")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
