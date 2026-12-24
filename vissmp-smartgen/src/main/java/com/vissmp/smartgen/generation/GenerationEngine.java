@@ -656,6 +656,9 @@ public final class GenerationEngine implements Listener {
     public void flush() { save(); }
 
     public void reloadLedger() {
+        // Keep the existing RecentStructureUse objects: manual undo records retain
+        // references to these exact instances and must still be able to remove them.
+        List<RecentStructureUse> recentBeforeReload = new ArrayList<>(recentStructures);
         generated.clear();
         attempted.clear();
         spacingIndex.clear();
@@ -666,6 +669,8 @@ public final class GenerationEngine implements Listener {
         // Preserve in-memory manual undo associations across /reload, which keeps
         // the matching PlacementUndoManager snapshots alive in this process.
         loadLedgerState();
+        recentStructures.clear();
+        recentStructures.addAll(recentBeforeReload);
     }
 
     private void loadLedgerState() {
