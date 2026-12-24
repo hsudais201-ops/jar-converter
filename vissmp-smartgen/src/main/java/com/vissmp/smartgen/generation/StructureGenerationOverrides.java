@@ -3,6 +3,8 @@ package com.vissmp.smartgen.generation;
 import org.bukkit.block.structure.StructureRotation;
 
 import java.util.Locale;
+import java.util.Set;
+import java.util.TreeSet;
 
 /** Validates optional per-structure generation overrides. */
 public final class StructureGenerationOverrides {
@@ -12,6 +14,30 @@ public final class StructureGenerationOverrides {
         if (!Double.isFinite(value) || value < 0 || value > 1)
             throw new IllegalArgumentException("Chance must be between 0 and 1 (0% to 100%).");
         return value;
+    }
+
+    public static Set<String> worlds(Set<String> values) {
+        if (values == null) return null;
+        Set<String> normalized = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+        for (String value : values) {
+            if (value == null || value.isBlank() || value.length() > 64
+                    || value.contains("/") || value.contains("\\") || value.indexOf(',') >= 0
+                    || value.chars().anyMatch(Character::isISOControl)) {
+                throw new IllegalArgumentException("World names must be 1-64 characters and cannot contain path separators or commas.");
+            }
+            normalized.add(value.trim());
+        }
+        return normalized;
+    }
+
+    public record HeightRange(int minY, int maxY) {
+        public HeightRange {
+            if (minY < -2048 || maxY > 4096 || minY > maxY)
+                throw new IllegalArgumentException("Height range must satisfy -2048 <= minimum <= maximum <= 4096.");
+        }
+        public boolean contains(int baseY, int structureHeight) {
+            return baseY >= minY && (long) baseY + structureHeight - 1L <= maxY;
+        }
     }
 
     public static double spacing(double value) {
