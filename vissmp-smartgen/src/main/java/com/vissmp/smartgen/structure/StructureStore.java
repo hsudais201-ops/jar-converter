@@ -188,7 +188,19 @@ public final class StructureStore {
             Map<String,Object> row = new LinkedHashMap<>();
             row.put("x", entry.x()); row.put("y", entry.y()); row.put("z", entry.z());
             row.put("data", entry.data());
-            if(entry.inventory()!=null) row.put("inventory",entry.inventory());
+            String inventory = entry.inventory();
+            Material material = Bukkit.createBlockData(entry.data()).getMaterial();
+            if (plugin.getConfig().getBoolean("loot.auto-detect", true)
+                    && LootRandomizer.isLootContainer(material)) {
+                ItemStack[] contents;
+                try {
+                    contents = inventory == null ? new ItemStack[27] : decodeItems(inventory);
+                } catch (ClassNotFoundException ex) {
+                    throw new IOException("Could not decode imported container inventory.", ex);
+                }
+                inventory = encodeItems(LootRandomizer.prepareForCapture(plugin, material, contents));
+            }
+            if(inventory!=null) row.put("inventory",inventory);
             if(entry.signLines()!=null) row.put("sign",Arrays.asList(entry.signLines()));
             rows.add(row);
         }
