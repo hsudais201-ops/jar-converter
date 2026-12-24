@@ -625,7 +625,8 @@ public final class GenerationEngine implements Listener {
         footprintIndex.clear();
         savedFootprints.clear();
         recentStructures.clear();
-        manualPlacements.clear();
+        // Preserve in-memory manual undo associations across /reload, which keeps
+        // the matching PlacementUndoManager snapshots alive in this process.
         loadLedgerState();
     }
 
