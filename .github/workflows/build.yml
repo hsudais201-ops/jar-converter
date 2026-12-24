@@ -648,28 +648,18 @@ jobs:
           # Resolve projectile shooters so ranged Pal attacks inherit companion combat rules.
           combat_path = source_root / "PalCombatListener.java"
           combat_text = combat_path.read_text()
-          old_damage = """        Entity damager = event.getDamager();
-          Entity victim = event.getEntity();
-          boolean palAttacker = isSummonedPal(damager);"""
-          new_damage = """        Entity damager = event.getDamager();
-          Entity attacker = damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
-                  ? shooter : damager;
-          Entity victim = event.getEntity();
-          boolean palAttacker = isSummonedPal(attacker);"""
-          if old_damage in combat_text:
-              combat_text = combat_text.replace(old_damage, new_damage, 1)
-          elif "Entity attacker = damager instanceof Projectile" not in combat_text:
+          damage_pattern = r'(?m)^(\s*)Entity damager = event\.getDamager\(\);\n\1Entity victim = event\.getEntity\(\);\n\1boolean palAttacker = isSummonedPal\(damager\);'
+          damage_replacement = r'\1Entity damager = event.getDamager();' + "\n" + r'\1Entity attacker = damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter' + "\n" + r'\1        ? shooter : damager;' + "\n" + r'\1Entity victim = event.getEntity();' + "\n" + r'\1boolean palAttacker = isSummonedPal(attacker);'
+          combat_text, damage_count = re.subn(damage_pattern, damage_replacement, combat_text, count=1)
+          if damage_count == 0 and "Entity attacker = damager instanceof Projectile" not in combat_text:
               raise SystemExit("Projectile attacker resolution insertion point missing")
+          if "Entity attacker = damager instanceof Projectile" in combat_text:
+              combat_text = combat_text.replace("PalRecord pal = findPal(damager);", "PalRecord pal = findPal(attacker);", 1)
 
-          old_killer = """        Entity killer = damage.getDamager();
-          PalRecord pal = findPal(killer);"""
-          new_killer = """        Entity damageSource = damage.getDamager();
-          Entity killer = damageSource instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
-                  ? shooter : damageSource;
-          PalRecord pal = findPal(killer);"""
-          if old_killer in combat_text:
-              combat_text = combat_text.replace(old_killer, new_killer, 1)
-          elif "Entity damageSource = damage.getDamager();" not in combat_text:
+          killer_pattern = r'(?m)^(\s*)Entity killer = damage\.getDamager\(\);\n\1PalRecord pal = findPal\(killer\);'
+          killer_replacement = r'\1Entity damageSource = damage.getDamager();' + "\n" + r'\1Entity killer = damageSource instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter' + "\n" + r'\1        ? shooter : damageSource;' + "\n" + r'\1PalRecord pal = findPal(killer);'
+          combat_text, killer_count = re.subn(killer_pattern, killer_replacement, combat_text, count=1)
+          if killer_count == 0 and "Entity damageSource = damage.getDamager();" not in combat_text:
               raise SystemExit("Projectile kill-credit insertion point missing")
           combat_path.write_text(combat_text)
           print("Added projectile shooter resolution for Pal damage, friendly-fire protection and kill XP")
