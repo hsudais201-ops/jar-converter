@@ -157,6 +157,11 @@ public final class StructureStore {
         return true;
     }
 
+    static BlockEntry importedEntry(BlockEntry entry, String inventory) {
+        return new BlockEntry(entry.x(), entry.y(), entry.z(), entry.data(), inventory,
+                entry.signLines() == null ? null : entry.signLines().clone());
+    }
+
     /** Imports a Sponge .schem file into SmartGen's native YAML structure store. */
     public synchronized Structure importSchematic(String name) throws IOException {
         if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".schem"))
@@ -184,6 +189,7 @@ public final class StructureStore {
         yaml.set("biomes", new ArrayList<>(biomes));
         if (placementMode != null) yaml.set("placement-mode", placementMode);
         List<Map<String,Object>> rows = new ArrayList<>(parsed.blocks().size());
+        List<BlockEntry> importedBlocks = new ArrayList<>(parsed.blocks().size());
         for (BlockEntry entry : parsed.blocks()) {
             Map<String,Object> row = new LinkedHashMap<>();
             row.put("x", entry.x()); row.put("y", entry.y()); row.put("z", entry.z());
@@ -203,6 +209,7 @@ public final class StructureStore {
             if(inventory!=null) row.put("inventory",inventory);
             if(entry.signLines()!=null) row.put("sign",Arrays.asList(entry.signLines()));
             rows.add(row);
+            importedBlocks.add(importedEntry(entry, inventory));
         }
         yaml.set("blocks", rows);
         yaml.set("entities", List.of());
@@ -210,7 +217,7 @@ public final class StructureStore {
         File destination = StructureFileResolver.resolve(folder, name);
         saveAtomically(yaml, destination);
         Structure imported = new Structure(name, parsed.width(), parsed.height(), parsed.length(),
-                parsed.blocks(), List.of(), rarity, Set.copyOf(biomes));
+                List.copyOf(importedBlocks), List.of(), rarity, Set.copyOf(biomes));
         cache.put(name, imported);
         if (placementMode != null) placementModes.put(name, placementMode);
         Files.deleteIfExists(new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled").toPath());
