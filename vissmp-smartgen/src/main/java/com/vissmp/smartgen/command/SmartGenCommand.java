@@ -100,6 +100,10 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));
             return true;
         }
+        if(sub.equals("help")) {
+            help(sender);
+            return true;
+        }
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
             case "loot"->{lootCommand(p,a,label);}
