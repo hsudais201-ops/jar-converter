@@ -70,7 +70,13 @@ public final class GenerationEngine implements Listener {
 
         List<StructureStore.Structure> candidates = new ArrayList<>();
         for (var structure : store.all()) {
-            if (structure.rarity() > 0) candidates.add(structure);
+            if (structure.rarity() <= 0) continue;
+            Double chanceOverride = store.chanceOverride(structure.name());
+            double structureChance = chanceOverride == null ? 1.0 : chanceOverride;
+            if (structureChance >= 1.0 || (structureChance > 0.0
+                    && ThreadLocalRandom.current().nextDouble() < structureChance)) {
+                candidates.add(structure);
+            }
         }
         if (candidates.isEmpty()) return;
 
