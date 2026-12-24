@@ -10,7 +10,8 @@ public final class BiomeQuotaRules {
     public static String countKey(String structure,String biome) {
         if(structure==null||structure.isBlank()||biome==null||biome.isBlank())
             throw new IllegalArgumentException("Structure and biome are required.");
-        return structure.trim().toLowerCase(Locale.ROOT)+"|"+biome.trim().toUpperCase(Locale.ROOT);
+        String normalizedBiome=biome.trim().equalsIgnoreCase("ALL")?"*":biome.trim().toUpperCase(Locale.ROOT);
+        return structure.trim().toLowerCase(Locale.ROOT)+"|"+normalizedBiome;
     }
 
     public static boolean isReached(Map<String,Integer> counts,String structure,String biome,
