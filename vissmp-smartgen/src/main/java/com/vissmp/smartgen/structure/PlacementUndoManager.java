@@ -119,32 +119,59 @@ public final class PlacementUndoManager {
         if (stack == null || stack.isEmpty()) return 0;
         int undone = 0;
         while (undone < amount && !stack.isEmpty()) {
-            Snapshot snapshot = stack.removeFirst();
-            if (snapshot.world == null) continue;
+            // Keep the snapshot at the head until every block and inventory has
+            // been restored. A transient world/chunk failure must not destroy
+            // the only recovery copy.
+            Snapshot snapshot = stack.peekFirst();
+            if (snapshot.world == null) {
+                stack.removeFirst();
+                continue;
+            }
             for (Entity entity : snapshot.world.getNearbyEntities(snapshot.center,
                     snapshot.width / 2.0 + 1.0, snapshot.height / 2.0 + 1.0,
                     snapshot.depth / 2.0 + 1.0)) {
                 if (snapshot.spawnedEntities.contains(entity.getUniqueId())) entity.remove();
             }
+
+            boolean completelyRestored = true;
             for (SavedBlock saved : snapshot.blocks) {
                 BlockState state = saved.state;
-                if (!state.update(true, false)) {
-                    plugin.getLogger().warning("Undo could not restore block at "
-                            + state.getX() + "," + state.getY() + "," + state.getZ());
-                    continue;
-                }
-                if (saved.inventory != null) {
-                    Block restored = snapshot.world.getBlockAt(state.getX(), state.getY(), state.getZ());
-                    BlockState restoredState=restored.getState();
-                    if (restoredState instanceof Chest chest) {
-                        chest.getBlockInventory().setContents(cloneItems(saved.inventory));
-                        chest.update(true,false);
-                    } else if (restoredState instanceof Container container) {
-                        container.getInventory().setContents(cloneItems(saved.inventory));
-                        container.update(true, false);
+                try {
+                    if (!state.update(true, false)) {
+                        completelyRestored = false;
+                        plugin.getLogger().warning("Undo could not restore block at "
+                                + state.getX() + "," + state.getY() + "," + state.getZ()
+                                + "; keeping the undo snapshot for retry.");
+                        continue;
                     }
+                    if (saved.inventory != null) {
+                        Block restored = snapshot.world.getBlockAt(state.getX(), state.getY(), state.getZ());
+                        BlockState restoredState = restored.getState();
+                        boolean inventoryRestored = false;
+                        if (restoredState instanceof Chest chest) {
+                            chest.getBlockInventory().setContents(cloneItems(saved.inventory));
+                            inventoryRestored = chest.update(true, false);
+                        } else if (restoredState instanceof Container container) {
+                            container.getInventory().setContents(cloneItems(saved.inventory));
+                            inventoryRestored = container.update(true, false);
+                        }
+                        if (!inventoryRestored) {
+                            completelyRestored = false;
+                            plugin.getLogger().warning("Undo could not restore container inventory at "
+                                    + state.getX() + "," + state.getY() + "," + state.getZ()
+                                    + "; keeping the undo snapshot for retry.");
+                        }
+                    }
+                } catch (RuntimeException failure) {
+                    completelyRestored = false;
+                    plugin.getLogger().warning("Undo failed to restore block at "
+                            + state.getX() + "," + state.getY() + "," + state.getZ()
+                            + ": " + failure.getMessage() + "; keeping the undo snapshot for retry.");
                 }
             }
+
+            if (!completelyRestored) break;
+            stack.removeFirst();
             if (snapshot.ledgerRecorded) engine.undoLastManualPlacement(player.getUniqueId());
             undone++;
         }
