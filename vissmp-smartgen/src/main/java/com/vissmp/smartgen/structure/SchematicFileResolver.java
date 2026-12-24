@@ -8,9 +8,16 @@ import java.util.Locale;
 final class SchematicFileResolver {
     private SchematicFileResolver() {}
 
-    static File resolve(File folder, String name) throws IOException {
+    static String normalizeName(String name) {
+        if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".schem"))
+            name = name.substring(0, name.length() - 6);
         if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}"))
-            throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
+            throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or - (optional .schem extension).");
+        return name;
+    }
+
+    static File resolve(File folder, String name) throws IOException {
+        name = normalizeName(name);
         File canonicalFolder = folder.getCanonicalFile();
         File[] matches = folder.listFiles((dir, filename) -> {
             String lower = filename.toLowerCase(Locale.ROOT);
