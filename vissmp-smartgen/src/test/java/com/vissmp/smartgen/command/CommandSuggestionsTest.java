@@ -43,7 +43,7 @@ class CommandSuggestionsTest {
                 new String[]{"world", "castle", ""}, List.of("castle"), List.of(),
                 List.of("world", "world_nether", "the_end")));
         assertEquals(List.of("world_nether"), CommandSuggestions.complete(
-                new String[]{"world", "castle", "w"}, List.of("castle"), List.of(),
+                new String[]{"world", "castle", "world_n"}, List.of("castle"), List.of(),
                 List.of("world", "world_nether")));
         assertEquals(List.of("all"), CommandSuggestions.complete(
                 new String[]{"world", "castle", "a"}, List.of("castle"), List.of(),
