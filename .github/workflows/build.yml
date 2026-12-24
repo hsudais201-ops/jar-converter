@@ -513,6 +513,65 @@ jobs:
           listener.write_text(listener_text.replace(old, new, 1))
           print("Added direct-damage friendly-fire protection for summoned companions")
 
+
+          # Persist summon state before reporting success; roll back the live entity if disk persistence fails.
+          plugin_source = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/FlamePalsPlugin.java"
+          plugin_text = plugin_source.read_text()
+          old_setter = """    public void setPalActive(UUID owner, UUID palId, boolean active) {
+                  try {
+                      if (active) activeStorage.add(owner, palId);
+                      else activeStorage.remove(owner, palId);
+                  } catch (java.io.IOException ex) {
+                      getLogger().severe("Could not persist active Pal selection for " + owner + ": " + ex.getMessage());
+                  }
+              }"""
+          new_setter = """    public boolean setPalActive(UUID owner, UUID palId, boolean active) {
+                  try {
+                      if (active) activeStorage.add(owner, palId);
+                      else activeStorage.remove(owner, palId);
+                      return true;
+                  } catch (java.io.IOException ex) {
+                      getLogger().severe("Could not persist active Pal selection for " + owner + ": " + ex.getMessage());
+                      return false;
+                  }
+              }"""
+          if old_setter not in plugin_text:
+              if "public boolean setPalActive(" not in plugin_text:
+                  raise SystemExit("Active-party persistence setter insertion point missing")
+          else:
+              plugin_source.write_text(plugin_text.replace(old_setter, new_setter, 1))
+
+          command_path = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/command/PalsCommand.java"
+          command_text = command_path.read_text()
+          old_summon = "plugin.activePals().put(pal.id(),e.getUniqueId());plugin.setPalActive(p.getUniqueId(),pal.id(),true);p.sendMessage"
+          new_summon = "plugin.activePals().put(pal.id(),e.getUniqueId());if(!plugin.setPalActive(p.getUniqueId(),pal.id(),true)){plugin.activePals().remove(pal.id());e.remove();p.sendMessage(ChatColor.RED+\\"Could not save your active party. The Pal was not summoned.\\");return;}p.sendMessage"
+          if old_summon not in command_text:
+              if "The Pal was not summoned." not in command_text:
+                  raise SystemExit("Summon persistence rollback insertion point missing")
+          else:
+              command_path.write_text(command_text.replace(old_summon, new_summon, 1))
+
+          # Align the published requirements and changelog with the CI-tested Paper target.
+          readme = root / "flame-pals-1.1.0/README.md"
+          readme_text = readme.read_text()
+          readme_text = readme_text.replace("Paper 1.21.4 (or compatible 1.21.x Paper)", "Paper 1.21.11")
+          readme.write_text(readme_text)
+          changelog = root / "flame-pals-1.1.0/CHANGELOG.md"
+          changelog_text = changelog.read_text()
+          heading = "## 1.1.0 — 2026-12-23"
+          addition = """## 1.1.0 — 2026-12-23
+
+          ### Companion combat and persistence hardening
+          - Summoned companions cannot directly damage players or other summoned companions, including accidental friendly fire outside normal target acquisition.
+          - Summoning now rolls back the spawned entity and in-memory active-party entry if the active-party selection cannot be persisted.
+          - The documented server requirement is Paper 1.21.11, matching the compiled API and runtime smoke test.
+          """
+          if "Summoning now rolls back the spawned entity" not in changelog_text:
+              if heading not in changelog_text:
+                  raise SystemExit("Changelog 1.1.0 insertion point missing")
+              changelog.write_text(changelog_text.replace(heading, addition, 1))
+          print("Added summon persistence rollback and aligned release documentation")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
