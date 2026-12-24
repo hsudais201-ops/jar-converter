@@ -633,6 +633,18 @@ jobs:
           command_path.write_text(command_text)
           print("Added persistence-safe dismiss, release, and transfer transactions")
 
+          # Use the same saturating XP arithmetic for manual training as for combat XP rewards.
+          command_path = source_root / "command/PalsCommand.java"
+          command_text = command_path.read_text()
+          unsafe_training = "x.withExperience(x.experience()+reward,plugin.maxPalLevel(),plugin.xpPerLevelBase())"
+          safe_training = "x.withExperience(com.flamelabs.flamepals.model.ProgressionRules.addExperienceSafely(x.experience(),reward),plugin.maxPalLevel(),plugin.xpPerLevelBase())"
+          if unsafe_training in command_text:
+              command_text = command_text.replace(unsafe_training, safe_training, 1)
+              command_path.write_text(command_text)
+          elif safe_training not in command_text:
+              raise SystemExit("Training XP overflow-safe insertion point missing")
+          print("Applied overflow-safe XP accumulation to manual Pal training")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
