@@ -484,6 +484,11 @@ public final class GenerationEngine implements Listener {
                 plugin.getConfig().getInt("generation.manual-search-max-candidates", 64)));
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        long footprintColumns = Math.max(1L, (long) width * depth);
+        long sampleBudget = Math.max(1L, Math.min(50_000_000L,
+                plugin.getConfig().getLong("generation.manual-search-max-sample-blocks", 1_000_000L)));
+        int budgetedCandidates = (int) Math.max(1L, Math.min(512L, sampleBudget / footprintColumns));
+        maxCandidates = Math.min(maxCandidates, budgetedCandidates);
         int originX = origin.getBlockX();
         int originZ = origin.getBlockZ();
 
