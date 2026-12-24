@@ -275,23 +275,25 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 }
             }
             case "world"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" world <name> <world1,world2|all|default>"));return true;}
+                if(a.length!=3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" world <name> <world1,world2|all|default>"));return true;}
                 try{
                     Set<String> worlds=null;
                     if(!a[2].equalsIgnoreCase("default")){
                         worlds=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
-                        if(!a[2].equalsIgnoreCase("all")) for(String world:a[2].split(",")) worlds.add(world.trim());
+                        if(!a[2].equalsIgnoreCase("all")) for(String world:a[2].split(",", -1)) worlds.add(world);
                     }
                     store.setWorldsOverride(a[1],worlds);
                     sender.sendMessage(plugin.msg(worlds==null?"&a"+a[1]+" now inherits the global world policy.":worlds.isEmpty()?"&a"+a[1]+" is allowed in every world (subject to the global world policy).":"&a"+a[1]+" is restricted to: "+String.join(", ",worlds)+"."));
                 }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set world restriction: "+ex.getMessage()));}
             }
             case "height"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY> OR /"+label+" height <name> default"));return true;}
+                if(a.length<3 || a.length>4 || (a[2].equalsIgnoreCase("default") && a.length!=3)
+                        || (!a[2].equalsIgnoreCase("default") && a.length!=4)){
+                    sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY> OR /"+label+" height <name> default"));return true;
+                }
                 try{
                     com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range=null;
                     if(!a[2].equalsIgnoreCase("default")){
-                        if(a.length<4)throw new IllegalArgumentException("Provide both minimum and maximum Y.");
                         range=new com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange(Integer.parseInt(a[2]),Integer.parseInt(a[3]));
                     }
                     store.setHeightOverride(a[1],range);
