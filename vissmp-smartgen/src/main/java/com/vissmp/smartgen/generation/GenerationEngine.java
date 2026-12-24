@@ -25,6 +25,7 @@ public final class GenerationEngine implements Listener {
     private final StructureSpacingIndex spacingIndex = new StructureSpacingIndex();
     private final StructureFootprintIndex footprintIndex = new StructureFootprintIndex();
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
+    private final Map<String,Integer> biomeGenerationCounts = new HashMap<>();
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<RecentStructureUse> recentStructures = new ArrayList<>();
@@ -107,9 +108,13 @@ public final class GenerationEngine implements Listener {
                     Location spawn = world.getSpawnLocation();
                     if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
                     if (tooClose(at)) { reject(rejections, "spacing"); continue; }
-                    if (!structure.biomes().isEmpty()
-                            && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) {
+                    String biomeName=world.getBiome(x,Math.max(world.getMinHeight(),at.getBlockY()-1),z).name();
+                    if (!structure.biomes().isEmpty() && !structure.biomes().contains(biomeName)) {
                         reject(rejections, "biome"); continue;
+                    }
+                    if (BiomeQuotaRules.isReached(biomeGenerationCounts,structure.name(),biomeName,
+                            store.biomeLimit(structure.name(),biomeName),store.biomeLimit(structure.name(),"*"))) {
+                        reject(rejections, "biome-limit"); continue;
                     }
                     if (at.getBlockY() < world.getMinHeight()
                             || at.getBlockY() + structure.height() > world.getMaxHeight()) {
@@ -142,6 +147,7 @@ public final class GenerationEngine implements Listener {
                     spacingIndex.addLocation(world.getName(), x, z);
                     indexFootprint(key, world.getName(), x, z, footprintWidth, footprintDepth);
                     recordStructureUse(structure.name());
+                    BiomeQuotaRules.record(biomeGenerationCounts,structure.name(),biomeName);
                     save();
                     plugin.getLogger().info("Generated " + structure.name() + " at "
                             + world.getName() + " " + x + " " + at.getBlockY() + " " + z
@@ -607,6 +613,7 @@ public final class GenerationEngine implements Listener {
         data.set("attempted", new ArrayList<>(attempted));
         data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
         data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        data.set("biome-counts", new LinkedHashMap<>(biomeGenerationCounts));
         try {
             Files.createDirectories(ledger.getParentFile().toPath());
             File temporary = File.createTempFile("generated-", ".yml.tmp", ledger.getParentFile());
@@ -635,6 +642,7 @@ public final class GenerationEngine implements Listener {
         footprintIndex.clear();
         savedFootprints.clear();
         recentStructures.clear();
+        biomeGenerationCounts.clear();
         // Preserve in-memory manual undo associations across /reload, which keeps
         // the matching PlacementUndoManager snapshots alive in this process.
         loadLedgerState();
@@ -650,6 +658,11 @@ public final class GenerationEngine implements Listener {
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         loadFootprints();
+        var counts=data.getConfigurationSection("biome-counts");
+        if(counts!=null)for(String countKey:counts.getKeys(false)){
+            int count=counts.getInt(countKey,-1);
+            if(count>=0)biomeGenerationCounts.put(countKey,count);
+        }
         for (String name : data.getStringList("recent-structures")) recentStructures.add(new RecentStructureUse(name));
     }
 
@@ -730,6 +743,7 @@ public final class GenerationEngine implements Listener {
         return recentStructures.stream().map(RecentStructureUse::name).toList();
     }
 
+    public int biomeGenerationCount(String structure,String biome){return biomeGenerationCounts.getOrDefault(BiomeQuotaRules.countKey(structure,biome),0);}
     public int generatedCount() { return generated.size(); }
     public int attemptedCount() { return attempted.size(); }
 }
