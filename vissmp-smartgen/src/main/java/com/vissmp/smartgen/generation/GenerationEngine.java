@@ -244,9 +244,6 @@ public final class GenerationEngine implements Listener {
         String targetChunkKey = key(world, at.getBlockX() >> 4, at.getBlockZ() >> 4);
         if (generated.contains(targetChunkKey))
             return "This chunk already has a generated structure; choose another chunk.";
-        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName()))
-            return "This world is not enabled for structure generation.";
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
         if (at.getBlockY() < world.getMinHeight()
@@ -269,10 +266,6 @@ public final class GenerationEngine implements Listener {
                 && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
             return "The current biome is not allowed for this structure.";
-        double distance = at.distance(world.getSpawnLocation());
-        if (distance < plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500)
-                || distance > plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000))
-            return "This location is outside the configured spawn-distance range.";
         if (tooClose(at)) return "Another generated structure is inside the configured minimum spacing.";
         return null;
     }
@@ -487,32 +480,38 @@ public final class GenerationEngine implements Listener {
                 plugin.getConfig().getInt("generation.manual-search-radius", 16)));
         int step = Math.max(1, Math.min(8,
                 plugin.getConfig().getInt("generation.manual-search-step", 2)));
+        int maxCandidates = Math.max(1, Math.min(512,
+                plugin.getConfig().getInt("generation.manual-search-max-candidates", 64)));
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
         int originX = origin.getBlockX();
         int originZ = origin.getBlockZ();
-        Location best = null;
-        long bestDistanceSquared = Long.MAX_VALUE;
 
+        // Always include the exact player coordinate, then test the nearest grid points.
+        List<int[]> offsets = new ArrayList<>();
+        offsets.add(new int[]{0, 0, 0});
         for (int dx = -radius; dx <= radius; dx += step) {
             for (int dz = -radius; dz <= radius; dz += step) {
-                long distanceSquared = (long) dx * dx + (long) dz * dz;
-                if (distanceSquared > (long) radius * radius) continue;
-                int x = originX + dx;
-                int z = originZ + dz;
-                OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
-                        width, depth, structure.height(), structure.name());
-                if (baseY.isEmpty()) continue;
-                Location candidate = new Location(origin.getWorld(), x, baseY.getAsInt(), z);
-                if (testPlacement(structure, candidate, rotation, mirror) != null) continue;
-                if (distanceSquared < bestDistanceSquared) {
-                    bestDistanceSquared = distanceSquared;
-                    best = candidate;
-                    if (distanceSquared == 0) return Optional.of(candidate);
-                }
+                if (dx == 0 && dz == 0) continue;
+                int distanceSquared = dx * dx + dz * dz;
+                if (distanceSquared <= radius * radius)
+                    offsets.add(new int[]{dx, dz, distanceSquared});
             }
         }
-        return Optional.ofNullable(best);
+        offsets.sort(Comparator.comparingInt(offset -> offset[2]));
+        int checks = Math.min(maxCandidates, offsets.size());
+        for (int i = 0; i < checks; i++) {
+            int[] offset = offsets.get(i);
+            int x = originX + offset[0];
+            int z = originZ + offset[1];
+            OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
+                    width, depth, structure.height(), structure.name());
+            if (baseY.isEmpty()) continue;
+            Location candidate = new Location(origin.getWorld(), x, baseY.getAsInt(), z);
+            if (testPlacement(structure, candidate, rotation, mirror) == null)
+                return Optional.of(candidate);
+        }
+        return Optional.empty();
     }
 
     /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
@@ -640,6 +639,7 @@ public final class GenerationEngine implements Listener {
         footprintIndex.clear();
         savedFootprints.clear();
         recentStructures.clear();
+        manualPlacements.clear();
         loadLedgerState();
     }
 
@@ -679,8 +679,10 @@ public final class GenerationEngine implements Listener {
         spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
         RecentStructureUse recentUse = recordStructureUse(structureName);
-        manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>())
-                .addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
+        Deque<ManualPlacement> history = manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>());
+        history.addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
+        // Match PlacementUndoManager's five-entry history and avoid unbounded per-player growth.
+        while (history.size() > 5) history.removeLast();
         save();
     }
 
