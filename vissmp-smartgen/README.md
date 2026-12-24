@@ -3,7 +3,7 @@
 A standalone custom structure capture and world-placement plugin for Paper 1.21.4 / Java 21. It does not depend on WorldEdit.
 
 ## Release candidate build and installation
-The GitHub Actions test-build workflow runs `mvn clean verify`, which compiles the plugin, runs unit tests and packages `target/VisSMP-SmartGen-1.3.1.jar`. It verifies that the archive contains `plugin.yml`, `config.yml` and the main plugin class, then uploads the JAR and its SHA-256 checksum as the `VisSMP-SmartGen-1.3.1-Paper-1.21.4` workflow artifact (30-day retention). Download it from the successful workflow run's **Artifacts** section.
+The GitHub Actions test-build workflow runs `mvn clean verify`, which compiles the plugin, runs unit tests and packages `target/VisSMP-SmartGen-1.3.2.jar`. It verifies that the archive contains `plugin.yml`, `config.yml` and the main plugin class, then uploads the JAR and its SHA-256 checksum as the `VisSMP-SmartGen-1.3.2-Paper-1.21.4` workflow artifact (30-day retention). Download it from the successful workflow run's **Artifacts** section.
 
 This is a release candidate. Automated verification includes unit tests, JAR inspection and a disposable Paper 1.21.4 startup smoke test; still test on your target server and back up the world before deployment. Install the JAR in `plugins/` on a disposable Paper 1.21.4 / Java 21 server, restart, then edit `plugins/VisSMP-SmartGen/config.yml`. Back up the world first.
 
@@ -63,7 +63,7 @@ Command arguments support permission-checked tab completion: the plugin suggests
 - `/vissmpgen status` — show saved structures, successful generation chunks and checked chunks.
 - `/vissmpgen retry` — retry the current chunk if it was checked but no structure was placed; already-generated chunks are protected.
 - `/vissmpgen tune <setting> <value>` — adjust generation live and save the setting: `chance` (0–1), `spacing` (blocks), `mindistance`, `maxdistance`, `terrain` (0–64), `repeatcooldown` (0–100), `attempts` (1–16 positions per structure), `candidates` (1–20 weighted structure types), `rotation` (`NONE`, `CLOCKWISE_90`, `CLOCKWISE_180`, `COUNTERCLOCKWISE_90`, `RANDOM`), `mirror` (`true`/`false`) or `mode` (`SKY`, `LAND`, `UNDERGROUND`).
-- `/vissmpgen reload` — reload configuration, structure files and the generation ledger. Mob profiles are read again on server startup.
+- `/vissmpgen reload` — reload configuration, structure files and the generation ledger. Mob profiles are reloaded by `/vissmpgen reload` and on server startup.
 
 ## Undo and rollback
 Manual `/spawn`, `/paste` and `/generate` placements capture a bounded pre-placement snapshot. Confirmed `/remove` captures every block in the selected cuboid (including air and container contents) before clearing it, so the same undo command restores the region. `/vissmpgen undo` restores the last snapshot; `/vissmpgen undo 3` restores up to three recent placements in reverse order. The undo history is held in memory per player (five entries maximum) and is intentionally not persisted across restarts. Natural world-generation placements are not included in player undo history. The default snapshot limit is 50,000 structure blocks and can be adjusted with `undo.max-blocks`.
