@@ -79,7 +79,7 @@ public final class CommandSuggestions {
                 && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove")))
             return matching(sorted(mobTypes), args[3]);
         if (sub.equals("biome") && args.length == 4) return matching(List.of("100", "250", "500", "1000", "off"), args[3]);
-        if (sub.equals("height") && args.length == 4) return matching(List.of("default", "64", "128", "256", "320"), args[3]);
+        if (sub.equals("height") && args.length == 4) return matching(List.of("-64", "0", "64", "128", "256", "320"), args[3]);
         if (args.length == 4 && PLACEMENT_COMMANDS.contains(sub))
             return matching(MIRRORS, args[3]);
         return List.of();
