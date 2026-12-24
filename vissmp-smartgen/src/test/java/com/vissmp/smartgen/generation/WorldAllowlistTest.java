@@ -14,6 +14,11 @@ class WorldAllowlistTest {
         assertTrue(WorldAllowlist.isAllowed(List.of("World", "WORLD_NETHER"), "world_nether"));
     }
 
+    @Test void trimsWhitespaceAroundConfiguredAndRequestedWorldNames() {
+        assertTrue(WorldAllowlist.isAllowed(List.of(" world ", " WORLD_NETHER "), "world"));
+        assertTrue(WorldAllowlist.isAllowed(List.of("world"), " world "));
+    }
+
     @Test void rejectsWorldsOutsideConfiguredAllowlist() {
         assertFalse(WorldAllowlist.isAllowed(List.of("world"), "world_nether"));
     }
@@ -21,5 +26,9 @@ class WorldAllowlistTest {
     @Test void rejectsMissingWorldNames() {
         assertFalse(WorldAllowlist.isAllowed(List.of(), null));
         assertFalse(WorldAllowlist.isAllowed(List.of(), " "));
+    }
+
+    @Test void ignoresBlankEntriesInConfiguredAllowlist() {
+        assertFalse(WorldAllowlist.isAllowed(List.of(" ", "\t"), "world_nether"));
     }
 }
