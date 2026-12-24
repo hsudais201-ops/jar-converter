@@ -49,6 +49,21 @@ public final class GenerationSettingsValidator {
                 if (n < 0 || n > 64) throw new IllegalArgumentException("Terrain delta must be between 0 and 64.");
                 yield new Setting("generation.max-terrain-delta", n);
             }
+            case "searchradius" -> {
+                int n = integer(raw, "Search radius must be an integer.");
+                if (n < 0 || n > 64) throw new IllegalArgumentException("Search radius must be between 0 and 64.");
+                yield new Setting("generation.manual-search-radius", n);
+            }
+            case "searchstep" -> {
+                int n = integer(raw, "Search step must be an integer.");
+                if (n < 1 || n > 8) throw new IllegalArgumentException("Search step must be between 1 and 8.");
+                yield new Setting("generation.manual-search-step", n);
+            }
+            case "searchcandidates" -> {
+                int n = integer(raw, "Search candidates must be an integer.");
+                if (n < 1 || n > 512) throw new IllegalArgumentException("Search candidates must be between 1 and 512.");
+                yield new Setting("generation.manual-search-max-candidates", n);
+            }
             case "rotation" -> {
                 String value = raw.toUpperCase(Locale.ROOT);
                 if (!value.equals("RANDOM")) {
@@ -70,8 +85,13 @@ public final class GenerationSettingsValidator {
                 }
                 yield new Setting("generation.placement-mode", value);
             }
-            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation, mirror or mode.");
+            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation, mirror, mode, searchradius, searchstep or searchcandidates.");
         };
+    }
+
+    private static int integer(String raw, String message) {
+        try { return Integer.parseInt(raw); }
+        catch (NumberFormatException ex) { throw new IllegalArgumentException(message); }
     }
 
     private static double number(String raw, double min, double max, String message) {
