@@ -270,7 +270,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     Double value=a[2].equalsIgnoreCase("default")?null:Double.valueOf(a[2]);
                     store.setSpacingOverride(a[1],value);
                     sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits global spacing.":"&aSet "+a[1]+" minimum spacing to "+value+" blocks."));
-                }catch(IOException|NumberFormatException|IllegalArgumentException ex){
+                }catch(IOException|IllegalArgumentException ex){
                     sender.sendMessage(plugin.msg("&cCould not set spacing: "+ex.getMessage()));
                 }
             }
