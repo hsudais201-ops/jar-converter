@@ -33,6 +33,8 @@ public final class StructureStore {
     private final Map<String,Double> spacingOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,Double> chanceOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> rotationOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Set<String>> worldOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange> heightOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File biomeLimitsFile;
     private final File folder;
@@ -64,6 +66,28 @@ public final class StructureStore {
         y.set("generation.chance",chance);
         saveAtomically(y,file);
         if(chance==null)chanceOverrides.remove(old.name());else chanceOverrides.put(old.name(),chance);
+    }
+
+    /** Null inherits the global world policy; an empty set means all globally allowed worlds. */
+    public synchronized Set<String> worldsOverride(String name){return worldOverrides.get(name);}
+    public synchronized void setWorldsOverride(String name,Set<String> worlds) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Set<String> normalized=worlds==null?null:com.vissmp.smartgen.generation.StructureGenerationOverrides.worlds(worlds);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.worlds",normalized==null?null:new ArrayList<>(normalized));
+        saveAtomically(y,file);
+        if(normalized==null)worldOverrides.remove(old.name());else worldOverrides.put(old.name(),normalized);
+    }
+    public synchronized com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange heightOverride(String name){return heightOverrides.get(name);}
+    public synchronized void setHeightOverride(String name,com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.min-y",range==null?null:range.minY());
+        y.set("generation.max-y",range==null?null:range.maxY());
+        saveAtomically(y,file);
+        if(range==null)heightOverrides.remove(old.name());else heightOverrides.put(old.name(),range);
     }
 
     /** Returns a per-structure spacing override, or null to inherit the global value. */
@@ -256,6 +280,8 @@ public final class StructureStore {
         spacingOverrides.remove(old.name());
         chanceOverrides.remove(old.name());
         rotationOverrides.remove(old.name());
+        worldOverrides.remove(old.name());
+        heightOverrides.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
@@ -420,6 +446,8 @@ public final class StructureStore {
         spacingOverrides.clear();
         chanceOverrides.clear();
         rotationOverrides.clear();
+        worldOverrides.clear();
+        heightOverrides.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
         File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));
@@ -444,6 +472,19 @@ public final class StructureStore {
             if(y.contains("generation.min-spacing")) {
                 try { spacingOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(y.getDouble("generation.min-spacing"))); }
                 catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid spacing override for "+name+": "+ex.getMessage()); }
+            }
+            if(y.contains("generation.worlds")) {
+                try {
+                    List<String> savedWorlds=y.getStringList("generation.worlds");
+                    worldOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.worlds(new TreeSet<>(savedWorlds)));
+                } catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid world override for "+name+": "+ex.getMessage()); }
+            }
+            if(y.contains("generation.min-y") || y.contains("generation.max-y")) {
+                try {
+                    if(!y.contains("generation.min-y") || !y.contains("generation.max-y")) throw new IllegalArgumentException("Both min-y and max-y are required.");
+                    heightOverrides.put(name,new com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange(
+                            y.getInt("generation.min-y"),y.getInt("generation.max-y")));
+                } catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid height override for "+name+": "+ex.getMessage()); }
             }
             String savedRotation=y.getString("generation.rotation");
             if(savedRotation!=null) {
