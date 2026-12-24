@@ -31,9 +31,9 @@ class CommandAccessPolicyTest {
     }
 
     @Test void limitsNonAdminSuggestionsToSelectionCommands() {
-        var suggestions = List.of("pos1", "pos2", "paste", "copy");
+        var suggestions = List.of("pos1", "pos2", "help", "paste", "copy");
         assertEquals(suggestions, CommandAccessPolicy.visibleSuggestions(suggestions, true, true));
-        assertEquals(List.of("pos1", "pos2"),
+        assertEquals(List.of("pos1", "pos2", "help"),
                 CommandAccessPolicy.visibleSuggestions(suggestions, false, true));
         assertTrue(CommandAccessPolicy.visibleSuggestions(suggestions, false, false).isEmpty());
     }
