@@ -26,6 +26,7 @@ public final class GenerationEngine implements Listener {
     private final StructureFootprintIndex footprintIndex = new StructureFootprintIndex();
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
     private final Map<String,Integer> biomeGenerationCounts = new HashMap<>();
+    private Map<String,Integer> persistedBiomeGenerationCounts = new HashMap<>();
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<RecentStructureUse> recentStructures = new ArrayList<>();
@@ -610,8 +611,11 @@ public final class GenerationEngine implements Listener {
 
     private void save() {
         // Biome quotas are gameplay limits and must persist even when the optional
-        // generated-location/spacing ledger is disabled.
-        if (plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
+        // generated-location/spacing ledger is disabled. Avoid disk writes on every
+        // chunk attempt when only quota counts are configured to persist.
+        boolean saveLocations = plugin.getConfig().getBoolean("storage.save-generated-locations", true);
+        if (!saveLocations && biomeGenerationCounts.equals(persistedBiomeGenerationCounts)) return;
+        if (saveLocations) {
             data.set("locations", new ArrayList<>(generated));
             data.set("attempted", new ArrayList<>(attempted));
             data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
@@ -629,6 +633,7 @@ public final class GenerationEngine implements Listener {
                 } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
                     Files.move(temporary.toPath(), ledger.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
+                persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
             } finally {
                 Files.deleteIfExists(temporary.toPath());
             }
@@ -661,6 +666,7 @@ public final class GenerationEngine implements Listener {
             int count=counts.getInt(countKey,-1);
             if(count>=0)biomeGenerationCounts.put(countKey,count);
         }
+        persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
             plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory location ledger.");
             return;
