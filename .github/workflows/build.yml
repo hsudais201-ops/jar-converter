@@ -676,36 +676,33 @@ jobs:
               }
 
           """
+              if "    private void tickCompanions(){" not in plugin_text:
+                  raise SystemExit("Companion tick insertion point missing")
               plugin_text = plugin_text.replace("    private void tickCompanions(){", safe_helper + "    private void tickCompanions(){", 1)
-          old_world = '            if(!owner.getWorld().equals(world)){pet.teleport(owner.getLocation().clone().add(1,0,1));continue;}'
-          new_world = """            if(!owner.getWorld().equals(world)){
+
+          world_pattern = r'if\(!owner\.getWorld\(\)\.equals\(world\)\)\{pet\.teleport\(owner\.getLocation\(\)\.clone\(\)\.add\(1,0,1\)\);continue;\}'
+          world_replacement = """if(!owner.getWorld().equals(world)){
                           Location safe = findSafeCompanionLocation(owner.getLocation());
                           if (safe != null) pet.teleport(safe);
                           continue;
                       }"""
-          if old_world in plugin_text:
-              plugin_text = plugin_text.replace(old_world, new_world, 1)
-          elif "if(!owner.getWorld().equals(world))" not in plugin_text:
+          plugin_text, world_count = re.subn(world_pattern, world_replacement, plugin_text, count=1)
+          if world_count == 0 and "findSafeCompanionLocation(owner.getLocation())" not in plugin_text:
               raise SystemExit("Companion world-change teleport insertion point missing")
-          old_far = """            if(com.flamelabs.flamepals.model.CompanionRules.isBeyond(
-                    pet.getLocation().distanceSquared(owner.getLocation()), teleportDistance)){
-                pet.teleport(owner.getLocation().clone().add(1,0,1));continue;
-            }"""
-          new_far = """            if(com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+
+          far_pattern = r'if\(com\.flamelabs\.flamepals\.model\.CompanionRules\.isBeyond\(\s*pet\.getLocation\(\)\.distanceSquared\(owner\.getLocation\(\)\), teleportDistance\)\)\{\s*pet\.teleport\(owner\.getLocation\(\)\.clone\(\)\.add\(1,0,1\)\);continue;\s*\}'
+          far_replacement = """if(com.flamelabs.flamepals.model.CompanionRules.isBeyond(
                     pet.getLocation().distanceSquared(owner.getLocation()), teleportDistance)){
                 Location safe = findSafeCompanionLocation(owner.getLocation());
                 if (safe != null) pet.teleport(safe);
                 continue;
             }"""
-          if old_far in plugin_text:
-              plugin_text = plugin_text.replace(old_far, new_far, 1)
-          elif "Location safe = findSafeCompanionLocation(owner.getLocation());" not in plugin_text:
+          plugin_text, far_count = re.subn(far_pattern, far_replacement, plugin_text, count=1)
+          if far_count == 0 and "Location safe = findSafeCompanionLocation(owner.getLocation());" not in plugin_text:
               raise SystemExit("Companion long-distance teleport insertion point missing")
-          old_follow = """                if(mob.getTarget()==null&&com.flamelabs.flamepals.model.CompanionRules.isBeyond(
-                        pet.getLocation().distanceSquared(owner.getLocation()), followDistance)){
-                    org.bukkit.util.Vector v=owner.getLocation().toVector().subtract(pet.getLocation().toVector()).normalize().multiply(0.22);pet.setVelocity(v.setY(Math.max(0.08,v.getY())));
-                }"""
-          new_follow = """                if(mob.getTarget()==null&&com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+
+          follow_pattern = r'if\(mob\.getTarget\(\)==null&&com\.flamelabs\.flamepals\.model\.CompanionRules\.isBeyond\(\s*pet\.getLocation\(\)\.distanceSquared\(owner\.getLocation\(\)\), followDistance\)\)\{\s*org\.bukkit\.util\.Vector v=.*?;\s*\}'
+          follow_replacement = """if(mob.getTarget()==null&&com.flamelabs.flamepals.model.CompanionRules.isBeyond(
                         pet.getLocation().distanceSquared(owner.getLocation()), followDistance)){
                     double speed = Math.max(0.6, Math.min(1.6, getConfig().getDouble("companions.follow-speed", 1.1)));
                     var pathfinder = mob.getPathfinder();
@@ -713,13 +710,11 @@ jobs:
                 } else if (mob.getTarget() == null) {
                     mob.getPathfinder().stopPathfinding();
                 }"""
-          if old_follow in plugin_text:
-              plugin_text = plugin_text.replace(old_follow, new_follow, 1)
-          elif "pathfinder.moveTo(owner, speed)" not in plugin_text:
+          plugin_text, follow_count = re.subn(follow_pattern, follow_replacement, plugin_text, count=1, flags=re.S)
+          if follow_count == 0 and "pathfinder.moveTo(owner, speed)" not in plugin_text:
               raise SystemExit("Companion pathfinder insertion point missing")
           plugin_path.write_text(plugin_text)
 
-          # Keep the default follow speed conservative and configurable.
           config_path = root / "flame-pals-1.1.0/src/main/resources/config.yml"
           config_text = config_path.read_text()
           if "  follow-speed:" not in config_text:
