@@ -19,7 +19,7 @@ public final class CommandAccessPolicy {
         if (admin) return List.copyOf(suggestions);
         if (!selectionUser) return List.of();
         return suggestions.stream()
-                .filter(value -> value.equals("pos1") || value.equals("pos2"))
+                .filter(value -> value.equals("pos1") || value.equals("pos2") || value.equals("help"))
                 .toList();
     }
 }
