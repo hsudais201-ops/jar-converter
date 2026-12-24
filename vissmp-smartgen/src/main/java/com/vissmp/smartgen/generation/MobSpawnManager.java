@@ -121,7 +121,6 @@ public final class MobSpawnManager {
         World world = origin.getWorld();
         int minItems = Math.max(1, Math.min(100, plugin.getConfig().getInt("mobs.min-per-structure", 5)));
         int maxItems = Math.max(minItems, Math.min(100, plugin.getConfig().getInt("mobs.max-per-structure", 20)));
-        int lootContainers = 0;
         int rarityScore = 0;
         List<Location> safeSpots = new ArrayList<>();
         List<Location> waterSpots = new ArrayList<>();
@@ -132,7 +131,6 @@ public final class MobSpawnManager {
                     Block block = world.getBlockAt(origin.getBlockX() + x, origin.getBlockY() + y,
                             origin.getBlockZ() + z);
                     if (LootRandomizer.isLootContainer(block.getType()) && block.getState() instanceof Container container) {
-                        lootContainers++;
                         ItemStack[] contents = container instanceof Chest chest
                                 ? chest.getBlockInventory().getContents()
                                 : container.getInventory().getContents();
@@ -156,7 +154,9 @@ public final class MobSpawnManager {
                 }
             }
         }
-        if (lootContainers == 0 || (safeSpots.isEmpty() && waterSpots.isEmpty())) return 0;
+        // Mob profiles are independent of loot-container presence. Empty structures
+        // can still host mobs; rarity only changes the count when loot exists.
+        if (!hasSafeSpawnSpots(!safeSpots.isEmpty(), !waterSpots.isEmpty())) return 0;
 
         // Every tier contributes more than the previous one; the global cap is authoritative.
         ThreadLocalRandom random = ThreadLocalRandom.current();
@@ -219,6 +219,10 @@ public final class MobSpawnManager {
             Material.SWEET_BERRY_BUSH, Material.POWDER_SNOW, Material.POINTED_DRIPSTONE,
             Material.WITHER_ROSE
     );
+
+    static boolean hasSafeSpawnSpots(boolean hasLandSpots, boolean hasWaterSpots) {
+        return hasLandSpots || hasWaterSpots;
+    }
 
     static boolean isSafeLandSpawn(boolean floorSolid, boolean feetAir, Material floor, boolean headPassable, Material head) {
         return floorSolid && floor != null && !isHazard(floor)
