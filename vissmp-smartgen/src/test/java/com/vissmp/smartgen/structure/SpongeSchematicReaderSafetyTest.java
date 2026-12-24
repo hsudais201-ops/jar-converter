@@ -11,11 +11,11 @@ class SpongeSchematicReaderSafetyTest {
     @Test void rejectsNbtWhenTotalTagBudgetIsExceeded() throws Exception {
         var bytes = new java.io.ByteArrayOutputStream();
         try (var out = new java.io.DataOutputStream(bytes)) {
-            out.writeByte(3); // TAG_Int child
+            out.writeByte(3);
             out.writeShort(1);
             out.writeByte('a');
             out.writeInt(7);
-            out.writeByte(0); // TAG_End
+            out.writeByte(0);
         }
         try (var input = new java.io.DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
             assertThrows(IOException.class,
@@ -35,6 +35,31 @@ class SpongeSchematicReaderSafetyTest {
         try (var input = new java.io.DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
             Object parsed = SpongeSchematicReader.readPayload(input, 10, 0, new int[]{2});
             assertInstanceOf(java.util.Map.class, parsed);
+        }
+    }
+
+    @Test void rejectsListLongerThanRemainingTagBudgetBeforeAllocation() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(1); // TAG_Byte list elements
+            out.writeInt(2);
+        }
+        try (var input = new java.io.DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            assertThrows(IOException.class,
+                    () -> SpongeSchematicReader.readPayload(input, 9, 0, new int[]{2}));
+        }
+    }
+
+    @Test void acceptsListWithinRemainingTagBudget() throws Exception {
+        var bytes = new java.io.ByteArrayOutputStream();
+        try (var out = new java.io.DataOutputStream(bytes)) {
+            out.writeByte(1);
+            out.writeInt(1);
+            out.writeByte(7);
+        }
+        try (var input = new java.io.DataInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            assertEquals(java.util.List.of((byte) 7),
+                    SpongeSchematicReader.readPayload(input, 9, 0, new int[]{2}));
         }
     }
 
