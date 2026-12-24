@@ -1,0 +1,28 @@
+package com.vissmp.smartgen.generation;
+
+import java.util.Locale;
+import java.util.Map;
+
+/** Shared counting rules for successful natural structure placements by biome. */
+public final class BiomeQuotaRules {
+    private BiomeQuotaRules() {}
+
+    public static String countKey(String structure,String biome) {
+        if(structure==null||structure.isBlank()||biome==null||biome.isBlank())
+            throw new IllegalArgumentException("Structure and biome are required.");
+        return structure.trim().toLowerCase(Locale.ROOT)+"|"+biome.trim().toUpperCase(Locale.ROOT);
+    }
+
+    public static boolean isReached(Map<String,Integer> counts,String structure,String biome,
+                                    Integer biomeLimit,Integer allBiomesLimit) {
+        if(counts==null)throw new IllegalArgumentException("Counts are required.");
+        return (biomeLimit!=null&&counts.getOrDefault(countKey(structure,biome),0)>=biomeLimit)
+                ||(allBiomesLimit!=null&&counts.getOrDefault(countKey(structure,"*"),0)>=allBiomesLimit);
+    }
+
+    public static void record(Map<String,Integer> counts,String structure,String biome) {
+        if(counts==null)throw new IllegalArgumentException("Counts are required.");
+        counts.merge(countKey(structure,biome),1,Integer::sum);
+        counts.merge(countKey(structure,"*"),1,Integer::sum);
+    }
+}
