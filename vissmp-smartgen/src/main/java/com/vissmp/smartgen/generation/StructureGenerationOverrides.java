@@ -20,12 +20,14 @@ public final class StructureGenerationOverrides {
         if (values == null) return null;
         Set<String> normalized = new TreeSet<>(String.CASE_INSENSITIVE_ORDER);
         for (String value : values) {
-            if (value == null || value.isBlank() || value.length() > 64
-                    || value.contains("/") || value.contains("\\") || value.indexOf(',') >= 0
-                    || value.chars().anyMatch(Character::isISOControl)) {
+            if (value == null) throw new IllegalArgumentException("World names cannot be null.");
+            String name = value.trim();
+            if (name.isEmpty() || name.length() > 64
+                    || name.contains("/") || name.contains("\\") || name.indexOf(',') >= 0
+                    || name.chars().anyMatch(Character::isISOControl)) {
                 throw new IllegalArgumentException("World names must be 1-64 characters and cannot contain path separators or commas.");
             }
-            normalized.add(value.trim());
+            normalized.add(name);
         }
         return normalized;
     }
