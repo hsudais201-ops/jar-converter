@@ -215,8 +215,19 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" delete "+a[1]+" confirm"));
                     return true;
                 }
-                try{store.delete(a[1]);plugin.mobSpawns().removeStructure(a[1]);engine.clearBiomeGenerationCounts(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
-                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
+                try{
+                    store.delete(a[1]);
+                    engine.clearBiomeGenerationCounts(a[1]);
+                    try {
+                        plugin.mobSpawns().removeStructure(a[1]);
+                    } catch(IOException profileFailure) {
+                        plugin.getLogger().warning("Structure "+a[1]+" was deleted, but its mob profile could not be saved: "+profileFailure.getMessage());
+                        sender.sendMessage(plugin.msg("&eStructure deleted; mob profile cleanup will need a storage retry."));
+                    }
+                    sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));
+                }
             }
 
             case "mode"->{
