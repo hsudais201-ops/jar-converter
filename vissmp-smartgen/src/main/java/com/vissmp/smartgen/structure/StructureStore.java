@@ -46,7 +46,7 @@ public final class StructureStore {
         catch(IllegalArgumentException ex){throw new IllegalArgumentException("Mode must be SKY, LAND or UNDERGROUND.");}
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
         y.set("placement-mode",normalized);
         saveAtomically(y,file);
         placementModes.put(old.name(),normalized);
@@ -55,15 +55,29 @@ public final class StructureStore {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); saveAtomically(y,file);
+        YamlConfiguration y=loadStructureForUpdate(old,file); y.set("rarity",rarity); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),rarity,old.biomes()));
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         Set<String> normalized=normalizeBiomes(biomes);
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(normalized)); saveAtomically(y,file);
+        YamlConfiguration y=loadStructureForUpdate(old,file); y.set("biomes",new ArrayList<>(normalized)); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),normalized));
+    }
+
+    private static YamlConfiguration loadStructureForUpdate(Structure structure,File file) throws IOException {
+        if(!file.isFile())throw new IOException("Structure file is missing; recapture or reload the structure before editing it.");
+        YamlConfiguration yaml=new YamlConfiguration();
+        try { yaml.load(file); }
+        catch(org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IOException("Structure YAML is invalid; refusing to overwrite it.",ex);
+        }
+        String storedName=yaml.getString("name",structure.name());
+        if(!storedName.equalsIgnoreCase(structure.name())||!yaml.contains("width")
+                ||!yaml.contains("height")||!yaml.contains("depth")||yaml.getList("blocks")==null)
+            throw new IOException("Structure YAML is incomplete or does not match the loaded structure; refusing to overwrite it.");
+        return yaml;
     }
 
     static Set<String> normalizeBiomes(Collection<String> biomes) {
