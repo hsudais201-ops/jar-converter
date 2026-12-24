@@ -264,7 +264,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     return width<=areaMaxX-minX+1 && depth<=areaMaxZ-minZ+1;
                 });
                 if(!fits){sender.sendMessage(plugin.msg("&cSelected area is too small for this structure in every rotation."));return true;}
-                int placed=0, checked=0, attempts=Math.min(2000,requested*40);
+                long footprintColumns=(long)st.width()*st.depth();
+                int attempts=com.vissmp.smartgen.generation.RandomPlacementBudget.maxAttempts(
+                        requested,
+                        plugin.getConfig().getInt("generation.manual-search-max-candidates",64),
+                        plugin.getConfig().getLong("generation.manual-search-max-sample-blocks",1_000_000L),
+                        footprintColumns);
+                int placed=0, checked=0;
                 for(int i=0;i<attempts&&placed<requested;i++){
                     StructureRotation rotation=rotations[ThreadLocalRandom.current().nextInt(rotations.length)];
                     int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
