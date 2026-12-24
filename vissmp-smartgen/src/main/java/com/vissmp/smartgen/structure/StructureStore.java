@@ -385,6 +385,7 @@ public final class StructureStore {
         if (plugin.getConfig().getBoolean("schematics.auto-import", true)) {
             autoImportSchematics();
         }
+        loadBiomeLimits();
     }
 
     /**
