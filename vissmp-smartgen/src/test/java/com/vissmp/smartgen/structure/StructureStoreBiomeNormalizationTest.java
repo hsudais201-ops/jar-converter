@@ -9,15 +9,16 @@ import static org.junit.jupiter.api.Assertions.*;
 class StructureStoreBiomeNormalizationTest {
     @Test
     void normalizesBiomeNamesCaseInsensitively() {
+        var known = java.util.Set.of("PLAINS", "DESERT");
         assertEquals(java.util.Set.of("PLAINS", "DESERT"),
-                StructureStore.normalizeBiomes(List.of("plains", " Desert ")));
+                StructureStore.normalizeBiomes(List.of("plains", " Desert "), known::contains));
     }
 
     @Test
     void rejectsUnknownOrBlankBiomeNames() {
         assertThrows(IllegalArgumentException.class,
-                () -> StructureStore.normalizeBiomes(List.of("not_a_biome")));
+                () -> StructureStore.normalizeBiomes(List.of("not_a_biome"), name -> false));
         assertThrows(IllegalArgumentException.class,
-                () -> StructureStore.normalizeBiomes(List.of(" ")));
+                () -> StructureStore.normalizeBiomes(List.of(" "), name -> true));
     }
 }
