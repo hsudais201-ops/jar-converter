@@ -53,7 +53,8 @@ public final class MobSpawnManager {
         String canonical = requireStructure(structure);
         EntityType type = parseMob(rawType);
         List<String> values = new ArrayList<>(selected(canonical));
-        if (!values.contains(type.name())) values.add(type.name());
+        if (values.stream().noneMatch(value -> value.equalsIgnoreCase(type.name())))
+            values.add(type.name());
         values.sort(String.CASE_INSENSITIVE_ORDER);
         profiles.set("structures." + profileKey(canonical) + ".mobs", values);
         save();
