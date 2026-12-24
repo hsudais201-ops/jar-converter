@@ -572,6 +572,67 @@ jobs:
               changelog.write_text(changelog_text.replace(heading, addition, 1))
           print("Added summon persistence rollback and aligned release documentation")
 
+
+          # Make dismiss/release/transfer persistence transactional: never despawn or transfer
+          # a live companion if the active-party record could not be cleared.
+          command_path = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/command/PalsCommand.java"
+          command_text = command_path.read_text()
+
+          old_dismiss = """    private void dismiss(Player p,String[] a){PalRecord pal=selected(p,a);if(pal==null)return;UUID id=plugin.activePals().remove(pal.id());plugin.setPalActive(p.getUniqueId(),pal.id(),false);Entity e=id==null?null:plugin.findEntity(id);if(e!=null)e.remove();p.sendMessage(ChatColor.GREEN+"Dismissed "+pal.displayName()+".");}"""
+          new_dismiss = """    private void dismiss(Player p,String[] a){
+              PalRecord pal=selected(p,a);if(pal==null)return;
+              if(!plugin.setPalActive(p.getUniqueId(),pal.id(),false)){
+                  p.sendMessage(ChatColor.RED+"Could not save your party change. The Pal remains summoned.");return;
+              }
+              UUID id=plugin.activePals().remove(pal.id());Entity e=id==null?null:plugin.findEntity(id);
+              if(e!=null)e.remove();p.sendMessage(ChatColor.GREEN+"Dismissed "+pal.displayName()+".");
+          }"""
+          if old_dismiss in command_text:
+              command_text = command_text.replace(old_dismiss,new_dismiss,1)
+          elif "The Pal remains summoned." not in command_text:
+              raise SystemExit("Dismiss transaction insertion point missing")
+
+          old_release = """    private void release(Player p,String[] a){PalRecord x=selected(p,a);if(x==null)return;UUID live=plugin.activePals().remove(x.id());plugin.setPalActive(p.getUniqueId(),x.id(),false);Entity e=live==null?null:plugin.findEntity(live);if(e!=null)e.remove();try{plugin.storage().remove(p.getUniqueId(),x.id());p.sendMessage(ChatColor.YELLOW+"Released "+x.displayName()+". This cannot be undone.");}catch(IOException ex){p.sendMessage(ChatColor.RED+"Could not release Pal.");}}"""
+          new_release = """    private void release(Player p,String[] a){
+              PalRecord x=selected(p,a);if(x==null)return;
+              if(!plugin.setPalActive(p.getUniqueId(),x.id(),false)){
+                  p.sendMessage(ChatColor.RED+"Could not save your party change. The Pal was not released.");return;
+              }
+              try{
+                  plugin.storage().remove(p.getUniqueId(),x.id());
+                  UUID live=plugin.activePals().remove(x.id());Entity e=live==null?null:plugin.findEntity(live);
+                  if(e!=null)e.remove();p.sendMessage(ChatColor.YELLOW+"Released "+x.displayName()+". This cannot be undone.");
+              }catch(IOException ex){
+                  p.sendMessage(ChatColor.RED+"Could not release Pal: "+ex.getMessage()+". It was dismissed safely; you can retry release.");
+              }
+          }"""
+          if old_release in command_text:
+              command_text = command_text.replace(old_release,new_release,1)
+          elif "The Pal was not released." not in command_text:
+              raise SystemExit("Release transaction insertion point missing")
+
+          old_transfer = """            if(!plugin.storage().transfer(p.getUniqueId(),target.getUniqueId(),x.id())){p.sendMessage(ChatColor.RED+"Transfer failed. Check the recipient's storage and try again.");return;}
+                      UUID active=plugin.activePals().remove(x.id());plugin.setPalActive(p.getUniqueId(),x.id(),false);
+                      Entity live=active==null?null:plugin.findEntity(active);
+                      if(live!=null)live.remove();"""
+          new_transfer = """            if(!plugin.setPalActive(p.getUniqueId(),x.id(),false)){
+                          p.sendMessage(ChatColor.RED+"Could not save your party change. Transfer was cancelled.");return;
+                      }
+                      if(!plugin.storage().transfer(p.getUniqueId(),target.getUniqueId(),x.id())){
+                          plugin.setPalActive(p.getUniqueId(),x.id(),true);
+                          p.sendMessage(ChatColor.RED+"Transfer failed. Check the recipient's storage and try again.");return;
+                      }
+                      UUID active=plugin.activePals().remove(x.id());
+                      Entity live=active==null?null:plugin.findEntity(active);
+                      if(live!=null)live.remove();"""
+          if old_transfer in command_text:
+              command_text = command_text.replace(old_transfer,new_transfer,1)
+          elif "Transfer was cancelled." not in command_text:
+              raise SystemExit("Transfer transaction insertion point missing")
+
+          command_path.write_text(command_text)
+          print("Added persistence-safe dismiss, release, and transfer transactions")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
