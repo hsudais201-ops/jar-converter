@@ -20,6 +20,14 @@ public final class BiomeQuotaRules {
                 ||(allBiomesLimit!=null&&counts.getOrDefault(countKey(structure,"*"),0)>=allBiomesLimit);
     }
 
+    /** Removes all counters when a saved structure is permanently deleted. */
+    public static void clearStructure(Map<String,Integer> counts,String structure) {
+        if(counts==null)throw new IllegalArgumentException("Counts are required.");
+        if(structure==null||structure.isBlank())throw new IllegalArgumentException("Structure is required.");
+        String prefix=structure.trim().toLowerCase(Locale.ROOT)+"|";
+        counts.keySet().removeIf(key->key.startsWith(prefix));
+    }
+
     public static void record(Map<String,Integer> counts,String structure,String biome) {
         if(counts==null)throw new IllegalArgumentException("Counts are required.");
         counts.merge(countKey(structure,biome),1,Integer::sum);
