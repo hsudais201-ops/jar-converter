@@ -68,10 +68,9 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         if(sub.equals("reload")){
             plugin.reloadConfig();
             store.loadAll();
-            int imported=store.autoImportSchematics();
             plugin.mobSpawns().load();
             engine.reloadLedger();
-            sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded. Auto-imported &f"+imported+"&a new schematic(s)."));
+            sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));
             return true;
         }
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
