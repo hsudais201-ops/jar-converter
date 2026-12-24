@@ -30,24 +30,27 @@ public final class StructureSpacingIndex {
     }
 
     public boolean isTooClose(String world, double x, double z, double minimumDistance) {
-        if (minimumDistance <= 0 || size == 0) return false;
+        if (size == 0 || minimumDistance == 0) return false;
+        // Invalid spacing or coordinates fail closed; never let NaN/infinity silently
+        // disable overlap spacing or overflow the bucket-neighborhood arithmetic.
+        if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(minimumDistance)
+                || minimumDistance < 0) return true;
         Map<Long, List<Point>> buckets = worlds.get(world);
         if (buckets == null || buckets.isEmpty()) return false;
         int centerX = cell(x), centerZ = cell(z);
-        int radius = (int) Math.ceil(minimumDistance / CELL_SIZE);
         double minimumSquared = minimumDistance * minimumDistance;
+        if (!Double.isFinite(minimumSquared)) return true;
+        double radiusValue = Math.ceil(minimumDistance / CELL_SIZE);
 
-        // Extremely large spacing settings would make a bucket-neighborhood scan
-        // more expensive than a direct scan, so use the smaller of the two.
-        long cellsToVisit = (2L * radius + 1) * (2L * radius + 1);
-        if (cellsToVisit > MAX_NEIGHBOR_CELLS * MAX_NEIGHBOR_CELLS
-                && cellsToVisit > buckets.size()) {
+        // Beyond 32 buckets in any direction, a direct scan is bounded by the number
+        // of stored placements and avoids integer overflow in neighborhood bounds.
+        if (radiusValue > MAX_NEIGHBOR_CELLS) {
             for (List<Point> points : buckets.values())
                 for (Point point : points)
                     if (distanceSquared(x, z, point) < minimumSquared) return true;
             return false;
         }
-
+        int radius = (int) radiusValue;
         for (int cx = centerX - radius; cx <= centerX + radius; cx++) {
             for (int cz = centerZ - radius; cz <= centerZ + radius; cz++) {
                 List<Point> points = buckets.get(key(cx, cz));
