@@ -25,6 +25,16 @@ class BiomeQuotaRulesTest {
         assertTrue(BiomeQuotaRules.isReached(counts,"castle","FOREST",null,2));
     }
 
+    @Test void clearsAllCountsForDeletedStructureOnly() {
+        var counts=new HashMap<String,Integer>();
+        BiomeQuotaRules.record(counts,"castle","PLAINS");
+        BiomeQuotaRules.record(counts,"castle","DESERT");
+        BiomeQuotaRules.record(counts,"tower","PLAINS");
+        BiomeQuotaRules.clearStructure(counts,"CASTLE");
+        assertEquals(0,counts.getOrDefault(BiomeQuotaRules.countKey("castle","*"),0));
+        assertEquals(1,counts.get(BiomeQuotaRules.countKey("tower","PLAINS")));
+    }
+
     @Test void normalizesKeysCaseInsensitively() {
         var counts=new HashMap<String,Integer>();
         BiomeQuotaRules.record(counts,"Castle","plains");
