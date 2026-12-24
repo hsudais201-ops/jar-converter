@@ -51,8 +51,8 @@ public final class GenerationEngine implements Listener {
         if (plugin.getConfig().getBoolean("generation.new-chunks-only", true) && !event.isNewChunk()) return;
         Chunk chunk = event.getChunk();
         World world = chunk.getWorld();
-        List<String> worlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!worlds.isEmpty() && !worlds.contains(world.getName())) return;
+        if (!WorldAllowlist.isAllowed(
+                plugin.getConfig().getStringList("generation.worlds"), world.getName())) return;
         Bukkit.getScheduler().runTask(plugin, () -> tryGenerate(chunk));
     }
 
