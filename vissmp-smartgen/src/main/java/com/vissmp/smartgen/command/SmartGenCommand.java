@@ -516,7 +516,8 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         java.util.List<String> suggestions=CommandSuggestions.complete(args,
                 store.all().stream().map(StructureStore.Structure::name).toList(),
-                plugin.mobSpawns().availableMobs());
+                plugin.mobSpawns().availableMobs(),
+                org.bukkit.Bukkit.getWorlds().stream().map(org.bukkit.World::getName).toList());
         return CommandAccessPolicy.visibleSuggestions(suggestions,
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
@@ -648,7 +649,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, world <name> <world1,world2|all|default>, height <name> <minY> <maxY|default>, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, world <name> <world1,world2|all|default>, height <name> <minY> <maxY> OR height <name> default, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }
