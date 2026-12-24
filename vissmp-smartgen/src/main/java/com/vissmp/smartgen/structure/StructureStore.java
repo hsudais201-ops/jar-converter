@@ -157,6 +157,11 @@ public final class StructureStore {
         return true;
     }
 
+    static BlockEntry importedEntry(BlockEntry entry, String inventory) {
+        return new BlockEntry(entry.x(), entry.y(), entry.z(), entry.data(), inventory,
+                entry.signLines() == null ? null : entry.signLines().clone());
+    }
+
     /** Imports a Sponge .schem file into SmartGen's native YAML structure store. */
     public synchronized Structure importSchematic(String name) throws IOException {
         if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".schem"))
@@ -204,8 +209,7 @@ public final class StructureStore {
             if(inventory!=null) row.put("inventory",inventory);
             if(entry.signLines()!=null) row.put("sign",Arrays.asList(entry.signLines()));
             rows.add(row);
-            importedBlocks.add(new BlockEntry(entry.x(), entry.y(), entry.z(), entry.data(),
-                    inventory, entry.signLines() == null ? null : entry.signLines().clone()));
+            importedBlocks.add(importedEntry(entry, inventory));
         }
         yaml.set("blocks", rows);
         yaml.set("entities", List.of());
