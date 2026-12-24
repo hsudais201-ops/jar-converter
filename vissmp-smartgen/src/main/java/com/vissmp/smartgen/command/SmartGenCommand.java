@@ -12,15 +12,40 @@ import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
 import java.util.concurrent.ThreadLocalRandom;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class SmartGenCommand implements CommandExecutor, TabCompleter {
+public final class SmartGenCommand implements CommandExecutor, TabCompleter, Listener {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine; private final PlacementUndoManager undo;
+    private final Map<UUID, PendingRemoval> pendingRemovals = new ConcurrentHashMap<>();
+
+    private record PendingRemoval(UUID worldId, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        static PendingRemoval from(SelectionManager.Selection selection) {
+            return new PendingRemoval(selection.first().getWorld().getUID(),
+                    selection.minX(), selection.minY(), selection.minZ(),
+                    selection.maxX(), selection.maxY(), selection.maxZ());
+        }
+        boolean matches(SelectionManager.Selection selection) {
+            return selection != null && selection.first().getWorld().getUID().equals(worldId)
+                    && selection.minX() == minX && selection.minY() == minY && selection.minZ() == minZ
+                    && selection.maxX() == maxX && selection.maxY() == maxY && selection.maxZ() == maxZ;
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        pendingRemovals.remove(event.getPlayer().getUniqueId());
+    }
     public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;undo=new PlacementUndoManager(p);}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
         if(a.length==0){
@@ -83,9 +108,17 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&cYour selection must be in your current world."));return true;
                 }
                 if(a.length<2||!a[1].equalsIgnoreCase("confirm")){
+                    pendingRemovals.put(p.getUniqueId(), PendingRemoval.from(region));
                     sender.sendMessage(plugin.msg("&eThis clears every block in the selected cuboid in &f"+p.getWorld().getName()+"&e."));
+                    sender.sendMessage(plugin.msg("&7Bounds: X "+region.minX()+".."+region.maxX()
+                            +", Y "+region.minY()+".."+region.maxY()+", Z "+region.minZ()+".."+region.maxZ()+"."));
                     sender.sendMessage(plugin.msg("&7The change is undoable with /"+label+" undo, but entities are not removed."));
-                    sender.sendMessage(plugin.msg("&cMake sure the selection is correct. Confirm with: &f/"+label+" remove confirm"));
+                    sender.sendMessage(plugin.msg("&cConfirm only if these exact bounds are correct: &f/"+label+" remove confirm"));
+                    return true;
+                }
+                PendingRemoval pending = pendingRemovals.remove(p.getUniqueId());
+                if (pending == null || !pending.matches(region)) {
+                    sender.sendMessage(plugin.msg("&cRemoval confirmation expired or your selection changed. Run /"+label+" remove again and confirm the displayed bounds."));
                     return true;
                 }
                 PlacementUndoManager.Snapshot snapshot;
