@@ -41,8 +41,8 @@ class CommandSuggestionsTest {
     @Test void suggestsValidHeightRangeArguments() {
         assertEquals(List.of("default"), CommandSuggestions.complete(
                 new String[]{"height", "castle", "d"}, List.of("castle")));
-        assertEquals(List.of("64", "128", "256", "320"), CommandSuggestions.complete(
-                new String[]{"height", "castle", "-64", "3"}, List.of("castle")));
+        assertEquals(List.of("-64", "0", "64", "128", "256", "320"), CommandSuggestions.complete(
+                new String[]{"height", "castle", "-64", ""}, List.of("castle")));
         assertTrue(CommandSuggestions.complete(
                 new String[]{"height", "castle", "-64", "default"}, List.of("castle")).isEmpty());
     }
