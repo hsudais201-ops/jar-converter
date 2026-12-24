@@ -83,10 +83,18 @@ public final class StructureStore {
         }
         if(amount!=null&&(amount<1||amount>1000000))
             throw new IllegalArgumentException("Biome amount must be between 1 and 1000000.");
+        Map<String,Integer> current=biomeLimits.get(structure.name());
+        Map<String,Integer> previous=current==null?null:new TreeMap<>(current);
         Map<String,Integer> limits=biomeLimits.computeIfAbsent(structure.name(),ignored->new TreeMap<>());
         if(amount==null)limits.remove(normalized);else limits.put(normalized,amount);
         if(limits.isEmpty())biomeLimits.remove(structure.name());
-        saveBiomeLimits();
+        try {
+            saveBiomeLimits();
+        } catch(IOException ex) {
+            if(previous==null)biomeLimits.remove(structure.name());
+            else biomeLimits.put(structure.name(),previous);
+            throw ex;
+        }
     }
     private void saveBiomeLimits() throws IOException {
         YamlConfiguration y=new YamlConfiguration();
