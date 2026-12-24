@@ -234,15 +234,18 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 }
                 int placementWidth=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
                 int placementDepth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
-                var selectedY=engine.findPlacementBaseY(p.getWorld(),p.getLocation().getBlockX(),
-                        p.getLocation().getBlockZ(),placementWidth,placementDepth,st.height(),st.name());
-                if(selectedY.isEmpty()){
-                    sender.sendMessage(plugin.msg("&cNo safe "+(store.placementMode(st.name())==null?plugin.getConfig().getString("generation.placement-mode","LAND"):store.placementMode(st.name())).toLowerCase(Locale.ROOT)
-                            +" placement height fits this footprint. Try a flatter area or adjust terrain settings."));
+                var safeLocation=engine.findNearestSafePlacement(st,p.getLocation(),rotation,mirror);
+                if(safeLocation.isEmpty()){
+                    int radius=Math.max(0,Math.min(64,plugin.getConfig().getInt("generation.manual-search-radius",16)));
+                    sender.sendMessage(plugin.msg("&cNo safe placement found within "+radius+" blocks. Nearby terrain may be too steep, blocked, liquid-filled, too close to spawn/another structure, or outside the allowed biome."));
+                    sender.sendMessage(plugin.msg("&7Try another area or inspect the terrain settings in config.yml."));
                     return true;
                 }
-                Location at=new Location(p.getWorld(),p.getLocation().getBlockX(),selectedY.getAsInt(),
-                        p.getLocation().getBlockZ());
+                Location at=safeLocation.get();
+                if(at.getBlockX()!=p.getLocation().getBlockX()||at.getBlockZ()!=p.getLocation().getBlockZ()){
+                    sender.sendMessage(plugin.msg("&eYour exact position was unsuitable. SmartGen selected the nearest safe position: &f"
+                            +at.getBlockX()+" "+at.getBlockY()+" "+at.getBlockZ()+"&e."));
+                }
                 var report=engine.inspectPlacement(st,at,rotation,mirror);
                 if(sub.equals("test")){
                     engine.showPlacementPreview(st,at,rotation,mirror,report.valid());

@@ -28,6 +28,10 @@ generation:
   sky-clearance: 12
   underground-cover: 3
   max-terrain-delta: 4
+  # Manual placement searches this radius for the nearest safe footprint.
+  manual-search-radius: 16
+  # Grid spacing for the bounded manual terrain search (1-8 blocks).
+  manual-search-step: 2
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
   random-mirror: false
