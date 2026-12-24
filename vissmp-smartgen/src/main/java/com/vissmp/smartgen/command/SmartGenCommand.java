@@ -90,6 +90,35 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             return true;
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
+        if(sub.equals("stats")) {
+            if(a.length>1) {
+                var structure=store.get(a[1]);
+                if(structure==null) {
+                    sender.sendMessage(plugin.msg("&cUnknown structure: "+a[1]+". Use /"+label+" list."));
+                    return true;
+                }
+                int total=engine.biomeGenerationCount(structure.name(),"all");
+                sender.sendMessage(plugin.msg("&eNatural generation statistics for &f"+structure.name()+"&e:"));
+                sender.sendMessage(plugin.msg("&7Successful placements: &f"+total));
+                var limits=store.biomeLimits(structure.name());
+                if(limits.isEmpty()) sender.sendMessage(plugin.msg("&7Generation caps: &funlimited"));
+                else for(var entry:limits.entrySet()) {
+                    String biome=entry.getKey().equals("*")?"ALL BIOMES":entry.getKey();
+                    sender.sendMessage(plugin.msg("&7"+biome+": &f"+engine.biomeGenerationCount(structure.name(),entry.getKey())
+                            +"&7 / &f"+entry.getValue()));
+                }
+            } else {
+                sender.sendMessage(plugin.msg("&eNatural generation statistics (successful placements by structure):"));
+                for(var structure:store.all()) {
+                    int total=engine.biomeGenerationCount(structure.name(),"all");
+                    sender.sendMessage(plugin.msg("&f"+structure.name()+" &7- &f"+total+" &7successful"));
+                }
+                sender.sendMessage(plugin.msg("&7Generated chunks: &f"+engine.generatedCount()
+                        +"&7; checked chunks: &f"+engine.attemptedCount()));
+                sender.sendMessage(plugin.msg("&7Use /"+label+" stats <structure> for biome-cap details."));
+            }
+            return true;
+        }
         if(sub.equals("reload")){
             pendingRemovals.clear();
             plugin.reloadConfig();
@@ -563,7 +592,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }
