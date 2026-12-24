@@ -11,7 +11,12 @@ class StructureInfoFormatterTest {
         var structure = new StructureStore.Structure("house", 10, 5, 8,
                 List.of(), List.of(), 2.5, Set.of());
         var lines = StructureInfoFormatter.format(structure);
-        assertEquals(6, lines.size());
+        assertEquals(11, lines.size());
+        assertTrue(lines.get(6).contains("Default"));
+        assertTrue(lines.get(7).contains("Global world allowlist"));
+        assertTrue(lines.get(8).contains("World build limits"));
+        assertTrue(lines.get(9).contains("Global default"));
+        assertTrue(lines.get(10).contains("Global default"));
         assertTrue(lines.get(0).contains("house"));
         assertTrue(lines.get(1).contains("10 x 5 x 8 (400 total positions)"));
         assertTrue(lines.get(2).contains("0"));
