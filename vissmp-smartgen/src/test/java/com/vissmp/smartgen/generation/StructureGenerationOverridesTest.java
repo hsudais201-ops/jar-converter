@@ -22,6 +22,11 @@ class StructureGenerationOverridesTest {
         assertEquals(java.util.Set.of("world", "world_nether"), StructureGenerationOverrides.worlds(java.util.Set.of("world", "world_nether")));
     }
 
+    @Test void trimsWorldNamesAndRejectsBlankNames() {
+        assertEquals(java.util.Set.of("world"), StructureGenerationOverrides.worlds(java.util.Set.of(" world ")));
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.worlds(java.util.Set.of("   ")));
+    }
+
     @Test void rejectsUnsafeWorldNames() {
         assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.worlds(java.util.Set.of("../world")));
         assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.worlds(java.util.Set.of("world,nether")));
