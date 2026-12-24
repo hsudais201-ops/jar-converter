@@ -694,7 +694,12 @@ public final class GenerationEngine implements Listener {
             footprintIndex.add(world, x, z, width, depth);
         }
         // Remove only the cooldown event created by this exact manual placement.
-        recentStructures.remove(placement.recentUse());
+        for (int i = 0; i < recentStructures.size(); i++) {
+            if (recentStructures.get(i) == placement.recentUse()) {
+                recentStructures.remove(i);
+                break;
+            }
+        }
         save();
         return true;
     }
