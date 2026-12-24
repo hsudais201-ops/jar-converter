@@ -35,6 +35,14 @@ class BiomeQuotaRulesTest {
         assertEquals(1,counts.get(BiomeQuotaRules.countKey("tower","PLAINS")));
     }
 
+    @Test void allAliasReadsAggregateCount() {
+        var counts=new HashMap<String,Integer>();
+        BiomeQuotaRules.record(counts,"castle","PLAINS");
+        BiomeQuotaRules.record(counts,"castle","DESERT");
+        assertEquals(counts.get(BiomeQuotaRules.countKey("castle","*")),
+                counts.get(BiomeQuotaRules.countKey("castle","ALL")));
+    }
+
     @Test void normalizesKeysCaseInsensitively() {
         var counts=new HashMap<String,Integer>();
         BiomeQuotaRules.record(counts,"Castle","plains");
