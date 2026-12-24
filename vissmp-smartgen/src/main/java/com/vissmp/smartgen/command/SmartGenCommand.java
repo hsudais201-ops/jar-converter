@@ -93,6 +93,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
         if(sub.equals("reload")){
             pendingRemovals.clear();
             plugin.reloadConfig();
+            LootRandomizer.clearPoolCache();
             store.loadAll();
             plugin.mobSpawns().load();
             engine.reloadLedger();
