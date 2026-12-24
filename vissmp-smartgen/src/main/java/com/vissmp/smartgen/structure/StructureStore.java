@@ -136,24 +136,41 @@ public final class StructureStore {
     }
 
     public synchronized void delete(String name) throws IOException {
-        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Structure old=cache.get(name);
+        if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
         File schematicsFolder=new File(plugin.getDataFolder(),"schematics");
         File source=SchematicFileResolver.resolve(schematicsFolder,name);
         File marker=new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled");
         boolean createdMarker=false;
-        if(source!=null) {
-            Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "+java.time.Instant.now()+"\\n",StandardCharsets.UTF_8);
+        if(source!=null&&!marker.exists()) {
+            Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "
+                    +java.time.Instant.now()+System.lineSeparator(),StandardCharsets.UTF_8);
             createdMarker=true;
         }
-        if(!file.delete()) {
-            if(createdMarker) Files.deleteIfExists(marker.toPath());
-            throw new IOException("Could not delete "+file.getName());
+
+        // Persist the limit removal before deleting the structure file. If either
+        // operation fails, restore the in-memory limits and keep the old structure.
+        Map<String,Integer> previousLimits=biomeLimits.remove(old.name());
+        if(previousLimits!=null)previousLimits=new TreeMap<>(previousLimits);
+        try {
+            saveBiomeLimits();
+            Files.delete(file.toPath());
+        } catch(IOException failure) {
+            if(previousLimits!=null)biomeLimits.put(old.name(),previousLimits);
+            try {
+                saveBiomeLimits();
+            } catch(IOException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            if(createdMarker) {
+                try { Files.deleteIfExists(marker.toPath()); }
+                catch(IOException markerFailure) { failure.addSuppressed(markerFailure); }
+            }
+            throw failure;
         }
         cache.remove(old.name());
         placementModes.remove(old.name());
-        biomeLimits.remove(old.name());
-        saveBiomeLimits();
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
