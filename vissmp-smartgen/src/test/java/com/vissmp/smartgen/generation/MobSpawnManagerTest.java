@@ -1,5 +1,6 @@
 package com.vissmp.smartgen.generation;
 
+import org.bukkit.Material;
 import org.bukkit.entity.EntityType;
 import org.junit.jupiter.api.Test;
 
@@ -27,6 +28,26 @@ class MobSpawnManagerTest {
         assertTrue(MobSpawnManager.requiresWater(EntityType.TROPICAL_FISH));
         assertFalse(MobSpawnManager.requiresWater(EntityType.ZOMBIE));
         assertFalse(MobSpawnManager.requiresWater(EntityType.COW));
+    }
+
+    @Test
+    void landSpawnSpotsRejectHazardousFloorsAndDangerousHeadroom() {
+        assertTrue(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.CACTUS, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.MAGMA_BLOCK, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.CAMPFIRE, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.FIRE));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.LAVA));
+        assertFalse(MobSpawnManager.isSafeLandSpawn(true, false, Material.STONE, true, Material.AIR));
+    }
+
+    @Test
+    void aquaticSpawnSpotsRejectLavaAndOtherHazardsAboveWater() {
+        assertTrue(MobSpawnManager.isSafeWaterSpawn(Material.WATER, true, Material.WATER));
+        assertTrue(MobSpawnManager.isSafeWaterSpawn(Material.WATER, true, Material.AIR));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.WATER, true, Material.LAVA));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.WATER, true, Material.FIRE));
+        assertFalse(MobSpawnManager.isSafeWaterSpawn(Material.STONE, true, Material.WATER));
     }
 
     @Test
