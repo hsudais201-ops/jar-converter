@@ -59,8 +59,7 @@ public final class GenerationEngine implements Listener {
     public void tryGenerate(Chunk chunk) {
         if (!plugin.isEnabled() || !plugin.getConfig().getBoolean("generation.enabled", true)) return;
         World world = chunk.getWorld();
-        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName())) return;
+        if (!WorldAllowlist.isAllowed(plugin.getConfig().getStringList("generation.worlds"), world.getName())) return;
         String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
         if (generated.contains(key) || !attempted.add(key)) return;
         scheduleSave();
@@ -268,6 +267,8 @@ public final class GenerationEngine implements Listener {
                                 StructureRotation rotation, Mirror mirror) {
         if (at == null || at.getWorld() == null) return "World is unavailable.";
         World world = at.getWorld();
+        if (!WorldAllowlist.isAllowed(plugin.getConfig().getStringList("generation.worlds"), world.getName()))
+            return "World " + world.getName() + " is not in the global generation allowlist.";
         if (!worldAllowedForStructure(structure.name(), world.getName()))
             return "This structure is not allowed in world " + world.getName() + ".";
         if (!heightAllowedForStructure(structure.name(), at.getBlockY(), structure.height()))
