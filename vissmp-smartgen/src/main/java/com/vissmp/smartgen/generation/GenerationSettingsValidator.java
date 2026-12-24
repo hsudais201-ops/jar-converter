@@ -64,6 +64,11 @@ public final class GenerationSettingsValidator {
                 if (n < 1 || n > 512) throw new IllegalArgumentException("Search candidates must be between 1 and 512.");
                 yield new Setting("generation.manual-search-max-candidates", n);
             }
+            case "searchsamples" -> {
+                int n = integer(raw, "Search sample budget must be an integer.");
+                if (n < 1 || n > 50_000_000) throw new IllegalArgumentException("Search sample budget must be between 1 and 50000000.");
+                yield new Setting("generation.manual-search-max-sample-blocks", n);
+            }
             case "rotation" -> {
                 String value = raw.toUpperCase(Locale.ROOT);
                 if (!value.equals("RANDOM")) {
@@ -85,7 +90,7 @@ public final class GenerationSettingsValidator {
                 }
                 yield new Setting("generation.placement-mode", value);
             }
-            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation, mirror, mode, searchradius, searchstep or searchcandidates.");
+            default -> throw new IllegalArgumentException("Unknown setting. Use chance, spacing, mindistance, maxdistance, terrain, repeatcooldown, attempts, candidates, rotation, mirror, mode, searchradius, searchstep, searchcandidates or searchsamples.");
         };
     }
 
