@@ -264,6 +264,16 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 }
             }
 
+            case "chance"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" chance <name> <0-1|default> (0-100%)."));return true;}
+                try{
+                    Double value=a[2].equalsIgnoreCase("default")?null:Double.valueOf(a[2]);
+                    store.setChanceOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits normal candidate chance.":"&aSet "+a[1]+" generation chance to "+(value*100.0)+"%."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set generation chance: "+ex.getMessage()));
+                }
+            }
             case "spacing"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" spacing <name> <blocks|default>"));return true;}
                 try{
@@ -612,7 +622,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }
