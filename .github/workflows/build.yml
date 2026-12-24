@@ -544,7 +544,7 @@ jobs:
           command_path = root / "flame-pals-1.1.0/src/main/java/com/flamelabs/flamepals/command/PalsCommand.java"
           command_text = command_path.read_text()
           old_summon = "plugin.activePals().put(pal.id(),e.getUniqueId());plugin.setPalActive(p.getUniqueId(),pal.id(),true);p.sendMessage"
-          new_summon = "plugin.activePals().put(pal.id(),e.getUniqueId());if(!plugin.setPalActive(p.getUniqueId(),pal.id(),true)){plugin.activePals().remove(pal.id());e.remove();p.sendMessage(ChatColor.RED+\\"Could not save your active party. The Pal was not summoned.\\");return;}p.sendMessage"
+          new_summon = 'plugin.activePals().put(pal.id(),e.getUniqueId());if(!plugin.setPalActive(p.getUniqueId(),pal.id(),true)){plugin.activePals().remove(pal.id());e.remove();p.sendMessage(ChatColor.RED+"Could not save your active party. The Pal was not summoned.");return;}p.sendMessage'
           if old_summon not in command_text:
               if "The Pal was not summoned." not in command_text:
                   raise SystemExit("Summon persistence rollback insertion point missing")
