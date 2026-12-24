@@ -12,7 +12,7 @@ public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes", "stats", "help"
+            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes", "stats", "spacing", "rotation", "help"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
@@ -24,7 +24,7 @@ public final class CommandSuggestions {
             "searchradius", "searchstep", "searchcandidates", "searchsamples"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
-            "test", "spawn", "paste", "generate", "random", "copy", "capture", "info", "delete", "rarity", "biome", "mode"
+            "test", "spawn", "paste", "generate", "random", "copy", "capture", "info", "delete", "rarity", "biome", "mode", "spacing", "rotation"
     );
     private static final Set<String> PLACEMENT_COMMANDS = Set.of(
             "test", "spawn", "paste", "generate"
@@ -49,6 +49,7 @@ public final class CommandSuggestions {
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
             if (sub.equals("mode")) return matching(sorted(structureNames), args[1]);
+            if (sub.equals("spacing") || sub.equals("rotation")) return matching(sorted(structureNames), args[1]);
             if (sub.equals("undo")) return matching(List.of("1", "2", "3", "4", "5"), args[1]);
         }
 
@@ -59,6 +60,8 @@ public final class CommandSuggestions {
             if (sub.equals("biome")) { List<String> options = new ArrayList<>(); options.add("all"); options.addAll(java.util.Arrays.stream(org.bukkit.block.Biome.values()).map(org.bukkit.block.Biome::name).toList()); return matching(options, args[2]); }
             if (sub.equals("rarity")) return matching(List.of("1.0"), args[2]);
             if (sub.equals("mode")) return matching(List.of("SKY", "LAND", "UNDERGROUND"), args[2]);
+            if (sub.equals("rotation")) return matching(List.of("NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM", "default"), args[2]);
+            if (sub.equals("spacing")) return matching(List.of("default", "100", "250", "300", "500", "1000"), args[2]);
             if (sub.equals("tune")) {
                 String setting = args[1].toLowerCase(Locale.ROOT);
                 if (setting.equals("rotation")) return matching(ROTATIONS, args[2]);
