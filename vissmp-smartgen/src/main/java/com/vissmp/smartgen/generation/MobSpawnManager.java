@@ -64,7 +64,7 @@ public final class MobSpawnManager {
         EntityType type = parseMob(rawType);
         List<String> values = new ArrayList<>(selected(canonical));
         values.removeIf(value -> value.equalsIgnoreCase(type.name()));
-        profiles.set("structures." + canonical + ".mobs", values);
+        profiles.set("structures." + profileKey(canonical) + ".mobs", values);
         save();
     }
 
