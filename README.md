@@ -8,7 +8,7 @@ A custom structure capture, schematic import, terrain-aware placement and world-
 
 ### Current version
 
-**1.3.0** — built from the `smartgen/full-version` branch.
+**1.3.1** — built from the `smartgen/full-version` branch.
 
 - Capture builds in-game and save them as reusable structures.
 - Import Sponge `.schem` files from the plugin's hosting-folder directory.
@@ -20,9 +20,9 @@ A custom structure capture, schematic import, terrain-aware placement and world-
 
 ### Download and verification
 
-The latest verified build is published as a GitHub Actions artifact by the [SmartGen release verification workflow](https://github.com/hsudais201-ops/jar-converter/actions/workflows/smartgen-build.yml). Open the latest successful run on `smartgen/full-version` and download the artifact named **VisSMP-SmartGen-1.3.0-Paper-1.21.4**. The artifact contains the plugin JAR and `SHA256SUMS.txt`; workflow artifacts are retained for 30 days.
+The latest verified build is published as a GitHub Actions artifact by the [SmartGen release verification workflow](https://github.com/hsudais201-ops/jar-converter/actions/workflows/smartgen-build.yml). Open the latest successful run on `smartgen/full-version` and download the artifact named **VisSMP-SmartGen-1.3.1-Paper-1.21.4**. The artifact contains the plugin JAR and `SHA256SUMS.txt`; workflow artifacts are retained for 30 days.
 
-The 1.3.0 merged-branch build was verified with compilation, unit tests, JAR-content checks and a disposable Paper 1.21.4 startup smoke test. Always test on a backup or disposable world before installing on a production server.
+The 1.3.1 release candidate is subject to compilation, unit tests, JAR-content checks and a disposable Paper 1.21.4 startup smoke test in GitHub Actions. Always test on a backup or disposable world before installing on a production server.
 
 ### Documentation
 
