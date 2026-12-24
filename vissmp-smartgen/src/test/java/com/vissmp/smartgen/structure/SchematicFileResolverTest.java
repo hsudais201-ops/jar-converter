@@ -28,6 +28,12 @@ class SchematicFileResolverTest {
         assertNull(SchematicFileResolver.resolve(temp.toFile(), "missing"));
     }
 
+    @Test void acceptsOptionalSchemExtension() throws Exception {
+        Path file = Files.writeString(temp.resolve("Castle.SCHEM"), "test");
+        assertEquals(file.toFile().getCanonicalFile(),
+                SchematicFileResolver.resolve(temp.toFile(), "Castle.schem"));
+    }
+
     @Test void rejectsUnsafeNames() {
         assertThrows(IllegalArgumentException.class,
                 () -> SchematicFileResolver.resolve(temp.toFile(), "../castle"));
