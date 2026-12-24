@@ -60,20 +60,28 @@ jobs:
         run: |
           set -euo pipefail
           cd runtime
-          java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1 &
+          mkfifo server.stdin
+          exec 3<>server.stdin
+          java -Xms512M -Xmx1G -jar paper.jar --nogui < server.stdin > server.log 2>&1 &
           SERVER_PID=$!
           cleanup() {
             if kill -0 "$SERVER_PID" 2>/dev/null; then
-              kill -INT "$SERVER_PID" 2>/dev/null || true
-              for _ in $(seq 1 20); do
-                kill -0 "$SERVER_PID" 2>/dev/null || break
+              printf 'stop\n' >&3 || true
+              for _ in $(seq 1 30); do
+                if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
                 sleep 1
               done
               if kill -0 "$SERVER_PID" 2>/dev/null; then
-                echo "Paper did not stop gracefully; forcing cleanup."
+                echo "Paper did not stop after the console stop command; sending TERM."
+                kill -TERM "$SERVER_PID" 2>/dev/null || true
+                sleep 3
+              fi
+              if kill -0 "$SERVER_PID" 2>/dev/null; then
+                echo "Paper still did not exit; forcing final cleanup."
                 kill -KILL "$SERVER_PID" 2>/dev/null || true
               fi
             fi
+            exec 3>&-
             wait "$SERVER_PID" 2>/dev/null || true
           }
           trap cleanup EXIT
