@@ -81,13 +81,18 @@ public final class StructureStore {
     }
 
     static Set<String> normalizeBiomes(Collection<String> biomes) {
+        return normalizeBiomes(biomes, StructureStore::isKnownBiome);
+    }
+
+    static Set<String> normalizeBiomes(Collection<String> biomes,
+                                       java.util.function.Predicate<String> knownBiome) {
         if(biomes==null)throw new IllegalArgumentException("Biome list is required.");
+        if(knownBiome==null)throw new IllegalArgumentException("Biome validator is required.");
         Set<String> normalized=new TreeSet<>();
         for(String raw:biomes) {
             if(raw==null||raw.isBlank())throw new IllegalArgumentException("Biome names cannot be blank.");
             String name=raw.trim().toUpperCase(Locale.ROOT);
-            try { Biome.valueOf(name); }
-            catch(IllegalArgumentException ex) { throw new IllegalArgumentException("Unknown biome: "+raw); }
+            if(!knownBiome.test(name))throw new IllegalArgumentException("Unknown biome: "+raw);
             normalized.add(name);
         }
         return Collections.unmodifiableSet(normalized);
