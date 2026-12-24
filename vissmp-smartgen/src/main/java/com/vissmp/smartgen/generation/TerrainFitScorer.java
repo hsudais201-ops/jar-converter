@@ -34,7 +34,8 @@ public final class TerrainFitScorer {
             }
         }
 
-        double edgeAverage = edges / (double) Math.max(1, 2 * width + 2 * depth - 4);
+        int perimeterCells = width == 1 ? depth : depth == 1 ? width : 2 * width + 2 * depth - 4;
+        double edgeAverage = edges / (double) Math.max(1, perimeterCells);
         double outsideAverage = 0;
         for (int height : surroundingHeights) outsideAverage += height;
         outsideAverage /= surroundingHeights.length;
