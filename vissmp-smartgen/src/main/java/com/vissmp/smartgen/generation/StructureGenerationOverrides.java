@@ -1,0 +1,28 @@
+package com.vissmp.smartgen.generation;
+
+import org.bukkit.block.structure.StructureRotation;
+
+import java.util.Locale;
+
+/** Validates optional per-structure generation overrides. */
+public final class StructureGenerationOverrides {
+    private StructureGenerationOverrides() {}
+
+    public static double spacing(double value) {
+        if (!Double.isFinite(value) || value < 0 || value > 1_000_000)
+            throw new IllegalArgumentException("Spacing must be between 0 and 1000000 blocks.");
+        return value;
+    }
+
+    public static String rotation(String value) {
+        if (value == null || value.isBlank()) throw new IllegalArgumentException("Rotation is required.");
+        String normalized = value.trim().toUpperCase(Locale.ROOT);
+        if (!normalized.equals("RANDOM")) {
+            try { StructureRotation.valueOf(normalized); }
+            catch (IllegalArgumentException ex) {
+                throw new IllegalArgumentException("Rotation must be NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90 or RANDOM.");
+            }
+        }
+        return normalized;
+    }
+}
