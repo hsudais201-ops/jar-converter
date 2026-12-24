@@ -648,6 +648,11 @@ jobs:
           # Replace velocity-only follower movement with Paper's native pathfinder.
           plugin_path = source_root / "FlamePalsPlugin.java"
           plugin_text = plugin_path.read_text()
+          if "import org.bukkit.Location;" not in plugin_text:
+              if "import org.bukkit.World;" in plugin_text:
+                  plugin_text = plugin_text.replace("import org.bukkit.World;", "import org.bukkit.Location;\nimport org.bukkit.World;", 1)
+              else:
+                  plugin_text = plugin_text.replace("import org.bukkit.", "import org.bukkit.Location;\nimport org.bukkit.", 1)
           if "findSafeCompanionLocation(Location origin)" not in plugin_text:
               safe_helper = """
               private Location findSafeCompanionLocation(Location origin) {
