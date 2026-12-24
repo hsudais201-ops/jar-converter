@@ -18,9 +18,6 @@ public final class VisSMP extends JavaPlugin {
         saveDefaultConfig();
         this.selections = new SelectionManager(this);
         this.structures = new StructureStore(this);
-        int importedSchematics = structures.autoImportSchematics();
-        if (importedSchematics > 0)
-            getLogger().info("Automatically imported " + importedSchematics + " schematic(s).");
         this.mobSpawns = new MobSpawnManager(this);
         this.generation = new GenerationEngine(this, structures);
         getServer().getPluginManager().registerEvents(generation, this);
