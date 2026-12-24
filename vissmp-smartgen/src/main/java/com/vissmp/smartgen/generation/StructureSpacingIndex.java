@@ -30,14 +30,10 @@ public final class StructureSpacingIndex {
     }
 
     public boolean isTooClose(String world, double x, double z, double minimumDistance) {
-        // Validate before the empty-index / zero-distance fast paths. Invalid values
+        // Validate before empty-index / zero-distance fast paths. Invalid values
         // must never silently disable spacing checks, even before the first placement.
         if (world == null || world.isBlank() || !Double.isFinite(x) || !Double.isFinite(z)
                 || !Double.isFinite(minimumDistance) || minimumDistance < 0) return true;
-        if (minimumDistance == 0 || size == 0) return false;
-
-        Map<Long, List<Point>> buckets = worlds.get(world);
-        if (buckets == null || buckets.isEmpty()) return false;
         final int centerX;
         final int centerZ;
         try {
@@ -46,6 +42,10 @@ public final class StructureSpacingIndex {
         } catch (IllegalArgumentException outOfRange) {
             return true;
         }
+        if (minimumDistance == 0 || size == 0) return false;
+
+        Map<Long, List<Point>> buckets = worlds.get(world);
+        if (buckets == null || buckets.isEmpty()) return false;
         double minimumSquared = minimumDistance * minimumDistance;
         if (!Double.isFinite(minimumSquared)) return true;
         double radiusValue = Math.ceil(minimumDistance / CELL_SIZE);
