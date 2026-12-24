@@ -471,6 +471,50 @@ public final class GenerationEngine implements Listener {
         return best;
     }
 
+
+    /**
+     * Searches a bounded area around a player's position for the nearest fully safe
+     * placement. Manual placement commands use this so one poor coordinate does not
+     * immediately reject an otherwise placeable structure. This search is read-only.
+     */
+    public Optional<Location> findNearestSafePlacement(StructureStore.Structure structure,
+                                                        Location origin,
+                                                        StructureRotation rotation,
+                                                        Mirror mirror) {
+        if (structure == null || origin == null || origin.getWorld() == null
+                || rotation == null || mirror == null) return Optional.empty();
+        int radius = Math.max(0, Math.min(64,
+                plugin.getConfig().getInt("generation.manual-search-radius", 16)));
+        int step = Math.max(1, Math.min(8,
+                plugin.getConfig().getInt("generation.manual-search-step", 2)));
+        int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        int originX = origin.getBlockX();
+        int originZ = origin.getBlockZ();
+        Location best = null;
+        long bestDistanceSquared = Long.MAX_VALUE;
+
+        for (int dx = -radius; dx <= radius; dx += step) {
+            for (int dz = -radius; dz <= radius; dz += step) {
+                long distanceSquared = (long) dx * dx + (long) dz * dz;
+                if (distanceSquared > (long) radius * radius) continue;
+                int x = originX + dx;
+                int z = originZ + dz;
+                OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
+                        width, depth, structure.height(), structure.name());
+                if (baseY.isEmpty()) continue;
+                Location candidate = new Location(origin.getWorld(), x, baseY.getAsInt(), z);
+                if (testPlacement(structure, candidate, rotation, mirror) != null) continue;
+                if (distanceSquared < bestDistanceSquared) {
+                    bestDistanceSquared = distanceSquared;
+                    best = candidate;
+                    if (distanceSquared == 0) return Optional.of(candidate);
+                }
+            }
+        }
+        return Optional.ofNullable(best);
+    }
+
     /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
     public OptionalInt findPlacementBaseY(World world, int startX, int startZ, int width, int depth,
                                           int structureHeight) {
