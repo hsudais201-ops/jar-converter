@@ -60,15 +60,46 @@ jobs:
         run: |
           set -euo pipefail
           cd runtime
-          set +e
-          timeout --signal=INT --kill-after=10s 90s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1
-          STATUS=$?
-          set -e
+          java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1 &
+          SERVER_PID=$!
+          cleanup() {
+            if kill -0 "$SERVER_PID" 2>/dev/null; then
+              kill -INT "$SERVER_PID" 2>/dev/null || true
+              for _ in $(seq 1 20); do
+                kill -0 "$SERVER_PID" 2>/dev/null || break
+                sleep 1
+              done
+              if kill -0 "$SERVER_PID" 2>/dev/null; then
+                echo "Paper did not stop gracefully; forcing cleanup."
+                kill -KILL "$SERVER_PID" 2>/dev/null || true
+              fi
+            fi
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=false
+          for _ in $(seq 1 120); do
+            if grep -q "Done (" server.log && grep -Eqi "Enabling VisSMP-SmartGen|VisSMP SmartGen enabled" server.log; then
+              READY=true
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
           cat server.log
-          grep -q "Done (" server.log
-          grep -Eqi "Enabling VisSMP-SmartGen|VisSMP SmartGen enabled" server.log
-          ! grep -Eqi "Could not load.*VisSMP-SmartGen|Error occurred while enabling VisSMP-SmartGen|Unsupported API version" server.log
-          echo "Paper 1.21.4 runtime smoke test passed (server booted and SmartGen enabled; exit=$STATUS)."
+          if [ "$READY" != true ]; then
+            echo "Paper did not finish startup with SmartGen enabled within 120 seconds."
+            exit 1
+          fi
+          if grep -Eqi "Could not load.*VisSMP-SmartGen|Error occurred while enabling VisSMP-SmartGen|Unsupported API version" server.log; then
+            echo "Paper reported a SmartGen load or enable error."
+            exit 1
+          fi
+          echo "Paper 1.21.4 runtime smoke test passed (server booted and SmartGen enabled)."
 
       - name: Upload verified release candidate
         uses: actions/upload-artifact@v4
