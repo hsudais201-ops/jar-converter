@@ -345,10 +345,11 @@ public final class GenerationEngine implements Listener {
 
 
     private boolean withinSpawnDistance(Location at, Location spawn) {
-        double distanceSquared = at.distanceSquared(spawn);
         double min = plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500);
         double max = plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000);
-        return distanceSquared >= min * min && distanceSquared <= max * max;
+        // Generation radius is horizontal: SKY/UNDERGROUND placement height must not
+        // change how far a structure is considered from the world spawn.
+        return SpawnDistanceCheck.contains(at.getX(), at.getZ(), spawn.getX(), spawn.getZ(), min, max);
     }
 
     private boolean overlapsExisting(Location at, int width, int depth) {
