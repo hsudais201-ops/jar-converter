@@ -71,6 +71,7 @@ public final class GenerationEngine implements Listener {
         List<StructureStore.Structure> candidates = new ArrayList<>();
         for (var structure : store.all()) {
             if (structure.rarity() <= 0) continue;
+            if (!worldAllowedForStructure(structure.name(), world.getName())) continue;
             Double chanceOverride = store.chanceOverride(structure.name());
             double structureChance = chanceOverride == null ? 1.0 : chanceOverride;
             if (structureChance >= 1.0 || (structureChance > 0.0
@@ -117,6 +118,9 @@ public final class GenerationEngine implements Listener {
                     OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height(), structure.name());
                     if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
                     at = new Location(world, x, baseY.getAsInt(), z);
+                    if (!heightAllowedForStructure(structure.name(), at.getBlockY(), structure.height())) {
+                        reject(rejections, "structure-height"); continue;
+                    }
                     Location spawn = world.getSpawnLocation();
                     if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
                     if (tooClose(at, structure.name())) { reject(rejections, "spacing"); continue; }
@@ -264,6 +268,10 @@ public final class GenerationEngine implements Listener {
                                 StructureRotation rotation, Mirror mirror) {
         if (at == null || at.getWorld() == null) return "World is unavailable.";
         World world = at.getWorld();
+        if (!worldAllowedForStructure(structure.name(), world.getName()))
+            return "This structure is not allowed in world " + world.getName() + ".";
+        if (!heightAllowedForStructure(structure.name(), at.getBlockY(), structure.height()))
+            return "The target Y is outside this structure's configured height range.";
         String targetChunkKey = key(world, at.getBlockX() >> 4, at.getBlockZ() >> 4);
         if (generated.contains(targetChunkKey))
             return "This chunk already has a generated structure; choose another chunk.";
@@ -556,6 +564,17 @@ public final class GenerationEngine implements Listener {
     /** Compatibility helper for callers that only need a surface base. */
     public OptionalInt findTerrainBaseY(World world, int startX, int startZ, int width, int depth) {
         return findPlacementBaseY(world, startX, startZ, width, depth, 1);
+    }
+
+    private boolean worldAllowedForStructure(String structureName, String worldName) {
+        Set<String> allowed = structureName == null ? null : store.worldsOverride(structureName);
+        return allowed == null || allowed.isEmpty()
+                || allowed.stream().anyMatch(name -> name.equalsIgnoreCase(worldName));
+    }
+
+    private boolean heightAllowedForStructure(String structureName, int baseY, int structureHeight) {
+        var range = structureName == null ? null : store.heightOverride(structureName);
+        return range == null || range.contains(baseY, structureHeight);
     }
 
     private PlacementModeCalculator.Mode placementMode(String structureName) {
