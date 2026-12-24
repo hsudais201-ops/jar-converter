@@ -100,6 +100,7 @@ public final class GenerationEngine implements Listener {
                 int z = candidate[1];
                 rejectedCandidates.add((((long) x) << 32) ^ (z & 0xffffffffL));
                 Location at = null;
+                String biomeName = null;
 
                 try {
                     OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height(), structure.name());
@@ -108,7 +109,7 @@ public final class GenerationEngine implements Listener {
                     Location spawn = world.getSpawnLocation();
                     if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
                     if (tooClose(at)) { reject(rejections, "spacing"); continue; }
-                    String biomeName=world.getBiome(x,Math.max(world.getMinHeight(),at.getBlockY()-1),z).name();
+                    biomeName=world.getBiome(x,Math.max(world.getMinHeight(),at.getBlockY()-1),z).name();
                     if (!structure.biomes().isEmpty() && !structure.biomes().contains(biomeName)) {
                         reject(rejections, "biome"); continue;
                     }
