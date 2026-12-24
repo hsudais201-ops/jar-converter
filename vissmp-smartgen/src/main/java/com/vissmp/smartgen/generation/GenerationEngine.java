@@ -27,6 +27,7 @@ public final class GenerationEngine implements Listener {
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
     private final Map<String,Integer> biomeGenerationCounts = new HashMap<>();
     private Map<String,Integer> persistedBiomeGenerationCounts = new HashMap<>();
+    private boolean forceLedgerWrite;
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<RecentStructureUse> recentStructures = new ArrayList<>();
@@ -615,12 +616,20 @@ public final class GenerationEngine implements Listener {
         // generated-location/spacing ledger is disabled. Avoid disk writes on every
         // chunk attempt when only quota counts are configured to persist.
         boolean saveLocations = plugin.getConfig().getBoolean("storage.save-generated-locations", true);
-        if (!saveLocations && biomeGenerationCounts.equals(persistedBiomeGenerationCounts)) return;
+        if (!saveLocations && biomeGenerationCounts.equals(persistedBiomeGenerationCounts)
+                && !forceLedgerWrite) return;
         if (saveLocations) {
             data.set("locations", new ArrayList<>(generated));
             data.set("attempted", new ArrayList<>(attempted));
             data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
             data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        } else {
+            // Do not leave an old location ledger on disk to be resurrected if
+            // persistence is enabled again after a restart.
+            data.set("locations", List.of());
+            data.set("attempted", List.of());
+            data.set("recent-structures", List.of());
+            data.set("footprints", List.of());
         }
         data.set("biome-counts", new LinkedHashMap<>(biomeGenerationCounts));
         try {
@@ -635,6 +644,7 @@ public final class GenerationEngine implements Listener {
                     Files.move(temporary.toPath(), ledger.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
                 persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
+                forceLedgerWrite = false;
             } finally {
                 Files.deleteIfExists(temporary.toPath());
             }
@@ -669,6 +679,11 @@ public final class GenerationEngine implements Listener {
         }
         persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
+            forceLedgerWrite = !data.getStringList("locations").isEmpty()
+                    || !data.getStringList("attempted").isEmpty()
+                    || !data.getStringList("recent-structures").isEmpty()
+                    || !data.getMapList("footprints").isEmpty();
+            if (forceLedgerWrite) save();
             plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory location ledger.");
             return;
         }
