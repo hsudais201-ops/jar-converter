@@ -58,4 +58,10 @@ class BiomeQuotaRulesTest {
         assertEquals(Integer.MAX_VALUE,counts.get(BiomeQuotaRules.countKey("castle","*")));
         assertTrue(BiomeQuotaRules.isReached(counts,"castle","PLAINS",1_000_000,1_000_000));
     }
+
+    @Test void allAliasDoesNotIncrementAggregateCounterTwice() {
+        var counts=new HashMap<String,Integer>();
+        BiomeQuotaRules.record(counts,"castle","ALL");
+        assertEquals(1,counts.get(BiomeQuotaRules.countKey("castle","*")));
+    }
 }
