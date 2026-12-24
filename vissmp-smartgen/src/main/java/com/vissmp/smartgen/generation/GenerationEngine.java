@@ -283,7 +283,7 @@ public final class GenerationEngine implements Listener {
                 && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
             return "The current biome is not allowed for this structure.";
-        if (tooClose(at)) return "Another generated structure is inside the configured minimum spacing.";
+        if (tooClose(at, structure.name())) return "Another generated structure is inside the configured minimum spacing for this structure.";
         return null;
     }
 
