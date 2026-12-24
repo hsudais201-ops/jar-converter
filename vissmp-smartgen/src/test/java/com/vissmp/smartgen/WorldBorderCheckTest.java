@@ -18,6 +18,13 @@ class WorldBorderCheckTest {
         assertTrue(WorldBorderCheck.contains(0, 0, 100, 10, -40, -2, 20, 4));
     }
 
+    @Test void treatsTheFarBorderEdgeAsExclusive() {
+        assertTrue(WorldBorderCheck.contains(0, 0, 100, 0, 49, 0, 1, 1));
+        assertFalse(WorldBorderCheck.contains(0, 0, 100, 0, 50, 0, 1, 1));
+        assertTrue(WorldBorderCheck.contains(0, 0, 100, 10, 39, 0, 1, 1));
+        assertFalse(WorldBorderCheck.contains(0, 0, 100, 10, 40, 0, 1, 1));
+    }
+
     @Test void rejectsInvalidDimensionsAndNumbers() {
         assertFalse(WorldBorderCheck.contains(0, 0, 100, 0, 0, 0, 0, 1));
         assertFalse(WorldBorderCheck.contains(Double.NaN, 0, 100, 0, 0, 0, 1, 1));

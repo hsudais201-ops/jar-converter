@@ -25,6 +25,14 @@ class TerrainFitScorerTest {
     }
 
     @Test
+    void handlesOneBlockWideFootprintsWithoutOverweightingTheirEdges() {
+        double score = TerrainFitScorer.score(
+                new int[]{70, 70, 70}, 1, 3,
+                new int[]{70, 70, 70, 70, 70, 70, 70, 70}, 0);
+        assertEquals(0.0, score, 0.0001);
+    }
+
+    @Test
     void wetColumnsAreStronglyDiscouraged() {
         double dry = TerrainFitScorer.score(
                 new int[]{70, 70, 70, 70}, 2, 2,

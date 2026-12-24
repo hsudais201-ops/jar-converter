@@ -201,6 +201,9 @@ public final class GenerationEngine implements Listener {
 
         int blocked = 0;
         int liquids = 0;
+        boolean avoidWater = plugin.getConfig().getBoolean("generation.avoid-water", true);
+        boolean avoidLava = plugin.getConfig().getBoolean("generation.avoid-lava", true);
+        boolean avoidExisting = plugin.getConfig().getBoolean("generation.avoid-existing-blocks", true);
         List<String> replaceable = plugin.getConfig().getStringList("generation.replaceable-materials");
         for (var entry : structure.blocks()) {
             Material material;
@@ -220,8 +223,10 @@ public final class GenerationEngine implements Listener {
                 continue;
             }
             var target = world.getBlockAt(at.getBlockX() + offset.x(), y, at.getBlockZ() + offset.z());
-            if (target.isLiquid()) liquids++;
-            if (!target.isEmpty() && !target.isReplaceable() && !replaceable.contains(target.getType().name()))
+            if ((avoidWater && target.isLiquid()) || (avoidLava && target.getType() == Material.LAVA))
+                liquids++;
+            if (avoidExisting && !target.isEmpty() && !target.isReplaceable()
+                    && !replaceable.contains(target.getType().name()))
                 blocked++;
         }
 
@@ -244,9 +249,6 @@ public final class GenerationEngine implements Listener {
         String targetChunkKey = key(world, at.getBlockX() >> 4, at.getBlockZ() >> 4);
         if (generated.contains(targetChunkKey))
             return "This chunk already has a generated structure; choose another chunk.";
-        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName()))
-            return "This world is not enabled for structure generation.";
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
         if (at.getBlockY() < world.getMinHeight()
@@ -269,10 +271,6 @@ public final class GenerationEngine implements Listener {
                 && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
             return "The current biome is not allowed for this structure.";
-        double distance = at.distance(world.getSpawnLocation());
-        if (distance < plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500)
-                || distance > plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000))
-            return "This location is outside the configured spawn-distance range.";
         if (tooClose(at)) return "Another generated structure is inside the configured minimum spacing.";
         return null;
     }
@@ -487,32 +485,29 @@ public final class GenerationEngine implements Listener {
                 plugin.getConfig().getInt("generation.manual-search-radius", 16)));
         int step = Math.max(1, Math.min(8,
                 plugin.getConfig().getInt("generation.manual-search-step", 2)));
+        int maxCandidates = Math.max(1, Math.min(512,
+                plugin.getConfig().getInt("generation.manual-search-max-candidates", 64)));
         int width = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
         int depth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        long footprintColumns = Math.max(1L, (long) width * depth);
+        long sampleBudget = Math.max(1L, Math.min(50_000_000L,
+                plugin.getConfig().getLong("generation.manual-search-max-sample-blocks", 1_000_000L)));
+        int budgetedCandidates = (int) Math.max(1L, Math.min(512L, sampleBudget / footprintColumns));
+        maxCandidates = Math.min(maxCandidates, budgetedCandidates);
         int originX = origin.getBlockX();
         int originZ = origin.getBlockZ();
-        Location best = null;
-        long bestDistanceSquared = Long.MAX_VALUE;
 
-        for (int dx = -radius; dx <= radius; dx += step) {
-            for (int dz = -radius; dz <= radius; dz += step) {
-                long distanceSquared = (long) dx * dx + (long) dz * dz;
-                if (distanceSquared > (long) radius * radius) continue;
-                int x = originX + dx;
-                int z = originZ + dz;
-                OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
-                        width, depth, structure.height(), structure.name());
-                if (baseY.isEmpty()) continue;
-                Location candidate = new Location(origin.getWorld(), x, baseY.getAsInt(), z);
-                if (testPlacement(structure, candidate, rotation, mirror) != null) continue;
-                if (distanceSquared < bestDistanceSquared) {
-                    bestDistanceSquared = distanceSquared;
-                    best = candidate;
-                    if (distanceSquared == 0) return Optional.of(candidate);
-                }
-            }
+        for (ManualPlacementSearch.Offset offset : ManualPlacementSearch.offsets(radius, step, maxCandidates)) {
+            int x = originX + offset.x();
+            int z = originZ + offset.z();
+            OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
+                    width, depth, structure.height(), structure.name());
+            if (baseY.isEmpty()) continue;
+            Location candidate = new Location(origin.getWorld(), x, baseY.getAsInt(), z);
+            if (testPlacement(structure, candidate, rotation, mirror) == null)
+                return Optional.of(candidate);
         }
-        return Optional.ofNullable(best);
+        return Optional.empty();
     }
 
     /** Returns a mode-aware base Y after sampling every column in the full rotated footprint. */
@@ -640,6 +635,8 @@ public final class GenerationEngine implements Listener {
         footprintIndex.clear();
         savedFootprints.clear();
         recentStructures.clear();
+        // Preserve in-memory manual undo associations across /reload, which keeps
+        // the matching PlacementUndoManager snapshots alive in this process.
         loadLedgerState();
     }
 
@@ -679,8 +676,10 @@ public final class GenerationEngine implements Listener {
         spacingIndex.addLocation(at.getWorld().getName(), at.getX(), at.getZ());
         indexFootprint(chunkKey, at.getWorld().getName(), at.getBlockX(), at.getBlockZ(), width, depth);
         RecentStructureUse recentUse = recordStructureUse(structureName);
-        manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>())
-                .addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
+        Deque<ManualPlacement> history = manualPlacements.computeIfAbsent(playerId, ignored -> new ArrayDeque<>());
+        history.addFirst(new ManualPlacement(chunkKey, structureName, recentUse));
+        // Match PlacementUndoManager's five-entry history and avoid unbounded per-player growth.
+        while (history.size() > 5) history.removeLast();
         save();
     }
 
@@ -705,7 +704,12 @@ public final class GenerationEngine implements Listener {
             footprintIndex.add(world, x, z, width, depth);
         }
         // Remove only the cooldown event created by this exact manual placement.
-        recentStructures.remove(placement.recentUse());
+        for (int i = 0; i < recentStructures.size(); i++) {
+            if (recentStructures.get(i) == placement.recentUse()) {
+                recentStructures.remove(i);
+                break;
+            }
+        }
         save();
         return true;
     }

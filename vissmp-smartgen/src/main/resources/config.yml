@@ -32,6 +32,10 @@ generation:
   manual-search-radius: 16
   # Grid spacing for the bounded manual terrain search (1-8 blocks).
   manual-search-step: 2
+  # Maximum nearby candidate footprints checked per manual placement (1-512).
+  manual-search-max-candidates: 64
+  # Approximate total footprint-column sampling budget per manual search.
+  manual-search-max-sample-blocks: 1000000
   # NONE, CLOCKWISE_90, CLOCKWISE_180, COUNTERCLOCKWISE_90, or RANDOM
   rotation: RANDOM
   random-mirror: false

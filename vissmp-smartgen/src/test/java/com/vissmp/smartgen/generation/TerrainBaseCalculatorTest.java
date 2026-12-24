@@ -21,6 +21,13 @@ class TerrainBaseCalculatorTest {
                 TerrainBaseCalculator.baseY(new int[]{60, 64, 64}, 4));
     }
 
+    @Test void calculatesEvenMedianCorrectlyBelowZero() {
+        assertEquals(OptionalInt.of(-64),
+                TerrainBaseCalculator.baseY(new int[]{-65, -64}, 1));
+        assertEquals(OptionalInt.of(-63),
+                TerrainBaseCalculator.baseY(new int[]{-64, -63}, 1));
+    }
+
     @Test void handlesEmptyInputAndRejectsInvalidArguments() {
         assertTrue(TerrainBaseCalculator.baseY(new int[0], 2).isEmpty());
         assertThrows(IllegalArgumentException.class,

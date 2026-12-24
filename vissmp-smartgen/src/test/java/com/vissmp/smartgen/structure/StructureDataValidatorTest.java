@@ -48,6 +48,13 @@ class StructureDataValidatorTest {
                 () -> StructureDataValidator.validateEntityItemData("A".repeat(2_000_001)));
     }
 
+    @Test void permitsMissingItemPayloadOnlyWhenOptional() {
+        assertDoesNotThrow(() -> StructureDataValidator.validateEntityItemData(null, false));
+        assertDoesNotThrow(() -> StructureDataValidator.validateEntityItemData("", false));
+        assertThrows(IllegalArgumentException.class,
+                () -> StructureDataValidator.validateEntityItemData(null, true));
+    }
+
     @Test void entityCoordinatesUseHalfOpenStructureBounds() {
         assertTrue(StructureDataValidator.isEntityWithinBounds(0, 0, 0, 2, 3, 4));
         assertTrue(StructureDataValidator.isEntityWithinBounds(1.999, 2.999, 3.999, 2, 3, 4));

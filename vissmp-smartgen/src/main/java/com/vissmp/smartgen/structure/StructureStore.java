@@ -159,8 +159,10 @@ public final class StructureStore {
 
     /** Imports a Sponge .schem file into SmartGen's native YAML structure store. */
     public synchronized Structure importSchematic(String name) throws IOException {
-        if (!name.matches("[A-Za-z0-9_-]{1,32}"))
-            throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
+        if (name != null && name.toLowerCase(Locale.ROOT).endsWith(".schem"))
+            name = name.substring(0, name.length() - 6);
+        if (name == null || !name.matches("[A-Za-z0-9_-]{1,32}"))
+            throw new IllegalArgumentException("Use a schematic name with 1-32 letters, numbers, _ or - (optional .schem extension).");
         File schematicsFolder = new File(plugin.getDataFolder(), "schematics");
         Files.createDirectories(schematicsFolder.toPath());
         File source = SchematicFileResolver.resolve(schematicsFolder,name);
@@ -186,7 +188,19 @@ public final class StructureStore {
             Map<String,Object> row = new LinkedHashMap<>();
             row.put("x", entry.x()); row.put("y", entry.y()); row.put("z", entry.z());
             row.put("data", entry.data());
-            if(entry.inventory()!=null) row.put("inventory",entry.inventory());
+            String inventory = entry.inventory();
+            Material material = Bukkit.createBlockData(entry.data()).getMaterial();
+            if (plugin.getConfig().getBoolean("loot.auto-detect", true)
+                    && LootRandomizer.isLootContainer(material)) {
+                ItemStack[] contents;
+                try {
+                    contents = inventory == null ? new ItemStack[27] : decodeItems(inventory);
+                } catch (ClassNotFoundException ex) {
+                    throw new IOException("Could not decode imported container inventory.", ex);
+                }
+                inventory = encodeItems(LootRandomizer.prepareForCapture(plugin, material, contents));
+            }
+            if(inventory!=null) row.put("inventory",inventory);
             if(entry.signLines()!=null) row.put("sign",Arrays.asList(entry.signLines()));
             rows.add(row);
         }
@@ -275,7 +289,7 @@ public final class StructureStore {
                         ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||pitch < -90.0f||pitch > 90.0f)
                     throw new IllegalArgumentException("Entity position or rotation outside structure bounds.");
                 String itemData=m.get("itemData") instanceof String v?v:null;
-                StructureDataValidator.validateEntityItemData(itemData);
+                StructureDataValidator.validateEntityItemData(itemData, !type.equals("PAINTING"));
                 String facing=m.get("facing") instanceof String v?v:null;
                 String itemRotation=m.get("itemRotation") instanceof String v?v:null;
                 if(type.equals("ITEM_FRAME")||type.equals("GLOW_ITEM_FRAME")||type.equals("PAINTING"))

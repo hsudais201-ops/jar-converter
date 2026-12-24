@@ -12,7 +12,7 @@ public final class CommandSuggestions {
     private static final List<String> COMMANDS = List.of(
             "biome", "capture", "copy", "delete", "generate", "import", "imports", "info", "list", "paste",
             "pos1", "pos2", "remove", "random", "rarity", "reload", "retry", "spawn", "status",
-            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes"
+            "test", "tune", "undo", "mode", "loot", "mobs", "mobtypes", "help"
     );
     private static final List<String> ROTATIONS = List.of(
             "NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM"
@@ -20,7 +20,8 @@ public final class CommandSuggestions {
     private static final List<String> MIRRORS = List.of("NONE", "LEFT_RIGHT", "FRONT_BACK");
     private static final List<String> TUNING_KEYS = List.of(
             "chance", "spacing", "mindistance", "maxdistance", "terrain",
-            "repeatcooldown", "attempts", "candidates", "rotation", "mirror", "mode"
+            "repeatcooldown", "attempts", "candidates", "rotation", "mirror", "mode",
+            "searchradius", "searchstep", "searchcandidates", "searchsamples"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
             "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome", "mode"

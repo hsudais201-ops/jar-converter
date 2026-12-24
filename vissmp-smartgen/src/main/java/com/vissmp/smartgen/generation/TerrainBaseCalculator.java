@@ -22,7 +22,7 @@ public final class TerrainBaseCalculator {
         if (delta > maxDelta) return OptionalInt.empty();
         int middle = sorted.length / 2;
         int median = sorted.length % 2 == 1 ? sorted[middle]
-                : (int) (((long) sorted[middle - 1] + sorted[middle]) / 2L);
+                : (int) Math.floorDiv((long) sorted[middle - 1] + sorted[middle], 2L);
         return OptionalInt.of(Math.addExact(median, 1));
     }
 }

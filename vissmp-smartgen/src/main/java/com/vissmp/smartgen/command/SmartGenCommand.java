@@ -12,15 +12,40 @@ import org.bukkit.Location;
 import org.bukkit.block.Biome;
 import org.bukkit.command.*;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
 import java.util.concurrent.ThreadLocalRandom;
 import java.io.IOException;
 import java.util.Locale;
 import java.util.Set;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
-public final class SmartGenCommand implements CommandExecutor, TabCompleter {
+public final class SmartGenCommand implements CommandExecutor, TabCompleter, Listener {
     private final VisSMP plugin; private final StructureStore store; private final SelectionManager selections; private final GenerationEngine engine; private final PlacementUndoManager undo;
+    private final Map<UUID, PendingRemoval> pendingRemovals = new ConcurrentHashMap<>();
+
+    private record PendingRemoval(UUID worldId, int minX, int minY, int minZ, int maxX, int maxY, int maxZ) {
+        static PendingRemoval from(SelectionManager.Selection selection) {
+            return new PendingRemoval(selection.first().getWorld().getUID(),
+                    selection.minX(), selection.minY(), selection.minZ(),
+                    selection.maxX(), selection.maxY(), selection.maxZ());
+        }
+        boolean matches(SelectionManager.Selection selection) {
+            return selection != null && selection.first().getWorld().getUID().equals(worldId)
+                    && selection.minX() == minX && selection.minY() == minY && selection.minZ() == minZ
+                    && selection.maxX() == maxX && selection.maxY() == maxY && selection.maxZ() == maxZ;
+        }
+    }
+
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        pendingRemovals.remove(event.getPlayer().getUniqueId());
+    }
     public SmartGenCommand(VisSMP p,StructureStore s,SelectionManager sm,GenerationEngine g){plugin=p;store=s;selections=sm;engine=g;undo=new PlacementUndoManager(p);}
     @Override public boolean onCommand(CommandSender sender,Command command,String label,String[] a){
         if(a.length==0){
@@ -48,21 +73,32 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("import")){
-            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename> [confirm]"));return true;}
-            if(store.get(a[1])!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
-                sender.sendMessage(plugin.msg("&eA structure named &f"+a[1]+"&e already exists."));
-                sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+a[1]+" confirm"));
+            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename|filename.schem> [confirm]"));return true;}
+            String schematicName=a[1];
+            if(schematicName.toLowerCase(Locale.ROOT).endsWith(".schem"))
+                schematicName=schematicName.substring(0,schematicName.length()-6);
+            if(store.get(schematicName)!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
+                sender.sendMessage(plugin.msg("&eA structure named &f"+schematicName+"&e already exists."));
+                sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+schematicName+" confirm"));
                 return true;
             }
             try{
-                var imported=store.importSchematic(a[1]);
+                var imported=store.importSchematic(schematicName);
                 sender.sendMessage(plugin.msg("&aImported &f"+imported.name()+" &aschematic ("+imported.width()+"x"+imported.height()+"x"+imported.depth()+")."));
                 sender.sendMessage(plugin.msg("&7It is now saved in SmartGen and available to world generation."));
             }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cSchematic import failed: "+ex.getMessage()));}
             return true;
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
-        if(sub.equals("reload")){plugin.reloadConfig();store.loadAll();plugin.mobSpawns().load();engine.reloadLedger();sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));return true;}
+        if(sub.equals("reload")){
+            pendingRemovals.clear();
+            plugin.reloadConfig();
+            store.loadAll();
+            plugin.mobSpawns().load();
+            engine.reloadLedger();
+            sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));
+            return true;
+        }
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
         switch(sub){
             case "loot"->{lootCommand(p,a,label);}
@@ -73,9 +109,17 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                     sender.sendMessage(plugin.msg("&cYour selection must be in your current world."));return true;
                 }
                 if(a.length<2||!a[1].equalsIgnoreCase("confirm")){
+                    pendingRemovals.put(p.getUniqueId(), PendingRemoval.from(region));
                     sender.sendMessage(plugin.msg("&eThis clears every block in the selected cuboid in &f"+p.getWorld().getName()+"&e."));
+                    sender.sendMessage(plugin.msg("&7Bounds: X "+region.minX()+".."+region.maxX()
+                            +", Y "+region.minY()+".."+region.maxY()+", Z "+region.minZ()+".."+region.maxZ()+"."));
                     sender.sendMessage(plugin.msg("&7The change is undoable with /"+label+" undo, but entities are not removed."));
-                    sender.sendMessage(plugin.msg("&cMake sure the selection is correct. Confirm with: &f/"+label+" remove confirm"));
+                    sender.sendMessage(plugin.msg("&cConfirm only if these exact bounds are correct: &f/"+label+" remove confirm"));
+                    return true;
+                }
+                PendingRemoval pending = pendingRemovals.remove(p.getUniqueId());
+                if (pending == null || !pending.matches(region)) {
+                    sender.sendMessage(plugin.msg("&cRemoval confirmation expired or your selection changed. Run /"+label+" remove again and confirm the displayed bounds."));
                     return true;
                 }
                 PlacementUndoManager.Snapshot snapshot;
@@ -177,22 +221,28 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 var area=selections.get(p);
                 if(area==null){sender.sendMessage(plugin.msg("&cSelect two corners of the random generation area first."));return true;}
                 if(!area.first().getWorld().equals(p.getWorld())){sender.sendMessage(plugin.msg("&cYour selection must be in your current world."));return true;}
-                int maxFootprint=Math.max(st.width(),st.depth());
                 int minX=area.minX(), minZ=area.minZ();
-                int xRange=area.maxX()-minX-maxFootprint+2;
-                int zRange=area.maxZ()-minZ-maxFootprint+2;
-                if(xRange<1||zRange<1){sender.sendMessage(plugin.msg("&cSelected area is too small for this structure (including rotation)."));return true;}
-                int placed=0, checked=0, attempts=Math.min(2000,requested*40);
+                int areaMaxX=area.maxX(), areaMaxZ=area.maxZ();
                 StructureRotation[] rotations={StructureRotation.NONE,StructureRotation.CLOCKWISE_90,
                         StructureRotation.CLOCKWISE_180,StructureRotation.COUNTERCLOCKWISE_90};
+                boolean fits=java.util.Arrays.stream(rotations).anyMatch(rotation -> {
+                    int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
+                    int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
+                    return width<=areaMaxX-minX+1 && depth<=areaMaxZ-minZ+1;
+                });
+                if(!fits){sender.sendMessage(plugin.msg("&cSelected area is too small for this structure in every rotation."));return true;}
+                int placed=0, checked=0, attempts=Math.min(2000,requested*40);
                 for(int i=0;i<attempts&&placed<requested;i++){
                     StructureRotation rotation=rotations[ThreadLocalRandom.current().nextInt(rotations.length)];
+                    int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
+                    int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
+                    int xRange=areaMaxX-minX-width+2;
+                    int zRange=areaMaxZ-minZ-depth+2;
+                    if(xRange<1||zRange<1)continue;
                     Mirror mirror=plugin.getConfig().getBoolean("generation.random-mirror",false)
                             ?(ThreadLocalRandom.current().nextBoolean()?Mirror.LEFT_RIGHT:Mirror.FRONT_BACK):Mirror.NONE;
                     int x=minX+ThreadLocalRandom.current().nextInt(xRange);
                     int z=minZ+ThreadLocalRandom.current().nextInt(zRange);
-                    int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
-                    int depth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
                     var baseY=engine.findPlacementBaseY(p.getWorld(),x,z,width,depth,st.height(),st.name());
                     if(baseY.isEmpty())continue;
                     Location at=new Location(p.getWorld(),x,baseY.getAsInt(),z);
@@ -210,8 +260,11 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         undo.commit(p,snapshot,true);
                         placed++;
                     }catch(Exception ex){
-                        if(snapshot!=null&&pasted)undo.commit(p,snapshot,false);
-                        sender.sendMessage(plugin.msg("&cRandom generation stopped after a placement error: "+ex.getMessage()));
+                        if(snapshot!=null&&pasted){
+                            undo.commit(p,snapshot,false);
+                            undo.undo(p,1,engine);
+                        }
+                        sender.sendMessage(plugin.msg("&cRandom generation stopped; the failed placement was rolled back: "+ex.getMessage()));
                         break;
                     }
                 }
@@ -236,8 +289,27 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                 int placementDepth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
                 var safeLocation=engine.findNearestSafePlacement(st,p.getLocation(),rotation,mirror);
                 if(safeLocation.isEmpty()){
+                    if(sub.equals("test")){
+                        int diagnosticY=engine.findPlacementBaseY(p.getWorld(),p.getLocation().getBlockX(),
+                                p.getLocation().getBlockZ(),placementWidth,placementDepth,st.height(),st.name())
+                                .orElse(p.getLocation().getBlockY());
+                        Location diagnosticAt=new Location(p.getWorld(),p.getLocation().getBlockX(),
+                                diagnosticY,p.getLocation().getBlockZ());
+                        var diagnostic=engine.inspectPlacement(st,diagnosticAt,rotation,mirror);
+                        engine.showPlacementPreview(st,diagnosticAt,rotation,mirror,false);
+                        sender.sendMessage(plugin.msg("&cTest failed: &f"+st.name()));
+                        sender.sendMessage(plugin.msg("&7Footprint: "+diagnostic.width()+"x"+diagnostic.height()+"x"+diagnostic.depth()
+                                +" at "+diagnosticAt.getBlockX()+", "+diagnosticAt.getBlockY()+", "+diagnosticAt.getBlockZ()+"."));
+                        sender.sendMessage(plugin.msg("&7Terrain: surface Y "+diagnostic.minSurfaceY()+" to "+diagnostic.maxSurfaceY()
+                                +" (delta "+diagnostic.terrainDelta()+", limit "+plugin.getConfig().getInt("generation.max-terrain-delta",4)+")."));
+                        sender.sendMessage(plugin.msg("&7Collision scan: "+diagnostic.blockedBlocks()+" blocked block(s), "
+                                +diagnostic.protectedLiquidBlocks()+" liquid block(s)."));
+                        for(String issue:diagnostic.issues())sender.sendMessage(plugin.msg("&cIssue: "+issue));
+                        sender.sendMessage(plugin.msg("&cRed outline: placement is unsafe. No blocks or entities were changed."));
+                        return true;
+                    }
                     int radius=Math.max(0,Math.min(64,plugin.getConfig().getInt("generation.manual-search-radius",16)));
-                    sender.sendMessage(plugin.msg("&cNo safe placement found within "+radius+" blocks. Nearby terrain may be too steep, blocked, liquid-filled, too close to spawn/another structure, or outside the allowed biome."));
+                    sender.sendMessage(plugin.msg("&cNo safe placement found in the bounded search (radius "+radius+" blocks). Nearby terrain may be too steep, blocked, liquid-filled, too close to another structure, or outside the allowed biome."));
                     sender.sendMessage(plugin.msg("&7Try another area or inspect the terrain settings in config.yml."));
                     return true;
                 }
@@ -274,7 +346,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
                         pasted=true;
-                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, placementWidth, placementDepth);
+                        plugin.mobSpawns().spawnSafely(st, at, placementWidth, placementDepth);
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
@@ -282,13 +354,16 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
                         sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
                     }catch(Exception ex){
-                        if(undoSnapshot!=null&&pasted)undo.commit(p,undoSnapshot,false);
-                        sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));
+                        if(undoSnapshot!=null&&pasted){
+                            undo.commit(p,undoSnapshot,false);
+                            undo.undo(p,1,engine);
+                        }
+                        sender.sendMessage(plugin.msg("&cSpawn failed; any partial placement was rolled back: "+ex.getMessage()));
                     }
                 }
             }
             case "tune"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode> <value>"));return true;}
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" tune <chance|spacing|mindistance|maxdistance|terrain|repeatcooldown|attempts|candidates|rotation|mirror|mode|searchradius|searchstep|searchcandidates|searchsamples> <value>"));return true;}
                 try{
                     var setting=com.vissmp.smartgen.generation.GenerationSettingsValidator.parse(a[1],a[2]);
                     if(setting.path().equals("generation.min-distance-from-spawn")
@@ -443,5 +518,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){
+        if(!s.hasPermission("vissmpgen.admin")){
+            s.sendMessage(plugin.msg("&eSelection commands: &fpos1 <x> <y> <z>, pos2 <x> <y> <z>."));
+            s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
+            return;
+        }
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info, status, retry, reload"));
+        s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
+    }
 }
