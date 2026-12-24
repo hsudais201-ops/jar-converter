@@ -48,4 +48,14 @@ class BiomeQuotaRulesTest {
         BiomeQuotaRules.record(counts,"Castle","plains");
         assertEquals(1,counts.get(BiomeQuotaRules.countKey("CASTLE","PLAINS")));
     }
+
+    @Test void counterSaturatesInsteadOfOverflowingAndReopeningQuota() {
+        var counts=new HashMap<String,Integer>();
+        counts.put(BiomeQuotaRules.countKey("castle","PLAINS"),Integer.MAX_VALUE);
+        counts.put(BiomeQuotaRules.countKey("castle","*"),Integer.MAX_VALUE);
+        BiomeQuotaRules.record(counts,"castle","PLAINS");
+        assertEquals(Integer.MAX_VALUE,counts.get(BiomeQuotaRules.countKey("castle","PLAINS")));
+        assertEquals(Integer.MAX_VALUE,counts.get(BiomeQuotaRules.countKey("castle","*")));
+        assertTrue(BiomeQuotaRules.isReached(counts,"castle","PLAINS",1_000_000,1_000_000));
+    }
 }
