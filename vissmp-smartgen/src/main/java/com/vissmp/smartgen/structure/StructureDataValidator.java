@@ -30,12 +30,14 @@ public final class StructureDataValidator {
         }
         if (payload.length() > MAX_ENTITY_ITEM_BASE64)
             throw new IllegalArgumentException("invalid or excessive entity item payload");
+        final byte[] decoded;
         try {
-            if (Base64.getDecoder().decode(payload).length > MAX_ENTITY_ITEM_BYTES)
-                throw new IllegalArgumentException("entity item payload is too large");
+            decoded = Base64.getDecoder().decode(payload);
         } catch (IllegalArgumentException ex) {
             throw new IllegalArgumentException("invalid entity item Base64", ex);
         }
+        if (decoded.length > MAX_ENTITY_ITEM_BYTES)
+            throw new IllegalArgumentException("entity item payload is too large");
     }
 
     /** Bounds optional species-specific YAML so a crafted structure cannot exhaust memory. */
@@ -78,12 +80,14 @@ public final class StructureDataValidator {
             if (block.inventory() != null) {
                 if (block.inventory().isBlank() || block.inventory().length() > MAX_INVENTORY_BASE64)
                     throw new IllegalArgumentException("invalid or excessive inventory payload");
+                final byte[] decoded;
                 try {
-                    if (Base64.getDecoder().decode(block.inventory()).length > 1_500_000)
-                        throw new IllegalArgumentException("inventory payload is too large");
+                    decoded = Base64.getDecoder().decode(block.inventory());
                 } catch (IllegalArgumentException ex) {
                     throw new IllegalArgumentException("invalid inventory Base64", ex);
                 }
+                if (decoded.length > 1_500_000)
+                    throw new IllegalArgumentException("inventory payload is too large");
             }
             if (block.signLines() != null) {
                 if (block.signLines().length != 8)
