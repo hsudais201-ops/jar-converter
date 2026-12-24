@@ -277,7 +277,7 @@ public final class StructureStore {
                         ||!Float.isFinite(yaw)||!Float.isFinite(pitch)||pitch < -90.0f||pitch > 90.0f)
                     throw new IllegalArgumentException("Entity position or rotation outside structure bounds.");
                 String itemData=m.get("itemData") instanceof String v?v:null;
-                StructureDataValidator.validateEntityItemData(itemData);
+                StructureDataValidator.validateEntityItemData(itemData, !type.equals("PAINTING"));
                 String facing=m.get("facing") instanceof String v?v:null;
                 String itemRotation=m.get("itemRotation") instanceof String v?v:null;
                 if(type.equals("ITEM_FRAME")||type.equals("GLOW_ITEM_FRAME")||type.equals("PAINTING"))
