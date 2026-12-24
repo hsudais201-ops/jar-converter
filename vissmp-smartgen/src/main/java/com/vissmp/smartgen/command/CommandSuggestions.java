@@ -44,7 +44,7 @@ public final class CommandSuggestions {
 
         if (args.length == 2) {
             if (sub.equals("remove")) return matching(List.of("confirm"), args[1]);
-            if (sub.equals("mobs")) return matching(new ArrayList<String>() {{ add("limits"); addAll(sorted(structureNames)); }}, args[1]);
+            if (sub.equals("mobs")) { List<String> options = new ArrayList<>(); options.add("limits"); options.addAll(sorted(structureNames)); return matching(options, args[1]); }
             if (sub.equals("loot")) return matching(List.of("mark", "unmark"), args[1]);
             if (STRUCTURE_LOOKUPS.contains(sub)) return matching(sorted(structureNames), args[1]);
             if (sub.equals("tune")) return matching(TUNING_KEYS, args[1]);
@@ -56,7 +56,7 @@ public final class CommandSuggestions {
             if (sub.equals("capture") || sub.equals("copy")) return matching(List.of("confirm"), args[2]);
             if (sub.equals("delete")) return matching(List.of("confirm"), args[2]);
             if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
-            if (sub.equals("biome")) return matching(new ArrayList<String>() {{ add("all"); addAll(java.util.Arrays.stream(org.bukkit.block.Biome.values()).map(org.bukkit.block.Biome::name).toList()); }}, args[2]);
+            if (sub.equals("biome")) { List<String> options = new ArrayList<>(); options.add("all"); options.addAll(java.util.Arrays.stream(org.bukkit.block.Biome.values()).map(org.bukkit.block.Biome::name).toList()); return matching(options, args[2]); }
             if (sub.equals("rarity")) return matching(List.of("1.0"), args[2]);
             if (sub.equals("mode")) return matching(List.of("SKY", "LAND", "UNDERGROUND"), args[2]);
             if (sub.equals("tune")) {
