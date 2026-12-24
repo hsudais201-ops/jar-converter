@@ -7,3 +7,5 @@ Companion friendly-fire protection
 Summon persistence rollback and Paper 1.21.11 documentation
 Retry summon persistence hardening build
 Transactional party dismiss release and transfer
+
+Training XP overflow safety 2026-12-24
