@@ -10,7 +10,8 @@ public final class CommandAccessPolicy {
 
     public static String requiredPermission(String subcommand) {
         String sub = subcommand == null ? "" : subcommand.toLowerCase(Locale.ROOT);
-        return sub.equals("pos1") || sub.equals("pos2") ? "vissmpgen.use" : "vissmpgen.admin";
+        return sub.equals("pos1") || sub.equals("pos2") || sub.equals("help")
+                ? "vissmpgen.use" : "vissmpgen.admin";
     }
 
     public static List<String> visibleSuggestions(Collection<String> suggestions,
