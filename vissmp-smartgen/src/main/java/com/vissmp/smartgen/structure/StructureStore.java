@@ -148,15 +148,28 @@ public final class StructureStore {
         if(root==null)return;
         for(String structure:root.getKeys(false)){
             var section=root.getConfigurationSection(structure);
-            if(section==null||cache.get(structure)==null)continue;
+            Structure loaded=cache.get(structure);
+            if(section==null||loaded==null)continue;
             Map<String,Integer> limits=new TreeMap<>();
             for(String biome:section.getKeys(false)){
-                int amount=section.getInt(biome,-1);
-                String normalized=normalizeBiome(biome);
-                if(amount>=1&&amount<=1000000&&(normalized.equals("*")||isKnownBiome(normalized)))
-                    limits.put(normalized,amount);
+                try {
+                    int amount=section.getInt(biome,-1);
+                    String normalized=normalizeBiome(biome);
+                    if(amount>=1&&amount<=1000000
+                            &&(normalized.equals("*")||isKnownBiome(normalized))) {
+                        limits.put(normalized,amount);
+                    } else {
+                        plugin.getLogger().warning("Ignoring invalid biome limit for "
+                                +loaded.name()+" / "+biome+" in biome-limits.yml.");
+                    }
+                } catch(IllegalArgumentException ex) {
+                    // One malformed key must not prevent every other structure's limits
+                    // from loading or stop the plugin from enabling.
+                    plugin.getLogger().warning("Ignoring malformed biome limit for "
+                            +loaded.name()+" / "+biome+" in biome-limits.yml: "+ex.getMessage());
+                }
             }
-            if(!limits.isEmpty())biomeLimits.put(cache.get(structure).name(),limits);
+            if(!limits.isEmpty())biomeLimits.put(loaded.name(),limits);
         }
     }
     private static boolean isKnownBiome(String biome){
