@@ -33,11 +33,16 @@ public final class CommandSuggestions {
     private CommandSuggestions() {}
 
     public static List<String> complete(String[] args, Collection<String> structureNames) {
-        return complete(args, structureNames, List.of());
+        return complete(args, structureNames, List.of(), List.of());
     }
 
     public static List<String> complete(String[] args, Collection<String> structureNames,
                                         Collection<String> mobTypes) {
+        return complete(args, structureNames, mobTypes, List.of());
+    }
+
+    public static List<String> complete(String[] args, Collection<String> structureNames,
+                                        Collection<String> mobTypes, Collection<String> worldNames) {
         if (args == null || args.length == 0) return COMMANDS;
         String sub = args[0].toLowerCase(Locale.ROOT);
         if (args.length == 1) return matching(COMMANDS, args[0]);
@@ -63,7 +68,12 @@ public final class CommandSuggestions {
             if (sub.equals("rotation")) return matching(List.of("NONE", "CLOCKWISE_90", "CLOCKWISE_180", "COUNTERCLOCKWISE_90", "RANDOM", "default"), args[2]);
             if (sub.equals("spacing")) return matching(List.of("default", "100", "250", "300", "500", "1000"), args[2]);
             if (sub.equals("chance")) return matching(List.of("default", "0", "0.01", "0.05", "0.1", "0.25", "0.5", "0.75", "1"), args[2]);
-            if (sub.equals("world")) return matching(List.of("all", "default"), args[2]);
+            if (sub.equals("world")) {
+                List<String> options = new ArrayList<>(sorted(worldNames));
+                options.add("all");
+                options.add("default");
+                return matching(options, args[2]);
+            }
             if (sub.equals("height")) return matching(List.of("default", "-64", "0", "64"), args[2]);
             if (sub.equals("tune")) {
                 String setting = args[1].toLowerCase(Locale.ROOT);
