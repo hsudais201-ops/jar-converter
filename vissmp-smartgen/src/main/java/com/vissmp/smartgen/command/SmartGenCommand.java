@@ -189,19 +189,21 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                         if(limits.isEmpty())sender.sendMessage(plugin.msg("&7No amount limits configured."));
                         else for(var entry:limits.entrySet())sender.sendMessage(plugin.msg("&f"+(entry.getKey().equals("*")?"ALL BIOMES":entry.getKey())+"&7: maximum "+entry.getValue()+" (generated "+engine.biomeGenerationCount(a[1],entry.getKey())+")"));
                         sender.sendMessage(plugin.msg("&7Set: /"+label+" biome "+a[1]+" <BIOME|all> <amount>; remove: <off>."));
-                    }else if(a.length>=4){
+                    }else if(a.length==4){
                         String biome=a[2].trim().toUpperCase(Locale.ROOT);
                         Integer amount=a[3].equalsIgnoreCase("off")?null:Integer.valueOf(a[3]);
                         store.setBiomeLimit(a[1],biome,amount);
                         sender.sendMessage(plugin.msg(amount==null?"&aRemoved "+a[1]+" generation limit for "+biome+".":"&aSet "+a[1]+" maximum natural generations in "+biome+" to "+amount+"."));
                         if(amount!=null)sender.sendMessage(plugin.msg("&7Already generated: "+engine.biomeGenerationCount(a[1],biome)+"; this cap applies to future natural generation."));
-                    }else{
+                    }else if(a.length==3){
                         Set<String> allowed=new java.util.TreeSet<>();
                         if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
                             String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
                         }
                         store.setBiomes(a[1],allowed);
                         sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" allowed biomes: "+String.join(", ",allowed)));
+                    }else{
+                        sender.sendMessage(plugin.msg("&cUsage: /"+label+" biome <structure> <BIOME[,BIOME...]|all> OR <BIOME|all> <amount|off>"));
                     }
                 }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biome settings: "+ex.getMessage()));}
             }
