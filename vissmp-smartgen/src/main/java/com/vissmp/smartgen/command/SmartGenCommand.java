@@ -287,7 +287,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set world restriction: "+ex.getMessage()));}
             }
             case "height"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY|default>"));return true;}
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY> OR /"+label+" height <name> default"));return true;}
                 try{
                     com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range=null;
                     if(!a[2].equalsIgnoreCase("default")){
