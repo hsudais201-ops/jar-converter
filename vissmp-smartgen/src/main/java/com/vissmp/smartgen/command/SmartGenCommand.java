@@ -48,14 +48,17 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if(sub.equals("import")){
-            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename> [confirm]"));return true;}
-            if(store.get(a[1])!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
-                sender.sendMessage(plugin.msg("&eA structure named &f"+a[1]+"&e already exists."));
-                sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+a[1]+" confirm"));
+            if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" import <filename|filename.schem> [confirm]"));return true;}
+            String schematicName=a[1];
+            if(schematicName.toLowerCase(Locale.ROOT).endsWith(".schem"))
+                schematicName=schematicName.substring(0,schematicName.length()-6);
+            if(store.get(schematicName)!=null && (a.length<3 || !a[2].equalsIgnoreCase("confirm"))){
+                sender.sendMessage(plugin.msg("&eA structure named &f"+schematicName+"&e already exists."));
+                sender.sendMessage(plugin.msg("&7Importing will replace it. Confirm with: &f/"+label+" import "+schematicName+" confirm"));
                 return true;
             }
             try{
-                var imported=store.importSchematic(a[1]);
+                var imported=store.importSchematic(schematicName);
                 sender.sendMessage(plugin.msg("&aImported &f"+imported.name()+" &aschematic ("+imported.width()+"x"+imported.height()+"x"+imported.depth()+")."));
                 sender.sendMessage(plugin.msg("&7It is now saved in SmartGen and available to world generation."));
             }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cSchematic import failed: "+ex.getMessage()));}
@@ -210,8 +213,11 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         undo.commit(p,snapshot,true);
                         placed++;
                     }catch(Exception ex){
-                        if(snapshot!=null&&pasted)undo.commit(p,snapshot,false);
-                        sender.sendMessage(plugin.msg("&cRandom generation stopped after a placement error: "+ex.getMessage()));
+                        if(snapshot!=null&&pasted){
+                            undo.commit(p,snapshot,false);
+                            undo.undo(p,1,engine);
+                        }
+                        sender.sendMessage(plugin.msg("&cRandom generation stopped; the failed placement was rolled back: "+ex.getMessage()));
                         break;
                     }
                 }
@@ -274,7 +280,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         undoSnapshot=undo.begin(p,st,at,rotation,mirror);
                         store.paste(st,at,rotation,mirror,false);
                         pasted=true;
-                        plugin.mobSpawns().spawnForGeneratedStructure(st, at, placementWidth, placementDepth);
+                        plugin.mobSpawns().spawnSafely(st, at, placementWidth, placementDepth);
                         engine.recordManualPlacement(p.getUniqueId(),at,st.name(),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation),
                                 com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation));
@@ -282,8 +288,11 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
                         sender.sendMessage(plugin.msg("&aSpawned "+st.name()+" (&f"+rotation+", "+mirror+"&a)."));
                         sender.sendMessage(plugin.msg("&7Undo available: /"+label+" undo. Recent history: "+undo.available(p)+"/5."));
                     }catch(Exception ex){
-                        if(undoSnapshot!=null&&pasted)undo.commit(p,undoSnapshot,false);
-                        sender.sendMessage(plugin.msg("&cSpawn failed: "+ex.getMessage()));
+                        if(undoSnapshot!=null&&pasted){
+                            undo.commit(p,undoSnapshot,false);
+                            undo.undo(p,1,engine);
+                        }
+                        sender.sendMessage(plugin.msg("&cSpawn failed; any partial placement was rolled back: "+ex.getMessage()));
                     }
                 }
             }
