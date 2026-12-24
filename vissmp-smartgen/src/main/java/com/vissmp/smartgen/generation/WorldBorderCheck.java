@@ -15,7 +15,9 @@ public final class WorldBorderCheck {
         double minZ = centerZ - borderSize / 2.0 + padding;
         double maxZ = centerZ + borderSize / 2.0 - padding;
         return originX >= minX && originZ >= minZ
-                && originX + width - 1 <= maxX
-                && originZ + depth - 1 <= maxZ;
+                // A footprint occupies [origin, origin + size); its far edge must
+                // not cross the exclusive world-border boundary.
+                && originX + (double) width <= maxX
+                && originZ + (double) depth <= maxZ;
     }
 }
