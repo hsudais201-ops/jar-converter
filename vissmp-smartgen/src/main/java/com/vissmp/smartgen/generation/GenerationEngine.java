@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.scheduler.BukkitTask;
 
 public final class GenerationEngine implements Listener {
     private final VisSMP plugin;
@@ -34,6 +35,7 @@ public final class GenerationEngine implements Listener {
     private final Map<java.util.UUID, Deque<ManualPlacement>> manualPlacements = new HashMap<>();
     private final File ledger;
     private YamlConfiguration data;
+    private BukkitTask pendingSave;
 
     public GenerationEngine(VisSMP plugin, StructureStore store) {
         this.plugin = plugin;
@@ -60,7 +62,7 @@ public final class GenerationEngine implements Listener {
         if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName())) return;
         String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
         if (generated.contains(key) || !attempted.add(key)) return;
-        save();
+        scheduleSave();
 
         if (ThreadLocalRandom.current().nextDouble()
                 >= plugin.getConfig().getDouble("generation.chance-per-chunk", 0.015)) return;
@@ -611,7 +613,19 @@ public final class GenerationEngine implements Listener {
         return world.getName() + ":" + chunkX + ":" + chunkZ + ":0";
     }
 
+    private void scheduleSave() {
+        if (pendingSave != null && !pendingSave.isCancelled()) return;
+        pendingSave = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            pendingSave = null;
+            save();
+        }, 100L);
+    }
+
     private void save() {
+        if (pendingSave != null) {
+            pendingSave.cancel();
+            pendingSave = null;
+        }
         // Biome quotas are gameplay limits and must persist even when the optional
         // generated-location/spacing ledger is disabled. Avoid disk writes on every
         // chunk attempt when only quota counts are configured to persist.
@@ -650,12 +664,15 @@ public final class GenerationEngine implements Listener {
             }
         } catch (IOException ex) {
             plugin.getLogger().severe("Could not save generation ledger: " + ex.getMessage());
+            if (plugin.isEnabled()) scheduleSave();
         }
     }
 
     public void flush() { save(); }
 
     public void reloadLedger() {
+        // Flush pending checked-chunk state before reloading the on-disk ledger.
+        save();
         // Keep the existing RecentStructureUse objects: manual undo records retain
         // references to these exact instances and must still be able to remove them.
         List<RecentStructureUse> recentBeforeReload = new ArrayList<>(recentStructures);
