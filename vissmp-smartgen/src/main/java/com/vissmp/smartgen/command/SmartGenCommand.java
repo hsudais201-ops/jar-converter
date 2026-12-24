@@ -180,15 +180,30 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update rarity: "+ex.getMessage()));}
             }
             case "biome"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" biome <name> <BIOME[,BIOME...]|all>"));return true;}
+                if(a.length<2){sender.sendMessage(plugin.msg("&eUsage: /"+label+" biome <structure> <BIOME|all> [amount|off]"));return true;}
+                if(store.get(a[1])==null){sender.sendMessage(plugin.msg("&cUnknown structure: "+a[1]));return true;}
                 try{
-                    Set<String> allowed=new java.util.TreeSet<>();
-                    if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
-                        String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
+                    if(a.length==2){
+                        var limits=store.biomeLimits(a[1]);
+                        sender.sendMessage(plugin.msg("&eNatural-generation biome limits for &f"+a[1]+"&e:"));
+                        if(limits.isEmpty())sender.sendMessage(plugin.msg("&7No amount limits configured."));
+                        else for(var entry:limits.entrySet())sender.sendMessage(plugin.msg("&f"+(entry.getKey().equals("*")?"ALL BIOMES":entry.getKey())+"&7: maximum "+entry.getValue()+" (generated "+engine.biomeGenerationCount(a[1],entry.getKey())+")"));
+                        sender.sendMessage(plugin.msg("&7Set: /"+label+" biome "+a[1]+" <BIOME|all> <amount>; remove: <off>."));
+                    }else if(a.length>=4){
+                        String biome=a[2].trim().toUpperCase(Locale.ROOT);
+                        Integer amount=a[3].equalsIgnoreCase("off")?null:Integer.valueOf(a[3]);
+                        store.setBiomeLimit(a[1],biome,amount);
+                        sender.sendMessage(plugin.msg(amount==null?"&aRemoved "+a[1]+" generation limit for "+biome+".":"&aSet "+a[1]+" maximum natural generations in "+biome+" to "+amount+"."));
+                        if(amount!=null)sender.sendMessage(plugin.msg("&7Already generated: "+engine.biomeGenerationCount(a[1],biome)+"; this cap applies to future natural generation."));
+                    }else{
+                        Set<String> allowed=new java.util.TreeSet<>();
+                        if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
+                            String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
+                        }
+                        store.setBiomes(a[1],allowed);
+                        sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" allowed biomes: "+String.join(", ",allowed)));
                     }
-                    store.setBiomes(a[1],allowed);
-                    sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" biomes: "+String.join(", ",allowed)));
-                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biomes: "+ex.getMessage()));}
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biome settings: "+ex.getMessage()));}
             }
             case "delete"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" delete <name> confirm"));return true;}
