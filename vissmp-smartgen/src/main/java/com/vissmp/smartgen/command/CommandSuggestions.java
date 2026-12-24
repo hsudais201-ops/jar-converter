@@ -56,7 +56,7 @@ public final class CommandSuggestions {
             if (sub.equals("capture") || sub.equals("copy")) return matching(List.of("confirm"), args[2]);
             if (sub.equals("delete")) return matching(List.of("confirm"), args[2]);
             if (PLACEMENT_COMMANDS.contains(sub)) return matching(ROTATIONS, args[2]);
-            if (sub.equals("biome")) return matching(new ArrayList<String>() {{ add("all"); addAll(java.util.Arrays.stream(org.bukkit.block.Biome.values()).map(Enum::name).toList()); }}, args[2]);
+            if (sub.equals("biome")) return matching(new ArrayList<String>() {{ add("all"); addAll(java.util.Arrays.stream(org.bukkit.block.Biome.values()).map(org.bukkit.block.Biome::name).toList()); }}, args[2]);
             if (sub.equals("rarity")) return matching(List.of("1.0"), args[2]);
             if (sub.equals("mode")) return matching(List.of("SKY", "LAND", "UNDERGROUND"), args[2]);
             if (sub.equals("tune")) {
