@@ -8,8 +8,10 @@ public final class WorldAllowlist {
 
     public static boolean isAllowed(List<String> allowedWorlds, String worldName) {
         if (worldName == null || worldName.isBlank()) return false;
+        String normalizedWorld = worldName.trim();
         if (allowedWorlds == null || allowedWorlds.isEmpty()) return true;
-        return allowedWorlds.stream().filter(name -> name != null)
-                .anyMatch(name -> name.equalsIgnoreCase(worldName));
+        return allowedWorlds.stream().filter(name -> name != null && !name.isBlank())
+                .map(String::trim)
+                .anyMatch(name -> name.equalsIgnoreCase(normalizedWorld));
     }
 }
