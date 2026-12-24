@@ -289,6 +289,25 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 int placementDepth=com.vissmp.smartgen.structure.StructureTransform.transformedDepth(st.width(),st.depth(),rotation);
                 var safeLocation=engine.findNearestSafePlacement(st,p.getLocation(),rotation,mirror);
                 if(safeLocation.isEmpty()){
+                    if(sub.equals("test")){
+                        int diagnosticY=engine.findPlacementBaseY(p.getWorld(),p.getLocation().getBlockX(),
+                                p.getLocation().getBlockZ(),placementWidth,placementDepth,st.height(),st.name())
+                                .orElse(p.getLocation().getBlockY());
+                        Location diagnosticAt=new Location(p.getWorld(),p.getLocation().getBlockX(),
+                                diagnosticY,p.getLocation().getBlockZ());
+                        var diagnostic=engine.inspectPlacement(st,diagnosticAt,rotation,mirror);
+                        engine.showPlacementPreview(st,diagnosticAt,rotation,mirror,false);
+                        sender.sendMessage(plugin.msg("&cTest failed: &f"+st.name()));
+                        sender.sendMessage(plugin.msg("&7Footprint: "+diagnostic.width()+"x"+diagnostic.height()+"x"+diagnostic.depth()
+                                +" at "+diagnosticAt.getBlockX()+", "+diagnosticAt.getBlockY()+", "+diagnosticAt.getBlockZ()+"."));
+                        sender.sendMessage(plugin.msg("&7Terrain: surface Y "+diagnostic.minSurfaceY()+" to "+diagnostic.maxSurfaceY()
+                                +" (delta "+diagnostic.terrainDelta()+", limit "+plugin.getConfig().getInt("generation.max-terrain-delta",4)+")."));
+                        sender.sendMessage(plugin.msg("&7Collision scan: "+diagnostic.blockedBlocks()+" blocked block(s), "
+                                +diagnostic.protectedLiquidBlocks()+" liquid block(s)."));
+                        for(String issue:diagnostic.issues())sender.sendMessage(plugin.msg("&cIssue: "+issue));
+                        sender.sendMessage(plugin.msg("&cRed outline: placement is unsafe. No blocks or entities were changed."));
+                        return true;
+                    }
                     int radius=Math.max(0,Math.min(64,plugin.getConfig().getInt("generation.manual-search-radius",16)));
                     sender.sendMessage(plugin.msg("&cNo safe placement found within "+radius+" blocks. Nearby terrain may be too steep, blocked, liquid-filled, too close to another structure, or outside the allowed biome."));
                     sender.sendMessage(plugin.msg("&7Try another area or inspect the terrain settings in config.yml."));
