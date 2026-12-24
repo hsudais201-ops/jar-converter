@@ -60,6 +60,8 @@ class GenerationSettingsValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchradius", "65"));
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchstep", "0"));
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchcandidates", "513"));
+        assertEquals(2_000_000, GenerationSettingsValidator.parse("searchsamples", "2000000").value());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchsamples", "50000001"));
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchradius", "3.5"));
     }
 
