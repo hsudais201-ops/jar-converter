@@ -39,6 +39,14 @@ class StructureSpacingIndexTest {
         assertTrue(index.isTooClose("world", -470, -470, 1000));
     }
 
+    @Test void invalidSpacingAndCoordinatesFailClosed() {
+        StructureSpacingIndex index = new StructureSpacingIndex();
+        index.addChunk("world", 0, 0);
+        assertTrue(index.isTooClose("world", 8, 8, Double.NaN));
+        assertTrue(index.isTooClose("world", 8, 8, Double.POSITIVE_INFINITY));
+        assertTrue(index.isTooClose("world", Double.NaN, 8, 10));
+    }
+
     @Test void clearResetsAllIndexedLocations() {
         StructureSpacingIndex index = new StructureSpacingIndex();
         index.addChunk("world", 1, 1);
