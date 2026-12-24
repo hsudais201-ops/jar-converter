@@ -31,6 +31,7 @@ public final class StructureStore {
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> placementModes=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,Double> spacingOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Double> chanceOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> rotationOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File biomeLimitsFile;
@@ -53,6 +54,18 @@ public final class StructureStore {
         saveAtomically(y,file);
         placementModes.put(old.name(),normalized);
     }
+    /** Returns a per-structure natural-generation chance override, or null to inherit normal candidate behavior. */
+    public synchronized Double chanceOverride(String name){return chanceOverrides.get(name);}
+    public synchronized void setChanceOverride(String name,Double chance) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        if(chance!=null)com.vissmp.smartgen.generation.StructureGenerationOverrides.chance(chance);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.chance",chance);
+        saveAtomically(y,file);
+        if(chance==null)chanceOverrides.remove(old.name());else chanceOverrides.put(old.name(),chance);
+    }
+
     /** Returns a per-structure spacing override, or null to inherit the global value. */
     public synchronized Double spacingOverride(String name){return spacingOverrides.get(name);}
     public synchronized String rotationOverride(String name){return rotationOverrides.get(name);}
@@ -241,6 +254,7 @@ public final class StructureStore {
         cache.remove(old.name());
         placementModes.remove(old.name());
         spacingOverrides.remove(old.name());
+        chanceOverrides.remove(old.name());
         rotationOverrides.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
@@ -404,6 +418,7 @@ public final class StructureStore {
         cache.clear();
         placementModes.clear();
         spacingOverrides.clear();
+        chanceOverrides.clear();
         rotationOverrides.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
@@ -422,6 +437,10 @@ public final class StructureStore {
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
             double rarity=y.getDouble("rarity",1.0);
             String savedMode=y.getString("placement-mode");
+            if(y.contains("generation.chance")) {
+                try { chanceOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.chance(y.getDouble("generation.chance"))); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid generation chance override for "+name+": "+ex.getMessage()); }
+            }
             if(y.contains("generation.min-spacing")) {
                 try { spacingOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(y.getDouble("generation.min-spacing"))); }
                 catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid spacing override for "+name+": "+ex.getMessage()); }
