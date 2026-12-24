@@ -24,7 +24,7 @@ public final class CommandSuggestions {
             "searchradius", "searchstep", "searchcandidates", "searchsamples"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
-            "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome", "mode"
+            "test", "spawn", "paste", "generate", "random", "copy", "capture", "info", "delete", "rarity", "biome", "mode"
     );
     private static final Set<String> PLACEMENT_COMMANDS = Set.of(
             "test", "spawn", "paste", "generate"
