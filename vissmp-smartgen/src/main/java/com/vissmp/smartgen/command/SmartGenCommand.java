@@ -452,5 +452,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter {
         }
     }
 
-    private void help(CommandSender s){s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info <name>, status, retry, reload"));s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));}
+    private void help(CommandSender s){
+        if(!s.hasPermission("vissmpgen.admin")){
+            s.sendMessage(plugin.msg("&eSelection commands: &fpos1 <x> <y> <z>, pos2 <x> <y> <z>."));
+            s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
+            return;
+        }
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info, status, retry, reload"));
+        s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
+    }
 }
