@@ -17,12 +17,12 @@ final class SchematicFileResolver {
     }
 
     static File resolve(File folder, String name) throws IOException {
-        name = normalizeName(name);
+        String normalizedName = normalizeName(name);
         File canonicalFolder = folder.getCanonicalFile();
         File[] matches = folder.listFiles((dir, filename) -> {
             String lower = filename.toLowerCase(Locale.ROOT);
             return lower.endsWith(".schem")
-                    && filename.substring(0, filename.length() - 6).equalsIgnoreCase(name);
+                    && filename.substring(0, filename.length() - 6).equalsIgnoreCase(normalizedName);
         });
         if (matches == null || matches.length == 0) return null;
         if (matches.length > 1) throw new IOException("More than one schematic matches '" + name + "'. Keep only one case-insensitive filename.");
