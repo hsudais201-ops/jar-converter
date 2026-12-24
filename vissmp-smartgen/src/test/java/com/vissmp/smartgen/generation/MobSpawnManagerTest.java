@@ -31,6 +31,13 @@ class MobSpawnManagerTest {
     }
 
     @Test
+    void mobProfilesCanSpawnInStructuresWithoutLootContainersWhenHabitatExists() {
+        assertTrue(MobSpawnManager.hasSafeSpawnSpots(true, false));
+        assertTrue(MobSpawnManager.hasSafeSpawnSpots(false, true));
+        assertFalse(MobSpawnManager.hasSafeSpawnSpots(false, false));
+    }
+
+    @Test
     void landSpawnSpotsRejectHazardousFloorsAndDangerousHeadroom() {
         assertTrue(MobSpawnManager.isSafeLandSpawn(true, true, Material.STONE, true, Material.AIR));
         assertFalse(MobSpawnManager.isSafeLandSpawn(true, true, Material.CACTUS, true, Material.AIR));

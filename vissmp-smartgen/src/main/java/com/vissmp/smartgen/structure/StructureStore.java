@@ -30,8 +30,15 @@ public final class StructureStore {
     private final VisSMP plugin;
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> placementModes=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Double> spacingOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Double> chanceOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,String> rotationOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Set<String>> worldOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange> heightOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final File biomeLimitsFile;
     private final File folder;
-    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();}
+    public StructureStore(VisSMP plugin){this.plugin=plugin;folder=new File(plugin.getDataFolder(),"structures");biomeLimitsFile=new File(plugin.getDataFolder(),"biome-limits.yml");try{Files.createDirectories(new File(plugin.getDataFolder(),"schematics").toPath());}catch(IOException ex){plugin.getLogger().warning("Could not create schematics folder: "+ex.getMessage());}loadAll();}
     public synchronized int count(){return cache.size();}
     public synchronized Collection<Structure> all(){return List.copyOf(cache.values());}
     public synchronized Structure get(String name){return cache.get(name);}
@@ -44,41 +51,237 @@ public final class StructureStore {
         catch(IllegalArgumentException ex){throw new IllegalArgumentException("Mode must be SKY, LAND or UNDERGROUND.");}
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
         y.set("placement-mode",normalized);
         saveAtomically(y,file);
         placementModes.put(old.name(),normalized);
+    }
+    /** Returns a per-structure natural-generation chance override, or null to inherit normal candidate behavior. */
+    public synchronized Double chanceOverride(String name){return chanceOverrides.get(name);}
+    public synchronized void setChanceOverride(String name,Double chance) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        if(chance!=null)com.vissmp.smartgen.generation.StructureGenerationOverrides.chance(chance);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.chance",chance);
+        saveAtomically(y,file);
+        if(chance==null)chanceOverrides.remove(old.name());else chanceOverrides.put(old.name(),chance);
+    }
+
+    /** Null inherits the global world policy; an empty set means all globally allowed worlds. */
+    public synchronized Set<String> worldsOverride(String name){return worldOverrides.get(name);}
+    public synchronized void setWorldsOverride(String name,Set<String> worlds) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Set<String> normalized=worlds==null?null:com.vissmp.smartgen.generation.StructureGenerationOverrides.worlds(worlds);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.worlds",normalized==null?null:new ArrayList<>(normalized));
+        saveAtomically(y,file);
+        if(normalized==null)worldOverrides.remove(old.name());else worldOverrides.put(old.name(),normalized);
+    }
+    public synchronized com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange heightOverride(String name){return heightOverrides.get(name);}
+    public synchronized void setHeightOverride(String name,com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.min-y",range==null?null:range.minY());
+        y.set("generation.max-y",range==null?null:range.maxY());
+        saveAtomically(y,file);
+        if(range==null)heightOverrides.remove(old.name());else heightOverrides.put(old.name(),range);
+    }
+
+    /** Returns a per-structure spacing override, or null to inherit the global value. */
+    public synchronized Double spacingOverride(String name){return spacingOverrides.get(name);}
+    public synchronized String rotationOverride(String name){return rotationOverrides.get(name);}
+    public synchronized void setSpacingOverride(String name,Double spacing) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        if(spacing!=null)com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(spacing);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.min-spacing",spacing);
+        saveAtomically(y,file);
+        if(spacing==null)spacingOverrides.remove(old.name());else spacingOverrides.put(old.name(),spacing);
+    }
+    public synchronized void setRotationOverride(String name,String rotation) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        String normalized=rotation==null?null:com.vissmp.smartgen.generation.StructureGenerationOverrides.rotation(rotation);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.rotation",normalized);
+        saveAtomically(y,file);
+        if(normalized==null)rotationOverrides.remove(old.name());else rotationOverrides.put(old.name(),normalized);
     }
     public synchronized void setRarity(String name,double rarity) throws IOException {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("rarity",rarity); saveAtomically(y,file);
+        YamlConfiguration y=loadStructureForUpdate(old,file); y.set("rarity",rarity); saveAtomically(y,file);
         cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),rarity,old.biomes()));
     }
     public synchronized void setBiomes(String name,Set<String> biomes) throws IOException {
         Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Set<String> normalized=normalizeBiomes(biomes);
         File file=StructureFileResolver.resolve(folder,name);
-        YamlConfiguration y=YamlConfiguration.loadConfiguration(file); y.set("biomes",new ArrayList<>(biomes)); saveAtomically(y,file);
-        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),Set.copyOf(biomes)));
+        YamlConfiguration y=loadStructureForUpdate(old,file); y.set("biomes",new ArrayList<>(normalized)); saveAtomically(y,file);
+        cache.put(old.name(),new Structure(old.name(),old.width(),old.height(),old.depth(),old.blocks(),old.entities(),old.rarity(),normalized));
     }
+
+    private static YamlConfiguration loadStructureForUpdate(Structure structure,File file) throws IOException {
+        if(!file.isFile())throw new IOException("Structure file is missing; recapture or reload the structure before editing it.");
+        YamlConfiguration yaml=new YamlConfiguration();
+        try { yaml.load(file); }
+        catch(org.bukkit.configuration.InvalidConfigurationException ex) {
+            throw new IOException("Structure YAML is invalid; refusing to overwrite it.",ex);
+        }
+        String storedName=yaml.getString("name",structure.name());
+        if(!storedName.equalsIgnoreCase(structure.name())||!yaml.contains("width")
+                ||!yaml.contains("height")||!yaml.contains("depth")||yaml.getList("blocks")==null)
+            throw new IOException("Structure YAML is incomplete or does not match the loaded structure; refusing to overwrite it.");
+        return yaml;
+    }
+
+    static Set<String> normalizeBiomes(Collection<String> biomes) {
+        return normalizeBiomes(biomes, StructureStore::isKnownBiome);
+    }
+
+    static Set<String> normalizeBiomes(Collection<String> biomes,
+                                       java.util.function.Predicate<String> knownBiome) {
+        if(biomes==null)throw new IllegalArgumentException("Biome list is required.");
+        if(knownBiome==null)throw new IllegalArgumentException("Biome validator is required.");
+        Set<String> normalized=new TreeSet<>();
+        for(String raw:biomes) {
+            if(raw==null||raw.isBlank())throw new IllegalArgumentException("Biome names cannot be blank.");
+            String name=raw.trim().toUpperCase(Locale.ROOT);
+            if(!knownBiome.test(name))throw new IllegalArgumentException("Unknown biome: "+raw);
+            normalized.add(name);
+        }
+        return Collections.unmodifiableSet(normalized);
+    }
+    /** Returns a configured successful natural-generation cap for one biome, or null when unlimited. */
+    public synchronized Integer biomeLimit(String name,String biome){
+        Map<String,Integer> limits=biomeLimits.get(name);
+        return limits==null?null:limits.get(normalizeBiome(biome));
+    }
+    public synchronized Map<String,Integer> biomeLimits(String name){
+        Map<String,Integer> limits=biomeLimits.get(name);
+        return limits==null?Map.of():Collections.unmodifiableMap(new TreeMap<>(limits));
+    }
+    public synchronized void setBiomeLimit(String name,String biome,Integer amount) throws IOException {
+        Structure structure=cache.get(name);
+        if(structure==null)throw new IllegalArgumentException("Unknown structure.");
+        String normalized=normalizeBiome(biome);
+        if(!normalized.equals("*")) {
+            try { Biome.valueOf(normalized); }
+            catch(IllegalArgumentException ex){throw new IllegalArgumentException("Unknown biome: "+normalized);}
+        }
+        if(amount!=null&&(amount<1||amount>1000000))
+            throw new IllegalArgumentException("Biome amount must be between 1 and 1000000.");
+        Map<String,Integer> current=biomeLimits.get(structure.name());
+        Map<String,Integer> previous=current==null?null:new TreeMap<>(current);
+        Map<String,Integer> limits=biomeLimits.computeIfAbsent(structure.name(),ignored->new TreeMap<>());
+        if(amount==null)limits.remove(normalized);else limits.put(normalized,amount);
+        if(limits.isEmpty())biomeLimits.remove(structure.name());
+        try {
+            saveBiomeLimits();
+        } catch(IOException ex) {
+            if(previous==null)biomeLimits.remove(structure.name());
+            else biomeLimits.put(structure.name(),previous);
+            throw ex;
+        }
+    }
+    private void saveBiomeLimits() throws IOException {
+        YamlConfiguration y=new YamlConfiguration();
+        for(var entry:biomeLimits.entrySet())for(var limit:entry.getValue().entrySet())
+            y.set("limits."+entry.getKey()+"."+limit.getKey(),limit.getValue());
+        Files.createDirectories(biomeLimitsFile.getParentFile().toPath());
+        File temporary=File.createTempFile("biome-limits-",".yml.tmp",biomeLimitsFile.getParentFile());
+        try {
+            Files.writeString(temporary.toPath(),y.saveToString(),StandardCharsets.UTF_8);
+            try { Files.move(temporary.toPath(),biomeLimitsFile.toPath(),StandardCopyOption.ATOMIC_MOVE,StandardCopyOption.REPLACE_EXISTING); }
+            catch(java.nio.file.AtomicMoveNotSupportedException ex){Files.move(temporary.toPath(),biomeLimitsFile.toPath(),StandardCopyOption.REPLACE_EXISTING);}
+        } finally { Files.deleteIfExists(temporary.toPath()); }
+    }
+    private void loadBiomeLimits(){
+        biomeLimits.clear();
+        YamlConfiguration y=YamlConfiguration.loadConfiguration(biomeLimitsFile);
+        var root=y.getConfigurationSection("limits");
+        if(root==null)return;
+        for(String structure:root.getKeys(false)){
+            var section=root.getConfigurationSection(structure);
+            Structure loaded=cache.get(structure);
+            if(section==null||loaded==null)continue;
+            Map<String,Integer> limits=new TreeMap<>();
+            for(String biome:section.getKeys(false)){
+                try {
+                    int amount=section.getInt(biome,-1);
+                    String normalized=normalizeBiome(biome);
+                    if(amount>=1&&amount<=1000000
+                            &&(normalized.equals("*")||isKnownBiome(normalized))) {
+                        limits.put(normalized,amount);
+                    } else {
+                        plugin.getLogger().warning("Ignoring invalid biome limit for "
+                                +loaded.name()+" / "+biome+" in biome-limits.yml.");
+                    }
+                } catch(IllegalArgumentException ex) {
+                    // One malformed key must not prevent every other structure's limits
+                    // from loading or stop the plugin from enabling.
+                    plugin.getLogger().warning("Ignoring malformed biome limit for "
+                            +loaded.name()+" / "+biome+" in biome-limits.yml: "+ex.getMessage());
+                }
+            }
+            if(!limits.isEmpty())biomeLimits.put(loaded.name(),limits);
+        }
+    }
+    private static boolean isKnownBiome(String biome){
+        try{Biome.valueOf(biome);return true;}catch(IllegalArgumentException ex){return false;}
+    }
+    private static String normalizeBiome(String biome){
+        if(biome==null||biome.isBlank())throw new IllegalArgumentException("Biome is required.");
+        String value=biome.trim().toUpperCase(Locale.ROOT);
+        return value.equals("ALL")?"*":value;
+    }
+
     public synchronized void delete(String name) throws IOException {
-        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        Structure old=cache.get(name);
+        if(old==null)throw new IllegalArgumentException("Unknown structure.");
         File file=StructureFileResolver.resolve(folder,name);
         File schematicsFolder=new File(plugin.getDataFolder(),"schematics");
         File source=SchematicFileResolver.resolve(schematicsFolder,name);
         File marker=new File(schematicsFolder,name.toLowerCase(Locale.ROOT)+".disabled");
         boolean createdMarker=false;
-        if(source!=null) {
-            Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "+java.time.Instant.now()+"\\n",StandardCharsets.UTF_8);
+        if(source!=null&&!marker.exists()) {
+            Files.writeString(marker.toPath(),"Suppressed by /vissmpgen delete on "
+                    +java.time.Instant.now()+System.lineSeparator(),StandardCharsets.UTF_8);
             createdMarker=true;
         }
-        if(!file.delete()) {
-            if(createdMarker) Files.deleteIfExists(marker.toPath());
-            throw new IOException("Could not delete "+file.getName());
+
+        // Persist the limit removal before deleting the structure file. If either
+        // operation fails, restore the in-memory limits and keep the old structure.
+        Map<String,Integer> previousLimits=biomeLimits.remove(old.name());
+        if(previousLimits!=null)previousLimits=new TreeMap<>(previousLimits);
+        try {
+            saveBiomeLimits();
+            Files.delete(file.toPath());
+        } catch(IOException failure) {
+            if(previousLimits!=null)biomeLimits.put(old.name(),previousLimits);
+            try {
+                saveBiomeLimits();
+            } catch(IOException rollbackFailure) {
+                failure.addSuppressed(rollbackFailure);
+            }
+            if(createdMarker) {
+                try { Files.deleteIfExists(marker.toPath()); }
+                catch(IOException markerFailure) { failure.addSuppressed(markerFailure); }
+            }
+            throw failure;
         }
         cache.remove(old.name());
         placementModes.remove(old.name());
+        spacingOverrides.remove(old.name());
+        chanceOverrides.remove(old.name());
+        rotationOverrides.remove(old.name());
+        worldOverrides.remove(old.name());
+        heightOverrides.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
@@ -240,6 +443,11 @@ public final class StructureStore {
     public synchronized void loadAll(){
         cache.clear();
         placementModes.clear();
+        spacingOverrides.clear();
+        chanceOverrides.clear();
+        rotationOverrides.clear();
+        worldOverrides.clear();
+        heightOverrides.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
         File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));
@@ -257,6 +465,32 @@ public final class StructureStore {
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
             double rarity=y.getDouble("rarity",1.0);
             String savedMode=y.getString("placement-mode");
+            if(y.contains("generation.chance")) {
+                try { chanceOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.chance(y.getDouble("generation.chance"))); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid generation chance override for "+name+": "+ex.getMessage()); }
+            }
+            if(y.contains("generation.min-spacing")) {
+                try { spacingOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(y.getDouble("generation.min-spacing"))); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid spacing override for "+name+": "+ex.getMessage()); }
+            }
+            if(y.contains("generation.worlds")) {
+                try {
+                    List<String> savedWorlds=y.getStringList("generation.worlds");
+                    worldOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.worlds(new TreeSet<>(savedWorlds)));
+                } catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid world override for "+name+": "+ex.getMessage()); }
+            }
+            if(y.contains("generation.min-y") || y.contains("generation.max-y")) {
+                try {
+                    if(!y.contains("generation.min-y") || !y.contains("generation.max-y")) throw new IllegalArgumentException("Both min-y and max-y are required.");
+                    heightOverrides.put(name,new com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange(
+                            y.getInt("generation.min-y"),y.getInt("generation.max-y")));
+                } catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid height override for "+name+": "+ex.getMessage()); }
+            }
+            String savedRotation=y.getString("generation.rotation");
+            if(savedRotation!=null) {
+                try { rotationOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.rotation(savedRotation)); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid rotation override for "+name+": "+ex.getMessage()); }
+            }
             if(savedMode!=null){
                 savedMode=savedMode.trim().toUpperCase(Locale.ROOT);
                 try { com.vissmp.smartgen.generation.PlacementModeCalculator.Mode.valueOf(savedMode); }
@@ -280,7 +514,7 @@ public final class StructureStore {
                 }
                 entries.add(new BlockEntry(x,by,z,blockData,inventory,sign));
             }
-            Set<String> biomes=new HashSet<>(y.getStringList("biomes"));
+            Set<String> biomes=normalizeBiomes(y.getStringList("biomes"));
             StructureDataValidator.validate(name,width,height,depth,entries,rarity,biomes);
             List<EntityEntry> entities=new ArrayList<>();
             List<?> rawEntities=y.getList("entities",List.of());
@@ -318,6 +552,7 @@ public final class StructureStore {
         if (plugin.getConfig().getBoolean("schematics.auto-import", true)) {
             autoImportSchematics();
         }
+        loadBiomeLimits();
     }
 
     /**

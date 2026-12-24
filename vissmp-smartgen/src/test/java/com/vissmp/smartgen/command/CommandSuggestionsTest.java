@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CommandSuggestionsTest {
     @Test void suggestsCommandsAndFiltersByPrefix() {
-        assertEquals(List.of("spawn"), CommandSuggestions.complete(new String[]{"sp"}, List.of()));
-        assertEquals(List.of("spawn"), CommandSuggestions.complete(new String[]{"spa"}, List.of()));
+        assertEquals(List.of("spawn", "spacing"), CommandSuggestions.complete(new String[]{"sp"}, List.of()));
+        assertEquals(List.of("spawn", "spacing"), CommandSuggestions.complete(new String[]{"spa"}, List.of()));
+        assertEquals(List.of("chance"), CommandSuggestions.complete(new String[]{"ch"}, List.of()));
+        assertEquals(List.of("height", "help"), CommandSuggestions.complete(new String[]{"he"}, List.of()));
+        assertEquals(List.of("world"), CommandSuggestions.complete(new String[]{"wo"}, List.of()));
     }
 
     @Test void suggestsSavedStructuresForStructureCommands() {
@@ -33,6 +36,27 @@ class CommandSuggestionsTest {
                 new String[]{"loot", ""}, List.of()));
         assertEquals(List.of("mark"), CommandSuggestions.complete(
                 new String[]{"loot", "m"}, List.of()));
+    }
+
+    @Test void suggestsLoadedWorldNamesAndWorldResetOptions() {
+        assertEquals(List.of("the_end", "world", "world_nether", "all", "default"), CommandSuggestions.complete(
+                new String[]{"world", "castle", ""}, List.of("castle"), List.of(),
+                List.of("world", "world_nether", "the_end")));
+        assertEquals(List.of("world_nether"), CommandSuggestions.complete(
+                new String[]{"world", "castle", "world_n"}, List.of("castle"), List.of(),
+                List.of("world", "world_nether")));
+        assertEquals(List.of("all"), CommandSuggestions.complete(
+                new String[]{"world", "castle", "a"}, List.of("castle"), List.of(),
+                List.of("world")));
+    }
+
+    @Test void suggestsValidHeightRangeArguments() {
+        assertEquals(List.of("default"), CommandSuggestions.complete(
+                new String[]{"height", "castle", "d"}, List.of("castle")));
+        assertEquals(List.of("-64", "0", "64", "128", "256", "320"), CommandSuggestions.complete(
+                new String[]{"height", "castle", "-64", ""}, List.of("castle")));
+        assertTrue(CommandSuggestions.complete(
+                new String[]{"height", "castle", "-64", "default"}, List.of("castle")).isEmpty());
     }
 
     @Test void suggestsUndoableWorldRemovalConfirmation() {

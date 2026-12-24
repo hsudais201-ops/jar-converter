@@ -16,6 +16,7 @@ public final class VisSMP extends JavaPlugin {
 
     @Override public void onEnable() {
         saveDefaultConfig();
+        com.vissmp.smartgen.loot.LootRandomizer.clearPoolCache();
         this.selections = new SelectionManager(this);
         this.structures = new StructureStore(this);
         this.mobSpawns = new MobSpawnManager(this);

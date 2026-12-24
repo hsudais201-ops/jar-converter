@@ -1,4 +1,4 @@
-name: VisSMP SmartGen 1.3.1 Release Verification
+name: VisSMP SmartGen 1.3.2 Release Verification
 
 on:
   push:
@@ -33,7 +33,7 @@ jobs:
       - name: Verify release JAR contents
         run: |
           set -euo pipefail
-          JAR=target/VisSMP-SmartGen-1.3.1.jar
+          JAR=target/VisSMP-SmartGen-1.3.2.jar
           test -s "$JAR"
           jar tf "$JAR" | grep -qx plugin.yml
           jar tf "$JAR" | grep -qx config.yml
@@ -41,14 +41,14 @@ jobs:
           unzip -t "$JAR"
           mkdir -p ../dist
           cp "$JAR" ../dist/
-          sha256sum ../dist/VisSMP-SmartGen-1.3.1.jar | tee ../dist/SHA256SUMS.txt
+          sha256sum ../dist/VisSMP-SmartGen-1.3.2.jar | tee ../dist/SHA256SUMS.txt
 
       - name: Prepare disposable Paper 1.21.4 server
         working-directory: .
         run: |
           set -euo pipefail
           mkdir -p runtime/plugins
-          cp dist/VisSMP-SmartGen-1.3.1.jar runtime/plugins/
+          cp dist/VisSMP-SmartGen-1.3.2.jar runtime/plugins/
           echo "eula=true" > runtime/eula.txt
           META="$(curl -fsSL -H 'User-Agent: VisSMP-SmartGen-CI' 'https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/latest')"
           python3 -c 'import json,sys; d=json.loads(sys.argv[1])["downloads"]["server:default"]; open("runtime/download.url","w").write(d["url"]); open("runtime/download.sha256","w").write(d["checksums"]["sha256"]); print("Paper build:",json.loads(sys.argv[1])["id"])' "$META"
@@ -60,22 +60,61 @@ jobs:
         run: |
           set -euo pipefail
           cd runtime
-          set +e
-          timeout --signal=INT --kill-after=10s 90s java -Xms512M -Xmx1G -jar paper.jar --nogui > server.log 2>&1
-          STATUS=$?
-          set -e
+          mkfifo server.stdin
+          exec 3<>server.stdin
+          java -Xms512M -Xmx1G -jar paper.jar --nogui < server.stdin > server.log 2>&1 &
+          SERVER_PID=$!
+          cleanup() {
+            if kill -0 "$SERVER_PID" 2>/dev/null; then
+              printf 'stop\n' >&3 || true
+              for _ in $(seq 1 30); do
+                if ! kill -0 "$SERVER_PID" 2>/dev/null; then break; fi
+                sleep 1
+              done
+              if kill -0 "$SERVER_PID" 2>/dev/null; then
+                echo "Paper did not stop after the console stop command; sending TERM."
+                kill -TERM "$SERVER_PID" 2>/dev/null || true
+                sleep 3
+              fi
+              if kill -0 "$SERVER_PID" 2>/dev/null; then
+                echo "Paper still did not exit; forcing final cleanup."
+                kill -KILL "$SERVER_PID" 2>/dev/null || true
+              fi
+            fi
+            exec 3>&-
+            wait "$SERVER_PID" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+
+          READY=false
+          for _ in $(seq 1 120); do
+            if grep -q "Done (" server.log && grep -Eqi "Enabling VisSMP-SmartGen|VisSMP SmartGen enabled" server.log; then
+              READY=true
+              break
+            fi
+            if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+              break
+            fi
+            sleep 1
+          done
+
           cat server.log
-          grep -q "Done (" server.log
-          grep -Eqi "Enabling VisSMP-SmartGen|VisSMP SmartGen enabled" server.log
-          ! grep -Eqi "Could not load.*VisSMP-SmartGen|Error occurred while enabling VisSMP-SmartGen|Unsupported API version" server.log
-          echo "Paper 1.21.4 runtime smoke test passed (server booted and SmartGen enabled; exit=$STATUS)."
+          if [ "$READY" != true ]; then
+            echo "Paper did not finish startup with SmartGen enabled within 120 seconds."
+            exit 1
+          fi
+          if grep -Eqi "Could not load.*VisSMP-SmartGen|Error occurred while enabling VisSMP-SmartGen|Unsupported API version" server.log; then
+            echo "Paper reported a SmartGen load or enable error."
+            exit 1
+          fi
+          echo "Paper 1.21.4 runtime smoke test passed (server booted and SmartGen enabled)."
 
       - name: Upload verified release candidate
         uses: actions/upload-artifact@v4
         with:
-          name: VisSMP-SmartGen-1.3.1-Paper-1.21.4
+          name: VisSMP-SmartGen-1.3.2-Paper-1.21.4
           path: |
-            dist/VisSMP-SmartGen-1.3.1.jar
+            dist/VisSMP-SmartGen-1.3.2.jar
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 30

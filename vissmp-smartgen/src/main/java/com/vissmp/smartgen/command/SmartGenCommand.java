@@ -90,13 +90,47 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             return true;
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
+        if(sub.equals("stats")) {
+            if(a.length>1) {
+                var structure=store.get(a[1]);
+                if(structure==null) {
+                    sender.sendMessage(plugin.msg("&cUnknown structure: "+a[1]+". Use /"+label+" list."));
+                    return true;
+                }
+                int total=engine.biomeGenerationCount(structure.name(),"all");
+                sender.sendMessage(plugin.msg("&eNatural generation statistics for &f"+structure.name()+"&e:"));
+                sender.sendMessage(plugin.msg("&7Successful placements: &f"+total));
+                var limits=store.biomeLimits(structure.name());
+                if(limits.isEmpty()) sender.sendMessage(plugin.msg("&7Generation caps: &funlimited"));
+                else for(var entry:limits.entrySet()) {
+                    String biome=entry.getKey().equals("*")?"ALL BIOMES":entry.getKey();
+                    sender.sendMessage(plugin.msg("&7"+biome+": &f"+engine.biomeGenerationCount(structure.name(),entry.getKey())
+                            +"&7 / &f"+entry.getValue()));
+                }
+            } else {
+                sender.sendMessage(plugin.msg("&eNatural generation statistics (successful placements by structure):"));
+                for(var structure:store.all()) {
+                    int total=engine.biomeGenerationCount(structure.name(),"all");
+                    sender.sendMessage(plugin.msg("&f"+structure.name()+" &7- &f"+total+" &7successful"));
+                }
+                sender.sendMessage(plugin.msg("&7Generated chunks: &f"+engine.generatedCount()
+                        +"&7; checked chunks: &f"+engine.attemptedCount()));
+                sender.sendMessage(plugin.msg("&7Use /"+label+" stats <structure> for biome-cap details."));
+            }
+            return true;
+        }
         if(sub.equals("reload")){
             pendingRemovals.clear();
             plugin.reloadConfig();
+            LootRandomizer.clearPoolCache();
             store.loadAll();
             plugin.mobSpawns().load();
             engine.reloadLedger();
             sender.sendMessage(plugin.msg("&aConfiguration and structures reloaded."));
+            return true;
+        }
+        if(sub.equals("help")) {
+            help(sender);
             return true;
         }
         if(!(sender instanceof Player p)){sender.sendMessage("This command requires a player.");return true;}
@@ -180,15 +214,32 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update rarity: "+ex.getMessage()));}
             }
             case "biome"->{
-                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" biome <name> <BIOME[,BIOME...]|all>"));return true;}
+                if(a.length<2){sender.sendMessage(plugin.msg("&eUsage: /"+label+" biome <structure> <BIOME|all> [amount|off]"));return true;}
+                if(store.get(a[1])==null){sender.sendMessage(plugin.msg("&cUnknown structure: "+a[1]));return true;}
                 try{
-                    Set<String> allowed=new java.util.TreeSet<>();
-                    if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
-                        String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
+                    if(a.length==2){
+                        var limits=store.biomeLimits(a[1]);
+                        sender.sendMessage(plugin.msg("&eNatural-generation biome limits for &f"+a[1]+"&e:"));
+                        if(limits.isEmpty())sender.sendMessage(plugin.msg("&7No amount limits configured."));
+                        else for(var entry:limits.entrySet())sender.sendMessage(plugin.msg("&f"+(entry.getKey().equals("*")?"ALL BIOMES":entry.getKey())+"&7: maximum "+entry.getValue()+" (generated "+engine.biomeGenerationCount(a[1],entry.getKey())+")"));
+                        sender.sendMessage(plugin.msg("&7Set: /"+label+" biome "+a[1]+" <BIOME|all> <amount>; remove: <off>."));
+                    }else if(a.length==4){
+                        String biome=a[2].trim().toUpperCase(Locale.ROOT);
+                        Integer amount=a[3].equalsIgnoreCase("off")?null:Integer.valueOf(a[3]);
+                        store.setBiomeLimit(a[1],biome,amount);
+                        sender.sendMessage(plugin.msg(amount==null?"&aRemoved "+a[1]+" generation limit for "+biome+".":"&aSet "+a[1]+" maximum natural generations in "+biome+" to "+amount+"."));
+                        if(amount!=null)sender.sendMessage(plugin.msg("&7Already generated: "+engine.biomeGenerationCount(a[1],biome)+"; this cap applies to future natural generation."));
+                    }else if(a.length==3){
+                        Set<String> allowed=new java.util.TreeSet<>();
+                        if(!a[2].equalsIgnoreCase("all"))for(String raw:a[2].split(",")){
+                            String biome=raw.trim().toUpperCase(Locale.ROOT);Biome.valueOf(biome);allowed.add(biome);
+                        }
+                        store.setBiomes(a[1],allowed);
+                        sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" allowed biomes: "+String.join(", ",allowed)));
+                    }else{
+                        sender.sendMessage(plugin.msg("&cUsage: /"+label+" biome <structure> <BIOME[,BIOME...]|all> OR <BIOME|all> <amount|off>"));
                     }
-                    store.setBiomes(a[1],allowed);
-                    sender.sendMessage(plugin.msg(allowed.isEmpty()?"&a"+a[1]+" can generate in every biome.":"&aUpdated "+a[1]+" biomes: "+String.join(", ",allowed)));
-                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biomes: "+ex.getMessage()));}
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not update biome settings: "+ex.getMessage()));}
             }
             case "delete"->{
                 if(a.length<2){sender.sendMessage(plugin.msg("&cUsage: /"+label+" delete <name> confirm"));return true;}
@@ -198,10 +249,77 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     sender.sendMessage(plugin.msg("&7Confirm with: &f/"+label+" delete "+a[1]+" confirm"));
                     return true;
                 }
-                try{store.delete(a[1]);plugin.mobSpawns().removeStructure(a[1]);sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));}
-                catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));}
+                try{
+                    store.delete(a[1]);
+                    engine.clearBiomeGenerationCounts(a[1]);
+                    try {
+                        plugin.mobSpawns().removeStructure(a[1]);
+                    } catch(IOException profileFailure) {
+                        plugin.getLogger().warning("Structure "+a[1]+" was deleted, but its mob profile could not be saved: "+profileFailure.getMessage());
+                        sender.sendMessage(plugin.msg("&eStructure deleted; mob profile cleanup will need a storage retry."));
+                    }
+                    sender.sendMessage(plugin.msg("&aDeleted structure "+a[1]+"."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not delete structure: "+ex.getMessage()));
+                }
             }
 
+            case "chance"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" chance <name> <0-1|default> (0-100%)."));return true;}
+                try{
+                    Double value=a[2].equalsIgnoreCase("default")?null:Double.valueOf(a[2]);
+                    store.setChanceOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits normal candidate chance.":"&aSet "+a[1]+" generation chance to "+(value*100.0)+"%."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set generation chance: "+ex.getMessage()));
+                }
+            }
+            case "world"->{
+                if(a.length!=3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" world <name> <world1,world2|all|default>"));return true;}
+                try{
+                    Set<String> worlds=null;
+                    if(!a[2].equalsIgnoreCase("default")){
+                        worlds=new java.util.TreeSet<>(String.CASE_INSENSITIVE_ORDER);
+                        if(!a[2].equalsIgnoreCase("all")) for(String world:a[2].split(",", -1)) worlds.add(world);
+                    }
+                    store.setWorldsOverride(a[1],worlds);
+                    sender.sendMessage(plugin.msg(worlds==null?"&a"+a[1]+" now inherits the global world policy.":worlds.isEmpty()?"&a"+a[1]+" is allowed in every world (subject to the global world policy).":"&a"+a[1]+" is restricted to: "+String.join(", ",worlds)+"."));
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set world restriction: "+ex.getMessage()));}
+            }
+            case "height"->{
+                if(a.length<3 || a.length>4 || (a[2].equalsIgnoreCase("default") && a.length!=3)
+                        || (!a[2].equalsIgnoreCase("default") && a.length!=4)){
+                    sender.sendMessage(plugin.msg("&cUsage: /"+label+" height <name> <minY> <maxY> OR /"+label+" height <name> default"));return true;
+                }
+                try{
+                    com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange range=null;
+                    if(!a[2].equalsIgnoreCase("default")){
+                        range=new com.vissmp.smartgen.generation.StructureGenerationOverrides.HeightRange(Integer.parseInt(a[2]),Integer.parseInt(a[3]));
+                    }
+                    store.setHeightOverride(a[1],range);
+                    sender.sendMessage(plugin.msg(range==null?"&a"+a[1]+" now uses the world's full valid height range.":"&a"+a[1]+" may generate between Y="+range.minY()+" and Y="+range.maxY()+" (inclusive)."));
+                }catch(IOException|IllegalArgumentException ex){sender.sendMessage(plugin.msg("&cCould not set height restriction: "+ex.getMessage()));}
+            }
+            case "spacing"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" spacing <name> <blocks|default>"));return true;}
+                try{
+                    Double value=a[2].equalsIgnoreCase("default")?null:Double.valueOf(a[2]);
+                    store.setSpacingOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits global spacing.":"&aSet "+a[1]+" minimum spacing to "+value+" blocks."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set spacing: "+ex.getMessage()));
+                }
+            }
+            case "rotation"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rotation <name> <NONE|CLOCKWISE_90|CLOCKWISE_180|COUNTERCLOCKWISE_90|RANDOM|default>"));return true;}
+                try{
+                    String value=a[2].equalsIgnoreCase("default")?null:a[2];
+                    store.setRotationOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits global rotation.":"&aSet "+a[1]+" rotation to "+value.toUpperCase(Locale.ROOT)+"."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set rotation: "+ex.getMessage()));
+                }
+            }
             case "mode"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" mode <name> <SKY|LAND|UNDERGROUND>"));return true;}
                 try{
@@ -231,7 +349,13 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     return width<=areaMaxX-minX+1 && depth<=areaMaxZ-minZ+1;
                 });
                 if(!fits){sender.sendMessage(plugin.msg("&cSelected area is too small for this structure in every rotation."));return true;}
-                int placed=0, checked=0, attempts=Math.min(2000,requested*40);
+                long footprintColumns=(long)st.width()*st.depth();
+                int attempts=com.vissmp.smartgen.generation.RandomPlacementBudget.maxAttempts(
+                        requested,
+                        plugin.getConfig().getInt("generation.manual-search-max-candidates",64),
+                        plugin.getConfig().getLong("generation.manual-search-max-sample-blocks",1_000_000L),
+                        footprintColumns);
+                int placed=0, checked=0;
                 for(int i=0;i<attempts&&placed<requested;i++){
                     StructureRotation rotation=rotations[ThreadLocalRandom.current().nextInt(rotations.length)];
                     int width=com.vissmp.smartgen.structure.StructureTransform.transformedWidth(st.width(),st.depth(),rotation);
@@ -382,7 +506,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                     sender.sendMessage(plugin.msg("&cUsage: /"+label+" info <name>"));
                 }else{
                     var s=store.get(a[1]);
-                    for(String line:StructureInfoFormatter.format(s))sender.sendMessage(plugin.msg("&7"+line));
+                    for(String line:StructureInfoFormatter.format(s,store))sender.sendMessage(plugin.msg("&7"+line));
                 }
             }
             default->help(sender);
@@ -392,7 +516,8 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
     public java.util.List<String> onTabComplete(CommandSender sender, Command command, String alias, String[] args) {
         java.util.List<String> suggestions=CommandSuggestions.complete(args,
                 store.all().stream().map(StructureStore.Structure::name).toList(),
-                plugin.mobSpawns().availableMobs());
+                plugin.mobSpawns().availableMobs(),
+                org.bukkit.Bukkit.getWorlds().stream().map(org.bukkit.World::getName).toList());
         return CommandAccessPolicy.visibleSuggestions(suggestions,
                 sender.hasPermission("vissmpgen.admin"),sender.hasPermission("vissmpgen.use"));
     }
@@ -524,7 +649,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> <biome|all>, delete <name> confirm, list, info, status, retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], chance <name> <0-1|default>, world <name> <world1,world2|all|default>, height <name> <minY> <maxY> OR height <name> default, spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }

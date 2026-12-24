@@ -4,6 +4,7 @@ import com.vissmp.smartgen.VisSMP;
 import com.vissmp.smartgen.structure.StructureStore;
 import com.vissmp.smartgen.structure.StructureTransform;
 import org.bukkit.*;
+import org.bukkit.util.BoundingBox;
 import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.block.structure.Mirror;
 import org.bukkit.event.*;
@@ -16,6 +17,7 @@ import java.nio.file.Files;
 import java.nio.file.StandardCopyOption;
 import java.util.*;
 import java.util.concurrent.ThreadLocalRandom;
+import org.bukkit.scheduler.BukkitTask;
 
 public final class GenerationEngine implements Listener {
     private final VisSMP plugin;
@@ -25,12 +27,16 @@ public final class GenerationEngine implements Listener {
     private final StructureSpacingIndex spacingIndex = new StructureSpacingIndex();
     private final StructureFootprintIndex footprintIndex = new StructureFootprintIndex();
     private final Map<String, Map<String, Object>> savedFootprints = new LinkedHashMap<>();
+    private final Map<String,Integer> biomeGenerationCounts = new HashMap<>();
+    private Map<String,Integer> persistedBiomeGenerationCounts = new HashMap<>();
+    private boolean forceLedgerWrite;
     private final Map<String, Material> materialCache = new HashMap<>();
     // Oldest entry first; only the most recent configured number are excluded.
     private final List<RecentStructureUse> recentStructures = new ArrayList<>();
     private final Map<java.util.UUID, Deque<ManualPlacement>> manualPlacements = new HashMap<>();
     private final File ledger;
     private YamlConfiguration data;
+    private BukkitTask pendingSave;
 
     public GenerationEngine(VisSMP plugin, StructureStore store) {
         this.plugin = plugin;
@@ -45,26 +51,32 @@ public final class GenerationEngine implements Listener {
         if (plugin.getConfig().getBoolean("generation.new-chunks-only", true) && !event.isNewChunk()) return;
         Chunk chunk = event.getChunk();
         World world = chunk.getWorld();
-        List<String> worlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!worlds.isEmpty() && !worlds.contains(world.getName())) return;
+        if (!WorldAllowlist.isAllowed(
+                plugin.getConfig().getStringList("generation.worlds"), world.getName())) return;
         Bukkit.getScheduler().runTask(plugin, () -> tryGenerate(chunk));
     }
 
     public void tryGenerate(Chunk chunk) {
         if (!plugin.isEnabled() || !plugin.getConfig().getBoolean("generation.enabled", true)) return;
         World world = chunk.getWorld();
-        List<String> allowedWorlds = plugin.getConfig().getStringList("generation.worlds");
-        if (!allowedWorlds.isEmpty() && !allowedWorlds.contains(world.getName())) return;
+        if (!WorldAllowlist.isAllowed(plugin.getConfig().getStringList("generation.worlds"), world.getName())) return;
         String key = key(chunk.getWorld(), chunk.getX(), chunk.getZ());
         if (generated.contains(key) || !attempted.add(key)) return;
-        save();
+        scheduleSave();
 
         if (ThreadLocalRandom.current().nextDouble()
                 >= plugin.getConfig().getDouble("generation.chance-per-chunk", 0.015)) return;
 
         List<StructureStore.Structure> candidates = new ArrayList<>();
         for (var structure : store.all()) {
-            if (structure.rarity() > 0) candidates.add(structure);
+            if (structure.rarity() <= 0) continue;
+            if (!worldAllowedForStructure(structure.name(), world.getName())) continue;
+            Double chanceOverride = store.chanceOverride(structure.name());
+            double structureChance = chanceOverride == null ? 1.0 : chanceOverride;
+            if (structureChance >= 1.0 || (structureChance > 0.0
+                    && ThreadLocalRandom.current().nextDouble() < structureChance)) {
+                candidates.add(structure);
+            }
         }
         if (candidates.isEmpty()) return;
 
@@ -85,7 +97,7 @@ public final class GenerationEngine implements Listener {
             Set<Long> rejectedCandidates = new HashSet<>();
             for (int attempt = 1; attempt <= attemptsPerStructure; attempt++) {
                 testedPositions++;
-                StructureRotation rotation = chooseRotation();
+                StructureRotation rotation = chooseRotation(structure.name());
                 Mirror mirror = plugin.getConfig().getBoolean("generation.random-mirror", false)
                         ? (ThreadLocalRandom.current().nextBoolean() ? Mirror.LEFT_RIGHT : Mirror.FRONT_BACK)
                         : Mirror.NONE;
@@ -99,17 +111,25 @@ public final class GenerationEngine implements Listener {
                 int z = candidate[1];
                 rejectedCandidates.add((((long) x) << 32) ^ (z & 0xffffffffL));
                 Location at = null;
+                String biomeName = null;
 
                 try {
                     OptionalInt baseY = findPlacementBaseY(world, x, z, footprintWidth, footprintDepth, structure.height(), structure.name());
                     if (baseY.isEmpty()) { reject(rejections, "terrain-slope"); continue; }
                     at = new Location(world, x, baseY.getAsInt(), z);
+                    if (!heightAllowedForStructure(structure.name(), at.getBlockY(), structure.height())) {
+                        reject(rejections, "structure-height"); continue;
+                    }
                     Location spawn = world.getSpawnLocation();
                     if (!withinSpawnDistance(at, spawn)) { reject(rejections, "spawn-distance"); continue; }
-                    if (tooClose(at)) { reject(rejections, "spacing"); continue; }
-                    if (!structure.biomes().isEmpty()
-                            && !structure.biomes().contains(world.getBiome(x, at.getBlockY() - 1, z).name())) {
+                    if (tooClose(at, structure.name())) { reject(rejections, "spacing"); continue; }
+                    biomeName=world.getBiome(x,Math.max(world.getMinHeight(),at.getBlockY()-1),z).name();
+                    if (!structure.biomes().isEmpty() && !structure.biomes().contains(biomeName)) {
                         reject(rejections, "biome"); continue;
+                    }
+                    if (BiomeQuotaRules.isReached(biomeGenerationCounts,structure.name(),biomeName,
+                            store.biomeLimit(structure.name(),biomeName),store.biomeLimit(structure.name(),"*"))) {
+                        reject(rejections, "biome-limit"); continue;
                     }
                     if (at.getBlockY() < world.getMinHeight()
                             || at.getBlockY() + structure.height() > world.getMaxHeight()) {
@@ -142,6 +162,7 @@ public final class GenerationEngine implements Listener {
                     spacingIndex.addLocation(world.getName(), x, z);
                     indexFootprint(key, world.getName(), x, z, footprintWidth, footprintDepth);
                     recordStructureUse(structure.name());
+                    BiomeQuotaRules.record(biomeGenerationCounts,structure.name(),biomeName);
                     save();
                     plugin.getLogger().info("Generated " + structure.name() + " at "
                             + world.getName() + " " + x + " " + at.getBlockY() + " " + z
@@ -246,6 +267,12 @@ public final class GenerationEngine implements Listener {
                                 StructureRotation rotation, Mirror mirror) {
         if (at == null || at.getWorld() == null) return "World is unavailable.";
         World world = at.getWorld();
+        if (!WorldAllowlist.isAllowed(plugin.getConfig().getStringList("generation.worlds"), world.getName()))
+            return "World " + world.getName() + " is not in the global generation allowlist.";
+        if (!worldAllowedForStructure(structure.name(), world.getName()))
+            return "This structure is not allowed in world " + world.getName() + ".";
+        if (!heightAllowedForStructure(structure.name(), at.getBlockY(), structure.height()))
+            return "The target Y is outside this structure's configured height range.";
         String targetChunkKey = key(world, at.getBlockX() >> 4, at.getBlockZ() >> 4);
         if (generated.contains(targetChunkKey))
             return "This chunk already has a generated structure; choose another chunk.";
@@ -266,12 +293,12 @@ public final class GenerationEngine implements Listener {
             return "The target Y does not match the configured " + placementMode(structure.name()).name().toLowerCase(Locale.ROOT)
                     + " placement height; use the automatically selected placement height.";
         if (!spaceOkay(at, structure, rotation, mirror))
-            return "The target area is blocked, contains protected liquids, or is not replaceable.";
+            return "The target area is blocked, contains protected liquids, overlaps an existing entity, or is not replaceable.";
         if (!structure.biomes().isEmpty()
                 && !structure.biomes().contains(world.getBiome(at.getBlockX(), Math.max(world.getMinHeight(), at.getBlockY() - 1),
                         at.getBlockZ()).name()))
             return "The current biome is not allowed for this structure.";
-        if (tooClose(at)) return "Another generated structure is inside the configured minimum spacing.";
+        if (tooClose(at, structure.name())) return "Another generated structure is inside the configured minimum spacing for this structure.";
         return null;
     }
 
@@ -318,8 +345,9 @@ public final class GenerationEngine implements Listener {
         world.spawnParticle(Particle.DUST, x + 0.5, y + 0.15, z + 0.5, 1, 0, 0, 0, dust);
     }
 
-    private StructureRotation chooseRotation() {
-        String setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
+    private StructureRotation chooseRotation(String structureName) {
+        String setting = store.rotationOverride(structureName);
+        if (setting == null) setting = plugin.getConfig().getString("generation.rotation", "RANDOM");
         if (setting == null || setting.equalsIgnoreCase("RANDOM")) {
             StructureRotation[] values = {
                     StructureRotation.NONE, StructureRotation.CLOCKWISE_90,
@@ -337,10 +365,11 @@ public final class GenerationEngine implements Listener {
 
 
     private boolean withinSpawnDistance(Location at, Location spawn) {
-        double distanceSquared = at.distanceSquared(spawn);
         double min = plugin.getConfig().getDouble("generation.min-distance-from-spawn", 500);
         double max = plugin.getConfig().getDouble("generation.max-distance-from-spawn", 10000);
-        return distanceSquared >= min * min && distanceSquared <= max * max;
+        // Generation radius is horizontal: SKY/UNDERGROUND placement height must not
+        // change how far a structure is considered from the world spawn.
+        return SpawnDistanceCheck.contains(at.getX(), at.getZ(), spawn.getX(), spawn.getZ(), min, max);
     }
 
     private boolean overlapsExisting(Location at, int width, int depth) {
@@ -395,8 +424,9 @@ public final class GenerationEngine implements Listener {
         }
     }
 
-    private boolean tooClose(Location at) {
-        double min = plugin.getConfig().getDouble("generation.min-spacing", 300);
+    private boolean tooClose(Location at, String structureName) {
+        Double override = store.spacingOverride(structureName);
+        double min = override == null ? plugin.getConfig().getDouble("generation.min-spacing", 300) : override;
         return spacingIndex.isTooClose(at.getWorld().getName(), at.getX(), at.getZ(), min);
     }
 
@@ -537,6 +567,17 @@ public final class GenerationEngine implements Listener {
         return findPlacementBaseY(world, startX, startZ, width, depth, 1);
     }
 
+    private boolean worldAllowedForStructure(String structureName, String worldName) {
+        Set<String> allowed = structureName == null ? null : store.worldsOverride(structureName);
+        return allowed == null || allowed.isEmpty()
+                || allowed.stream().anyMatch(name -> name.equalsIgnoreCase(worldName));
+    }
+
+    private boolean heightAllowedForStructure(String structureName, int baseY, int structureHeight) {
+        var range = structureName == null ? null : store.heightOverride(structureName);
+        return range == null || range.contains(baseY, structureHeight);
+    }
+
     private PlacementModeCalculator.Mode placementMode(String structureName) {
         String configured = structureName == null ? null : store.placementMode(structureName);
         if (configured == null) configured = plugin.getConfig().getString("generation.placement-mode", "LAND");
@@ -556,6 +597,17 @@ public final class GenerationEngine implements Listener {
     private boolean spaceOkay(Location at, StructureStore.Structure structure,
                               StructureRotation rotation, Mirror mirror) {
         World world = at.getWorld();
+        int footprintWidth = StructureTransform.transformedWidth(structure.width(), structure.depth(), rotation);
+        int footprintDepth = StructureTransform.transformedDepth(structure.width(), structure.depth(), rotation);
+        BoundingBox footprint = new BoundingBox(at.getBlockX(), at.getBlockY(), at.getBlockZ(),
+                at.getBlockX() + (double) footprintWidth, at.getBlockY() + (double) structure.height(),
+                at.getBlockZ() + (double) footprintDepth);
+        Location center = at.clone().add(footprintWidth / 2.0, structure.height() / 2.0, footprintDepth / 2.0);
+        // Do not place a structure through a player, mob, item frame, or dropped item.
+        for (org.bukkit.entity.Entity entity : world.getNearbyEntities(center,
+                footprintWidth / 2.0 + 2.0, structure.height() / 2.0 + 2.0, footprintDepth / 2.0 + 2.0)) {
+            if (entity.getBoundingBox().overlaps(footprint)) return false;
+        }
         if (placementMode(structure.name()) == PlacementModeCalculator.Mode.UNDERGROUND) {
             int cover = Math.max(1, plugin.getConfig().getInt("generation.underground-cover", 3));
             int roofStart = at.getBlockY() + structure.height();
@@ -601,12 +653,39 @@ public final class GenerationEngine implements Listener {
         return world.getName() + ":" + chunkX + ":" + chunkZ + ":0";
     }
 
+    private void scheduleSave() {
+        if (pendingSave != null && !pendingSave.isCancelled()) return;
+        pendingSave = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            pendingSave = null;
+            save();
+        }, 100L);
+    }
+
     private void save() {
-        if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
-        data.set("locations", new ArrayList<>(generated));
-        data.set("attempted", new ArrayList<>(attempted));
-        data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
-        data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        if (pendingSave != null) {
+            pendingSave.cancel();
+            pendingSave = null;
+        }
+        // Biome quotas are gameplay limits and must persist even when the optional
+        // generated-location/spacing ledger is disabled. Avoid disk writes on every
+        // chunk attempt when only quota counts are configured to persist.
+        boolean saveLocations = plugin.getConfig().getBoolean("storage.save-generated-locations", true);
+        if (!saveLocations && biomeGenerationCounts.equals(persistedBiomeGenerationCounts)
+                && !forceLedgerWrite) return;
+        if (saveLocations) {
+            data.set("locations", new ArrayList<>(generated));
+            data.set("attempted", new ArrayList<>(attempted));
+            data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
+            data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        } else {
+            // Do not leave an old location ledger on disk to be resurrected if
+            // persistence is enabled again after a restart.
+            data.set("locations", List.of());
+            data.set("attempted", List.of());
+            data.set("recent-structures", List.of());
+            data.set("footprints", List.of());
+        }
+        data.set("biome-counts", new LinkedHashMap<>(biomeGenerationCounts));
         try {
             Files.createDirectories(ledger.getParentFile().toPath());
             File temporary = File.createTempFile("generated-", ".yml.tmp", ledger.getParentFile());
@@ -618,32 +697,56 @@ public final class GenerationEngine implements Listener {
                 } catch (java.nio.file.AtomicMoveNotSupportedException ex) {
                     Files.move(temporary.toPath(), ledger.toPath(), StandardCopyOption.REPLACE_EXISTING);
                 }
+                persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
+                forceLedgerWrite = false;
             } finally {
                 Files.deleteIfExists(temporary.toPath());
             }
         } catch (IOException ex) {
             plugin.getLogger().severe("Could not save generation ledger: " + ex.getMessage());
+            if (plugin.isEnabled()) scheduleSave();
         }
     }
 
     public void flush() { save(); }
 
     public void reloadLedger() {
+        // Flush pending checked-chunk state before reloading the on-disk ledger.
+        save();
+        // Keep the existing RecentStructureUse objects: manual undo records retain
+        // references to these exact instances and must still be able to remove them.
+        List<RecentStructureUse> recentBeforeReload = new ArrayList<>(recentStructures);
         generated.clear();
         attempted.clear();
         spacingIndex.clear();
         footprintIndex.clear();
         savedFootprints.clear();
         recentStructures.clear();
+        biomeGenerationCounts.clear();
         // Preserve in-memory manual undo associations across /reload, which keeps
         // the matching PlacementUndoManager snapshots alive in this process.
         loadLedgerState();
+        recentStructures.clear();
+        recentStructures.addAll(recentBeforeReload);
     }
 
     private void loadLedgerState() {
         data = YamlConfiguration.loadConfiguration(ledger);
+        // Always restore biome quota counts; they are independent of the optional
+        // location/spacing ledger setting.
+        var counts=data.getConfigurationSection("biome-counts");
+        if(counts!=null)for(String countKey:counts.getKeys(false)){
+            int count=counts.getInt(countKey,-1);
+            if(count>=0)biomeGenerationCounts.put(countKey,count);
+        }
+        persistedBiomeGenerationCounts = new HashMap<>(biomeGenerationCounts);
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
-            plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory ledger.");
+            forceLedgerWrite = !data.getStringList("locations").isEmpty()
+                    || !data.getStringList("attempted").isEmpty()
+                    || !data.getStringList("recent-structures").isEmpty()
+                    || !data.getMapList("footprints").isEmpty();
+            if (forceLedgerWrite) save();
+            plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory location ledger.");
             return;
         }
         generated.addAll(data.getStringList("locations"));
@@ -730,6 +833,8 @@ public final class GenerationEngine implements Listener {
         return recentStructures.stream().map(RecentStructureUse::name).toList();
     }
 
+    public int biomeGenerationCount(String structure,String biome){return biomeGenerationCounts.getOrDefault(BiomeQuotaRules.countKey(structure,biome),0);}
+    public void clearBiomeGenerationCounts(String structure){BiomeQuotaRules.clearStructure(biomeGenerationCounts,structure);save();}
     public int generatedCount() { return generated.size(); }
     public int attemptedCount() { return attempted.size(); }
 }
