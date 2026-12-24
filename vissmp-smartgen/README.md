@@ -16,7 +16,7 @@ Captured block data, container inventories, front/back sign text, armor stands, 
 
 ## Randomized structure loot
 
-Loot containers are detected automatically when you capture a structure. Simply build a chest, trapped chest, barrel or shulker box anywhere inside your selected area, then run `/vissmpgen capture <name>`. No separate loot-marking command is required. SmartGen marks only the saved structure data; it does not alter the live container or remove items from the original build.
+Loot containers are detected automatically when you capture a structure or import a Sponge schematic. Simply build a chest, trapped chest, barrel or shulker box anywhere inside your selected area, then run `/vissmpgen capture <name>`. No separate loot-marking command is required. SmartGen marks only the saved structure data; it does not alter the live container or remove items from the original build.
 
 Every time the saved structure is placed—through natural world generation, random-area generation, paste, spawn or test—each detected container receives a fresh randomized inventory. Different copies roll independently. Ordinary containers such as furnaces and hoppers are not randomized. Set `loot.auto-detect: false` to disable automatic detection. Existing structures captured before this feature keep their existing inventory data until they are recaptured.
 
