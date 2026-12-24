@@ -17,6 +17,30 @@ class StructureGenerationOverridesTest {
         assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.chance(Double.POSITIVE_INFINITY));
     }
 
+    @Test void validatesWorldOverridesAndAllowsExplicitAllWorlds() {
+        assertTrue(StructureGenerationOverrides.worlds(java.util.Set.of()).isEmpty());
+        assertEquals(java.util.Set.of("world", "world_nether"), StructureGenerationOverrides.worlds(java.util.Set.of("world", "world_nether")));
+    }
+
+    @Test void rejectsUnsafeWorldNames() {
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.worlds(java.util.Set.of("../world")));
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.worlds(java.util.Set.of("world,nether")));
+    }
+
+    @Test void validatesInclusiveHeightRange() {
+        var range = new StructureGenerationOverrides.HeightRange(-64, 320);
+        assertTrue(range.contains(-64, 1));
+        assertTrue(range.contains(300, 21));
+        assertFalse(range.contains(301, 21));
+        assertFalse(range.contains(-65, 1));
+    }
+
+    @Test void rejectsInvalidHeightRanges() {
+        assertThrows(IllegalArgumentException.class, () -> new StructureGenerationOverrides.HeightRange(20, 10));
+        assertThrows(IllegalArgumentException.class, () -> new StructureGenerationOverrides.HeightRange(-2049, 0));
+        assertThrows(IllegalArgumentException.class, () -> new StructureGenerationOverrides.HeightRange(0, 4097));
+    }
+
     @Test void acceptsValidSpacingIncludingZero() {
         assertEquals(0, StructureGenerationOverrides.spacing(0));
         assertEquals(125.5, StructureGenerationOverrides.spacing(125.5));
