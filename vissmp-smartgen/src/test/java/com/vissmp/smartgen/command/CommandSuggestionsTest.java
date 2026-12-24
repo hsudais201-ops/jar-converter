@@ -39,7 +39,7 @@ class CommandSuggestionsTest {
     }
 
     @Test void suggestsLoadedWorldNamesAndWorldResetOptions() {
-        assertEquals(List.of("world", "world_nether"), CommandSuggestions.complete(
+        assertEquals(List.of("the_end", "world", "world_nether", "all", "default"), CommandSuggestions.complete(
                 new String[]{"world", "castle", ""}, List.of("castle"), List.of(),
                 List.of("world", "world_nether", "the_end")));
         assertEquals(List.of("world_nether"), CommandSuggestions.complete(
