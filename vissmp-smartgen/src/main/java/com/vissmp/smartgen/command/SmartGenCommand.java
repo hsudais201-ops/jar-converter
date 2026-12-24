@@ -264,6 +264,26 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
                 }
             }
 
+            case "spacing"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" spacing <name> <blocks|default>"));return true;}
+                try{
+                    Double value=a[2].equalsIgnoreCase("default")?null:Double.valueOf(a[2]);
+                    store.setSpacingOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits global spacing.":"&aSet "+a[1]+" minimum spacing to "+value+" blocks."));
+                }catch(IOException|NumberFormatException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set spacing: "+ex.getMessage()));
+                }
+            }
+            case "rotation"->{
+                if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" rotation <name> <NONE|CLOCKWISE_90|CLOCKWISE_180|COUNTERCLOCKWISE_90|RANDOM|default>"));return true;}
+                try{
+                    String value=a[2].equalsIgnoreCase("default")?null:a[2];
+                    store.setRotationOverride(a[1],value);
+                    sender.sendMessage(plugin.msg(value==null?"&a"+a[1]+" now inherits global rotation.":"&aSet "+a[1]+" rotation to "+value.toUpperCase(Locale.ROOT)+"."));
+                }catch(IOException|IllegalArgumentException ex){
+                    sender.sendMessage(plugin.msg("&cCould not set rotation: "+ex.getMessage()));
+                }
+            }
             case "mode"->{
                 if(a.length<3){sender.sendMessage(plugin.msg("&cUsage: /"+label+" mode <name> <SKY|LAND|UNDERGROUND>"));return true;}
                 try{
@@ -592,7 +612,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
             s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
             return;
         }
-        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], retry, reload"));
+        s.sendMessage(plugin.msg("&eCommands: &fpos1/pos2, loot mark|unmark, mobs <structure> <list|add|remove|clear>, mobs limits <min> <max>, mobtypes, remove confirm (selected world blocks; undoable), mode <name> <SKY|LAND|UNDERGROUND>, copy <name> [confirm], capture <name> [confirm], import <filename[.schem]> [confirm], imports, random <name> <count>, test <name> [rotation] [mirror], spawn <name> [rotation] [mirror], paste <name> [rotation] [mirror], undo [1-5], tune <setting> <value> (mode SKY|LAND|UNDERGROUND), generate <name>, rarity <name> <weight>, biome <name> [<BIOME|all> <amount|off>], delete <name> confirm, list, info, status, stats [structure], spacing <name> <blocks|default>, rotation <name> <value|default>, retry, reload"));
         s.sendMessage(plugin.msg("&7Use the configured golden axe: left-click = pos1, right-click = pos2."));
     }
 }
