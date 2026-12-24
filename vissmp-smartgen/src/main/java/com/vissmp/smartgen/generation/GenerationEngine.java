@@ -201,6 +201,9 @@ public final class GenerationEngine implements Listener {
 
         int blocked = 0;
         int liquids = 0;
+        boolean avoidWater = plugin.getConfig().getBoolean("generation.avoid-water", true);
+        boolean avoidLava = plugin.getConfig().getBoolean("generation.avoid-lava", true);
+        boolean avoidExisting = plugin.getConfig().getBoolean("generation.avoid-existing-blocks", true);
         List<String> replaceable = plugin.getConfig().getStringList("generation.replaceable-materials");
         for (var entry : structure.blocks()) {
             Material material;
@@ -220,8 +223,10 @@ public final class GenerationEngine implements Listener {
                 continue;
             }
             var target = world.getBlockAt(at.getBlockX() + offset.x(), y, at.getBlockZ() + offset.z());
-            if (target.isLiquid()) liquids++;
-            if (!target.isEmpty() && !target.isReplaceable() && !replaceable.contains(target.getType().name()))
+            if ((avoidWater && target.isLiquid()) || (avoidLava && target.getType() == Material.LAVA))
+                liquids++;
+            if (avoidExisting && !target.isEmpty() && !target.isReplaceable()
+                    && !replaceable.contains(target.getType().name()))
                 blocked++;
         }
 
