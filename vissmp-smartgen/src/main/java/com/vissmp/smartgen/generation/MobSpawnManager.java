@@ -57,7 +57,7 @@ public final class MobSpawnManager {
             values.add(type.name());
         values.sort(String.CASE_INSENSITIVE_ORDER);
         profiles.set("structures." + profileKey(canonical) + ".mobs", values);
-        save();
+        saveOrRestore();
     }
 
     public synchronized void remove(String structure, String rawType) throws IOException {
@@ -66,13 +66,13 @@ public final class MobSpawnManager {
         List<String> values = new ArrayList<>(selected(canonical));
         values.removeIf(value -> value.equalsIgnoreCase(type.name()));
         profiles.set("structures." + profileKey(canonical) + ".mobs", values);
-        save();
+        saveOrRestore();
     }
 
     public synchronized void clear(String structure) throws IOException {
         String canonical = requireStructure(structure);
         profiles.set("structures." + profileKey(canonical) + ".mobs", null);
-        save();
+        saveOrRestore();
     }
 
     public synchronized void removeStructure(String structure) throws IOException {
@@ -86,7 +86,16 @@ public final class MobSpawnManager {
             }
         }
         if (canonical != null) profiles.set("structures." + canonical, null);
-        save();
+        saveOrRestore();
+    }
+
+    private void saveOrRestore() throws IOException {
+        try {
+            save();
+        } catch (IOException failure) {
+            profiles = YamlConfiguration.loadConfiguration(profilesFile);
+            throw failure;
+        }
     }
 
     public List<String> availableMobs() {
