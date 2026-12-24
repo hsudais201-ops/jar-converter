@@ -487,23 +487,9 @@ public final class GenerationEngine implements Listener {
         int originX = origin.getBlockX();
         int originZ = origin.getBlockZ();
 
-        // Always include the exact player coordinate, then test the nearest grid points.
-        List<int[]> offsets = new ArrayList<>();
-        offsets.add(new int[]{0, 0, 0});
-        for (int dx = -radius; dx <= radius; dx += step) {
-            for (int dz = -radius; dz <= radius; dz += step) {
-                if (dx == 0 && dz == 0) continue;
-                int distanceSquared = dx * dx + dz * dz;
-                if (distanceSquared <= radius * radius)
-                    offsets.add(new int[]{dx, dz, distanceSquared});
-            }
-        }
-        offsets.sort(Comparator.comparingInt(offset -> offset[2]));
-        int checks = Math.min(maxCandidates, offsets.size());
-        for (int i = 0; i < checks; i++) {
-            int[] offset = offsets.get(i);
-            int x = originX + offset[0];
-            int z = originZ + offset[1];
+        for (ManualPlacementSearch.Offset offset : ManualPlacementSearch.offsets(radius, step, maxCandidates)) {
+            int x = originX + offset.x();
+            int z = originZ + offset.z();
             OptionalInt baseY = findPlacementBaseY(origin.getWorld(), x, z,
                     width, depth, structure.height(), structure.name());
             if (baseY.isEmpty()) continue;
