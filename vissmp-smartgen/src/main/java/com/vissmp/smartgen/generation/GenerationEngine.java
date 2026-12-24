@@ -609,11 +609,14 @@ public final class GenerationEngine implements Listener {
     }
 
     private void save() {
-        if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) return;
-        data.set("locations", new ArrayList<>(generated));
-        data.set("attempted", new ArrayList<>(attempted));
-        data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
-        data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        // Biome quotas are gameplay limits and must persist even when the optional
+        // generated-location/spacing ledger is disabled.
+        if (plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
+            data.set("locations", new ArrayList<>(generated));
+            data.set("attempted", new ArrayList<>(attempted));
+            data.set("recent-structures", recentStructures.stream().map(RecentStructureUse::name).toList());
+            data.set("footprints", new ArrayList<>(savedFootprints.values()));
+        }
         data.set("biome-counts", new LinkedHashMap<>(biomeGenerationCounts));
         try {
             Files.createDirectories(ledger.getParentFile().toPath());
@@ -651,19 +654,21 @@ public final class GenerationEngine implements Listener {
 
     private void loadLedgerState() {
         data = YamlConfiguration.loadConfiguration(ledger);
+        // Always restore biome quota counts; they are independent of the optional
+        // location/spacing ledger setting.
+        var counts=data.getConfigurationSection("biome-counts");
+        if(counts!=null)for(String countKey:counts.getKeys(false)){
+            int count=counts.getInt(countKey,-1);
+            if(count>=0)biomeGenerationCounts.put(countKey,count);
+        }
         if (!plugin.getConfig().getBoolean("storage.save-generated-locations", true)) {
-            plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory ledger.");
+            plugin.getLogger().info("Generated-location persistence is disabled; starting with an empty in-memory location ledger.");
             return;
         }
         generated.addAll(data.getStringList("locations"));
         attempted.addAll(data.getStringList("attempted"));
         attempted.addAll(generated);
         loadFootprints();
-        var counts=data.getConfigurationSection("biome-counts");
-        if(counts!=null)for(String countKey:counts.getKeys(false)){
-            int count=counts.getInt(countKey,-1);
-            if(count>=0)biomeGenerationCounts.put(countKey,count);
-        }
         for (String name : data.getStringList("recent-structures")) recentStructures.add(new RecentStructureUse(name));
     }
 
