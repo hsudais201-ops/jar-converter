@@ -30,6 +30,8 @@ public final class StructureStore {
     private final VisSMP plugin;
     private final Map<String,Structure> cache=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,String> placementModes=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,Double> spacingOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+    private final Map<String,String> rotationOverrides=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final Map<String,Map<String,Integer>> biomeLimits=new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
     private final File biomeLimitsFile;
     private final File folder;
@@ -50,6 +52,27 @@ public final class StructureStore {
         y.set("placement-mode",normalized);
         saveAtomically(y,file);
         placementModes.put(old.name(),normalized);
+    }
+    /** Returns a per-structure spacing override, or null to inherit the global value. */
+    public synchronized Double spacingOverride(String name){return spacingOverrides.get(name);}
+    public synchronized String rotationOverride(String name){return rotationOverrides.get(name);}
+    public synchronized void setSpacingOverride(String name,Double spacing) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        if(spacing!=null)com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(spacing);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.min-spacing",spacing);
+        saveAtomically(y,file);
+        if(spacing==null)spacingOverrides.remove(old.name());else spacingOverrides.put(old.name(),spacing);
+    }
+    public synchronized void setRotationOverride(String name,String rotation) throws IOException {
+        Structure old=cache.get(name); if(old==null)throw new IllegalArgumentException("Unknown structure.");
+        String normalized=rotation==null?null:com.vissmp.smartgen.generation.StructureGenerationOverrides.rotation(rotation);
+        File file=StructureFileResolver.resolve(folder,name);
+        YamlConfiguration y=loadStructureForUpdate(old,file);
+        y.set("generation.rotation",normalized);
+        saveAtomically(y,file);
+        if(normalized==null)rotationOverrides.remove(old.name());else rotationOverrides.put(old.name(),normalized);
     }
     public synchronized void setRarity(String name,double rarity) throws IOException {
         if(!Double.isFinite(rarity)||rarity<0||rarity>1000000) throw new IllegalArgumentException("Rarity must be between 0 and 1000000.");
@@ -217,6 +240,8 @@ public final class StructureStore {
         }
         cache.remove(old.name());
         placementModes.remove(old.name());
+        spacingOverrides.remove(old.name());
+        rotationOverrides.remove(old.name());
     }
     public synchronized boolean capture(String name, Selection s) throws IOException {
         if(!name.matches("[A-Za-z0-9_-]{1,32}")) throw new IllegalArgumentException("Use 1-32 letters, numbers, _ or -.");
@@ -378,6 +403,8 @@ public final class StructureStore {
     public synchronized void loadAll(){
         cache.clear();
         placementModes.clear();
+        spacingOverrides.clear();
+        rotationOverrides.clear();
         try { Files.createDirectories(folder.toPath()); }
         catch(IOException ex){plugin.getLogger().severe("Could not create structures directory: "+ex.getMessage());return;}
         File[] files=folder.listFiles((d,n)->n.toLowerCase(Locale.ROOT).endsWith(".yml"));
@@ -395,6 +422,15 @@ public final class StructureStore {
             int width=requiredInt(y,"width"),height=requiredInt(y,"height"),depth=requiredInt(y,"depth");
             double rarity=y.getDouble("rarity",1.0);
             String savedMode=y.getString("placement-mode");
+            if(y.contains("generation.min-spacing")) {
+                try { spacingOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.spacing(y.getDouble("generation.min-spacing"))); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid spacing override for "+name+": "+ex.getMessage()); }
+            }
+            String savedRotation=y.getString("generation.rotation");
+            if(savedRotation!=null) {
+                try { rotationOverrides.put(name,com.vissmp.smartgen.generation.StructureGenerationOverrides.rotation(savedRotation)); }
+                catch(IllegalArgumentException ex) { plugin.getLogger().warning("Ignoring invalid rotation override for "+name+": "+ex.getMessage()); }
+            }
             if(savedMode!=null){
                 savedMode=savedMode.trim().toUpperCase(Locale.ROOT);
                 try { com.vissmp.smartgen.generation.PlacementModeCalculator.Mode.valueOf(savedMode); }
