@@ -4,3 +4,4 @@ Duplicate-safe companion restore 2026-12-24
 Companion target protection
 Companion target protection retry 2026-12-24
 Companion friendly-fire protection
+Summon persistence rollback and Paper 1.21.11 documentation
