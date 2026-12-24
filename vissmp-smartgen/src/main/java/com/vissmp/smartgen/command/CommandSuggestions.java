@@ -20,7 +20,8 @@ public final class CommandSuggestions {
     private static final List<String> MIRRORS = List.of("NONE", "LEFT_RIGHT", "FRONT_BACK");
     private static final List<String> TUNING_KEYS = List.of(
             "chance", "spacing", "mindistance", "maxdistance", "terrain",
-            "repeatcooldown", "attempts", "candidates", "rotation", "mirror", "mode"
+            "repeatcooldown", "attempts", "candidates", "rotation", "mirror", "mode",
+            "searchradius", "searchstep", "searchcandidates"
     );
     private static final Set<String> STRUCTURE_LOOKUPS = Set.of(
             "test", "spawn", "paste", "generate", "random", "copy", "info", "delete", "rarity", "biome", "mode"
