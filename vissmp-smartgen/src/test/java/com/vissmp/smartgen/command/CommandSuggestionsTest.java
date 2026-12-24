@@ -9,6 +9,8 @@ class CommandSuggestionsTest {
         assertEquals(List.of("spawn", "spacing"), CommandSuggestions.complete(new String[]{"sp"}, List.of()));
         assertEquals(List.of("spawn", "spacing"), CommandSuggestions.complete(new String[]{"spa"}, List.of()));
         assertEquals(List.of("chance"), CommandSuggestions.complete(new String[]{"ch"}, List.of()));
+        assertEquals(List.of("height"), CommandSuggestions.complete(new String[]{"he"}, List.of()));
+        assertEquals(List.of("world"), CommandSuggestions.complete(new String[]{"wo"}, List.of()));
     }
 
     @Test void suggestsSavedStructuresForStructureCommands() {
