@@ -91,6 +91,7 @@ public final class SmartGenCommand implements CommandExecutor, TabCompleter, Lis
         }
         if(sub.equals("status")){sender.sendMessage(plugin.msg("&aEnabled: &f"+plugin.getConfig().getBoolean("generation.enabled")+"&7, structures: &f"+store.count()+"&7, generated chunks: &f"+engine.generatedCount()+"&7, checked chunks: &f"+engine.attemptedCount()));return true;}
         if(sub.equals("reload")){
+            pendingRemovals.clear();
             plugin.reloadConfig();
             store.loadAll();
             plugin.mobSpawns().load();
