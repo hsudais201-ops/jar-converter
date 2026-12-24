@@ -38,6 +38,15 @@ class CommandSuggestionsTest {
                 new String[]{"loot", "m"}, List.of()));
     }
 
+    @Test void suggestsValidHeightRangeArguments() {
+        assertEquals(List.of("default"), CommandSuggestions.complete(
+                new String[]{"height", "castle", "d"}, List.of("castle")));
+        assertEquals(List.of("64", "128", "256", "320"), CommandSuggestions.complete(
+                new String[]{"height", "castle", "-64", "3"}, List.of("castle")));
+        assertTrue(CommandSuggestions.complete(
+                new String[]{"height", "castle", "-64", "default"}, List.of("castle")).isEmpty());
+    }
+
     @Test void suggestsUndoableWorldRemovalConfirmation() {
         assertEquals(List.of("confirm"), CommandSuggestions.complete(
                 new String[]{"remove", "con"}, List.of()));
