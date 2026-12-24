@@ -35,8 +35,10 @@ public final class BiomeQuotaRules {
      */
     public static void record(Map<String,Integer> counts,String structure,String biome) {
         if(counts==null)throw new IllegalArgumentException("Counts are required.");
-        incrementSaturated(counts,countKey(structure,biome));
-        incrementSaturated(counts,countKey(structure,"*"));
+        String biomeKey=countKey(structure,biome);
+        String aggregateKey=countKey(structure,"*");
+        incrementSaturated(counts,biomeKey);
+        if(!biomeKey.equals(aggregateKey))incrementSaturated(counts,aggregateKey);
     }
 
     private static void incrementSaturated(Map<String,Integer> counts,String key) {
