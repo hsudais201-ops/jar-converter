@@ -19,7 +19,16 @@ public final class StructureDataValidator {
 
     /** Rejects oversized or malformed serialized equipment/item-frame payloads before storage. */
     public static void validateEntityItemData(String payload) {
-        if (payload == null || payload.isBlank() || payload.length() > MAX_ENTITY_ITEM_BASE64)
+        validateEntityItemData(payload, true);
+    }
+
+    /** Validates optional entity payloads such as paintings, which have no item inventory. */
+    public static void validateEntityItemData(String payload, boolean required) {
+        if (payload == null || payload.isBlank()) {
+            if (required) throw new IllegalArgumentException("missing entity item payload");
+            return;
+        }
+        if (payload.length() > MAX_ENTITY_ITEM_BASE64)
             throw new IllegalArgumentException("invalid or excessive entity item payload");
         try {
             if (Base64.getDecoder().decode(payload).length > MAX_ENTITY_ITEM_BYTES)
