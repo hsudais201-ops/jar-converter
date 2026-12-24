@@ -18,6 +18,8 @@ public final class SpongeSchematicReader {
     public record Parsed(int width, int height, int length, List<StructureStore.BlockEntry> blocks) {}
     private static final int MAX_NBT_DEPTH = 64;
     private static final int MAX_COLLECTION = 2_000_000;
+    private static final int MAX_NBT_TAGS = 250_000;
+    private static final int MAX_COMPOUND_ENTRIES = 100_000;
     private static final long MAX_DECOMPRESSED_BYTES = 128L * 1024 * 1024;
 
     private SpongeSchematicReader() {}
@@ -33,7 +35,7 @@ public final class SpongeSchematicReader {
             int rootType = in.readUnsignedByte();
             if (rootType != 10) throw new IOException("Invalid NBT root tag.");
             readString(in);
-            Object rootValue = readPayload(in, 10, 0);
+            Object rootValue = readPayload(in, 10, 0, new int[]{MAX_NBT_TAGS});
             if (!(rootValue instanceof Map<?, ?> root)) throw new IOException("Invalid schematic root.");
             Map<?, ?> schematic = root.get("Schematic") instanceof Map<?, ?> nested ? nested : root;
             int width = number(schematic.get("Width"), "Width");
@@ -255,8 +257,10 @@ public final class SpongeSchematicReader {
         return result;
     }
 
-    private static Object readPayload(DataInputStream in, int type, int depth) throws IOException {
+    static Object readPayload(DataInputStream in, int type, int depth, int[] remainingTags) throws IOException {
         if (depth > MAX_NBT_DEPTH) throw new IOException("NBT nesting limit exceeded.");
+        if (remainingTags == null || remainingTags.length == 0 || --remainingTags[0] < 0)
+            throw new IOException("NBT tag-count limit exceeded.");
         return switch (type) {
             case 1 -> in.readByte();
             case 2 -> in.readShort();
@@ -270,16 +274,19 @@ public final class SpongeSchematicReader {
                 int child = in.readUnsignedByte(); int n = checkedLength(in.readInt());
                 if (child == 0 && n > 0) throw new IOException("Invalid NBT list.");
                 List<Object> list = new ArrayList<>(n);
-                for (int i = 0; i < n; i++) list.add(readPayload(in, child, depth + 1));
+                for (int i = 0; i < n; i++) list.add(readPayload(in, child, depth + 1, remainingTags));
                 yield list;
             }
             case 10 -> {
                 Map<String, Object> map = new LinkedHashMap<>();
+                int entries = 0;
                 while (true) {
                     int child = in.readUnsignedByte();
                     if (child == 0) break;
+                    if (++entries > MAX_COMPOUND_ENTRIES)
+                        throw new IOException("NBT compound entry limit exceeded.");
                     String name = readString(in);
-                    if (map.put(name, readPayload(in, child, depth + 1)) != null)
+                    if (map.put(name, readPayload(in, child, depth + 1, remainingTags)) != null)
                         throw new IOException("Duplicate NBT compound key.");
                 }
                 yield map;
