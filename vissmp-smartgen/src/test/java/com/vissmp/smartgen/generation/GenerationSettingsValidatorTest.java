@@ -51,6 +51,18 @@ class GenerationSettingsValidatorTest {
         assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("mirror", "yes"));
     }
 
+    @Test void parsesManualSearchSettingsAndEnforcesBounds() {
+        assertEquals(48, GenerationSettingsValidator.parse("searchradius", "48").value());
+        assertEquals("generation.manual-search-radius",
+                GenerationSettingsValidator.parse("searchradius", "48").path());
+        assertEquals(3, GenerationSettingsValidator.parse("searchstep", "3").value());
+        assertEquals(128, GenerationSettingsValidator.parse("searchcandidates", "128").value());
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchradius", "65"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchstep", "0"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchcandidates", "513"));
+        assertThrows(IllegalArgumentException.class, () -> GenerationSettingsValidator.parse("searchradius", "3.5"));
+    }
+
     @Test void parsesSkyLandAndUndergroundMode() {
         assertEquals("SKY", GenerationSettingsValidator.parse("mode", "sky").value());
         assertEquals("LAND", GenerationSettingsValidator.parse("mode", "land").value());
