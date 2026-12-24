@@ -645,6 +645,35 @@ jobs:
               raise SystemExit("Training XP overflow-safe insertion point missing")
           print("Applied overflow-safe XP accumulation to manual Pal training")
 
+          # Resolve projectile shooters so ranged Pal attacks inherit companion combat rules.
+          combat_path = source_root / "PalCombatListener.java"
+          combat_text = combat_path.read_text()
+          old_damage = """        Entity damager = event.getDamager();
+          Entity victim = event.getEntity();
+          boolean palAttacker = isSummonedPal(damager);"""
+          new_damage = """        Entity damager = event.getDamager();
+          Entity attacker = damager instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
+                  ? shooter : damager;
+          Entity victim = event.getEntity();
+          boolean palAttacker = isSummonedPal(attacker);"""
+          if old_damage in combat_text:
+              combat_text = combat_text.replace(old_damage, new_damage, 1)
+          elif "Entity attacker = damager instanceof Projectile" not in combat_text:
+              raise SystemExit("Projectile attacker resolution insertion point missing")
+
+          old_killer = """        Entity killer = damage.getDamager();
+          PalRecord pal = findPal(killer);"""
+          new_killer = """        Entity damageSource = damage.getDamager();
+          Entity killer = damageSource instanceof Projectile projectile && projectile.getShooter() instanceof Entity shooter
+                  ? shooter : damageSource;
+          PalRecord pal = findPal(killer);"""
+          if old_killer in combat_text:
+              combat_text = combat_text.replace(old_killer, new_killer, 1)
+          elif "Entity damageSource = damage.getDamager();" not in combat_text:
+              raise SystemExit("Projectile kill-credit insertion point missing")
+          combat_path.write_text(combat_text)
+          print("Added projectile shooter resolution for Pal damage, friendly-fire protection and kill XP")
+
           # Replace velocity-only follower movement with Paper's native pathfinder.
           plugin_path = source_root / "FlamePalsPlugin.java"
           plugin_text = plugin_path.read_text()
