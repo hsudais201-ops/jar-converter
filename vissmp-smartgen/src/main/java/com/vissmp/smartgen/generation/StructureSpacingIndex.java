@@ -30,21 +30,33 @@ public final class StructureSpacingIndex {
     }
 
     public boolean isTooClose(String world, double x, double z, double minimumDistance) {
-        if (size == 0 || minimumDistance == 0) return false;
-        // Invalid spacing or coordinates fail closed; never let NaN/infinity silently
-        // disable overlap spacing or overflow the bucket-neighborhood arithmetic.
-        if (!Double.isFinite(x) || !Double.isFinite(z) || !Double.isFinite(minimumDistance)
-                || minimumDistance < 0) return true;
+        // Validate before the empty-index / zero-distance fast paths. Invalid values
+        // must never silently disable spacing checks, even before the first placement.
+        if (world == null || world.isBlank() || !Double.isFinite(x) || !Double.isFinite(z)
+                || !Double.isFinite(minimumDistance) || minimumDistance < 0) return true;
+        if (minimumDistance == 0 || size == 0) return false;
+
         Map<Long, List<Point>> buckets = worlds.get(world);
         if (buckets == null || buckets.isEmpty()) return false;
-        int centerX = cell(x), centerZ = cell(z);
+        final int centerX;
+        final int centerZ;
+        try {
+            centerX = cell(x);
+            centerZ = cell(z);
+        } catch (IllegalArgumentException outOfRange) {
+            return true;
+        }
         double minimumSquared = minimumDistance * minimumDistance;
         if (!Double.isFinite(minimumSquared)) return true;
         double radiusValue = Math.ceil(minimumDistance / CELL_SIZE);
 
-        // Beyond 32 buckets in any direction, a direct scan is bounded by the number
-        // of stored placements and avoids integer overflow in neighborhood bounds.
-        if (radiusValue > MAX_NEIGHBOR_CELLS) {
+        // Large radii and bucket-edge coordinates use a direct scan. This avoids
+        // overflow in integer neighborhood bounds while remaining bounded by entries.
+        if (radiusValue > MAX_NEIGHBOR_CELLS || radiusValue > Integer.MAX_VALUE
+                || centerX < Integer.MIN_VALUE + radiusValue
+                || centerX > Integer.MAX_VALUE - radiusValue
+                || centerZ < Integer.MIN_VALUE + radiusValue
+                || centerZ > Integer.MAX_VALUE - radiusValue) {
             for (List<Point> points : buckets.values())
                 for (Point point : points)
                     if (distanceSquared(x, z, point) < minimumSquared) return true;
@@ -70,7 +82,10 @@ public final class StructureSpacingIndex {
     public int size() { return size; }
 
     private static int cell(double coordinate) {
-        return (int) Math.floor(coordinate / CELL_SIZE);
+        double value = Math.floor(coordinate / CELL_SIZE);
+        if (value < Integer.MIN_VALUE || value > Integer.MAX_VALUE)
+            throw new IllegalArgumentException("Location is outside the supported spatial-index range.");
+        return (int) value;
     }
 
     private static long key(int x, int z) {
