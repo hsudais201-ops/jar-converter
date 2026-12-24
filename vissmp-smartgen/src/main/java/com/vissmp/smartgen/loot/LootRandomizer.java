@@ -13,6 +13,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Turns a captured marker item into a fresh, rarity-weighted container inventory
@@ -21,6 +22,7 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class LootRandomizer {
     public static final String MARKER_NAME = "SmartGen Loot Chest";
     private static final String MARKER_KEY = "random_loot_container";
+    private static final Map<LootRarity, List<Material>> POOL_CACHE = new ConcurrentHashMap<>();
 
     private LootRandomizer() {}
 
@@ -102,7 +104,16 @@ public final class LootRandomizer {
                 plugin.getConfig().getInt("loot.rarity-weights." + tier, fallback)));
     }
 
+    /** Clears cached item pools after configuration changes. */
+    public static void clearPoolCache() {
+        POOL_CACHE.clear();
+    }
+
     private static List<Material> pool(VisSMP plugin, LootRarity tier) {
+        return POOL_CACHE.computeIfAbsent(tier, ignored -> discoverPool(plugin, tier));
+    }
+
+    private static List<Material> discoverPool(VisSMP plugin, LootRarity tier) {
         List<String> overrides = plugin.getConfig().getStringList(
                 "loot.items." + tier.name().toLowerCase(java.util.Locale.ROOT));
         List<Material> materials = new ArrayList<>();
