@@ -645,6 +645,88 @@ jobs:
               raise SystemExit("Training XP overflow-safe insertion point missing")
           print("Applied overflow-safe XP accumulation to manual Pal training")
 
+          # Replace velocity-only follower movement with Paper's native pathfinder.
+          plugin_path = source_root / "FlamePalsPlugin.java"
+          plugin_text = plugin_path.read_text()
+          if "findSafeCompanionLocation(Location origin)" not in plugin_text:
+              safe_helper = """
+              private Location findSafeCompanionLocation(Location origin) {
+                  if (origin == null || origin.getWorld() == null) return null;
+                  World world = origin.getWorld();
+                  int[][] offsets = {{1,0},{0,1},{-1,0},{0,-1},{1,1},{-1,1},{1,-1},{-1,-1},{2,0},{0,2},{-2,0},{0,-2}};
+                  for (int[] offset : offsets) {
+                      int x = origin.getBlockX() + offset[0];
+                      int z = origin.getBlockZ() + offset[1];
+                      if (!world.isChunkLoaded(x >> 4, z >> 4)) continue;
+                      for (int dy = 0; dy <= 2; dy++) {
+                          int y = origin.getBlockY() + dy;
+                          if (y <= world.getMinHeight() || y + 1 >= world.getMaxHeight()) continue;
+                          var floor = world.getBlockAt(x, y - 1, z);
+                          var feet = world.getBlockAt(x, y, z);
+                          var head = world.getBlockAt(x, y + 1, z);
+                          boolean safe = floor.getType().isSolid() && feet.isPassable() && head.isPassable()
+                                  && !floor.isLiquid() && !feet.isLiquid() && !head.isLiquid()
+                                  && !com.flamelabs.flamepals.base.BaseSafetyRules.isHazardous(floor.getType().name())
+                                  && !com.flamelabs.flamepals.base.BaseSafetyRules.isHazardous(feet.getType().name())
+                                  && !com.flamelabs.flamepals.base.BaseSafetyRules.isHazardous(head.getType().name());
+                          if (safe) return new Location(world, x + 0.5, y, z + 0.5, origin.getYaw(), origin.getPitch());
+                      }
+                  }
+                  return null;
+              }
+
+          """
+              plugin_text = plugin_text.replace("    private void tickCompanions(){", safe_helper + "    private void tickCompanions(){", 1)
+          old_world = '            if(!owner.getWorld().equals(world)){pet.teleport(owner.getLocation().clone().add(1,0,1));continue;}'
+          new_world = """            if(!owner.getWorld().equals(world)){
+                          Location safe = findSafeCompanionLocation(owner.getLocation());
+                          if (safe != null) pet.teleport(safe);
+                          continue;
+                      }"""
+          if old_world in plugin_text:
+              plugin_text = plugin_text.replace(old_world, new_world, 1)
+          elif "if(!owner.getWorld().equals(world))" not in plugin_text:
+              raise SystemExit("Companion world-change teleport insertion point missing")
+          old_far = """            if(com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+                    pet.getLocation().distanceSquared(owner.getLocation()), teleportDistance)){
+                pet.teleport(owner.getLocation().clone().add(1,0,1));continue;
+            }"""
+          new_far = """            if(com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+                    pet.getLocation().distanceSquared(owner.getLocation()), teleportDistance)){
+                Location safe = findSafeCompanionLocation(owner.getLocation());
+                if (safe != null) pet.teleport(safe);
+                continue;
+            }"""
+          if old_far in plugin_text:
+              plugin_text = plugin_text.replace(old_far, new_far, 1)
+          elif "Location safe = findSafeCompanionLocation(owner.getLocation());" not in plugin_text:
+              raise SystemExit("Companion long-distance teleport insertion point missing")
+          old_follow = """                if(mob.getTarget()==null&&com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+                        pet.getLocation().distanceSquared(owner.getLocation()), followDistance)){
+                    org.bukkit.util.Vector v=owner.getLocation().toVector().subtract(pet.getLocation().toVector()).normalize().multiply(0.22);pet.setVelocity(v.setY(Math.max(0.08,v.getY())));
+                }"""
+          new_follow = """                if(mob.getTarget()==null&&com.flamelabs.flamepals.model.CompanionRules.isBeyond(
+                        pet.getLocation().distanceSquared(owner.getLocation()), followDistance)){
+                    double speed = Math.max(0.6, Math.min(1.6, getConfig().getDouble("companions.follow-speed", 1.1)));
+                    var pathfinder = mob.getPathfinder();
+                    if (!pathfinder.hasPath()) pathfinder.moveTo(owner, speed);
+                } else if (mob.getTarget() == null) {
+                    mob.getPathfinder().stopPathfinding();
+                }"""
+          if old_follow in plugin_text:
+              plugin_text = plugin_text.replace(old_follow, new_follow, 1)
+          elif "pathfinder.moveTo(owner, speed)" not in plugin_text:
+              raise SystemExit("Companion pathfinder insertion point missing")
+          plugin_path.write_text(plugin_text)
+
+          # Keep the default follow speed conservative and configurable.
+          config_path = root / "flame-pals-1.1.0/src/main/resources/config.yml"
+          config_text = config_path.read_text()
+          if "  follow-speed:" not in config_text:
+              config_text = config_text.replace("  follow-distance: 3.0", "  follow-distance: 3.0\n  follow-speed: 1.1", 1)
+              config_path.write_text(config_text)
+          print("Added Paper pathfinder following and safe companion recovery teleport locations")
+
           print(f"Plugin descriptor: {descriptor}")
           PY
 
