@@ -8,6 +8,12 @@ import java.util.Locale;
 public final class StructureGenerationOverrides {
     private StructureGenerationOverrides() {}
 
+    public static double chance(double value) {
+        if (!Double.isFinite(value) || value < 0 || value > 1)
+            throw new IllegalArgumentException("Chance must be between 0 and 1 (0% to 100%).");
+        return value;
+    }
+
     public static double spacing(double value) {
         if (!Double.isFinite(value) || value < 0 || value > 1_000_000)
             throw new IllegalArgumentException("Spacing must be between 0 and 1000000 blocks.");
