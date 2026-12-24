@@ -9,6 +9,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.EquipmentSlot;
 import java.util.Map;
 import java.util.UUID;
@@ -33,6 +34,13 @@ public final class SelectionManager implements Listener {
         if(a==null||b==null||!a.getWorld().equals(b.getWorld())) return null;
         return new Selection(a,b);
     }
+    @EventHandler
+    public void onQuit(PlayerQuitEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        pos1.remove(id);
+        pos2.remove(id);
+    }
+
     @EventHandler(ignoreCancelled=true)
     public void onWand(PlayerInteractEvent e){
         if(e.getHand()!=EquipmentSlot.HAND || e.getItem()==null) return;
