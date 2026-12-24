@@ -7,7 +7,7 @@ description: Custom structure capture, management and intelligent world placemen
 commands:
   vissmpgen:
     description: Manage VisSMP SmartGen structures and generation.
-    usage: /vissmpgen <help|pos1|pos2|loot|mobs|mobtypes|remove|copy|capture|import|imports|biome|mode|rarity|test|spawn|paste|generate|random|undo|tune|retry|list|info|delete|reload|status|stats|spacing|rotation>
+    usage: /vissmpgen <help|pos1|pos2|loot|mobs|mobtypes|remove|copy|capture|import|imports|biome|mode|rarity|test|spawn|paste|generate|random|undo|tune|retry|list|info|delete|reload|status|stats|spacing|rotation|chance>
     aliases: [smartgen, vsg]
 permissions:
   vissmpgen.admin:
