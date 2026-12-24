@@ -4,6 +4,19 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class StructureGenerationOverridesTest {
+    @Test void acceptsChanceBoundsAndFractions() {
+        assertEquals(0, StructureGenerationOverrides.chance(0));
+        assertEquals(0.25, StructureGenerationOverrides.chance(0.25));
+        assertEquals(1, StructureGenerationOverrides.chance(1));
+    }
+
+    @Test void rejectsInvalidChance() {
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.chance(-0.01));
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.chance(1.01));
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.chance(Double.NaN));
+        assertThrows(IllegalArgumentException.class, () -> StructureGenerationOverrides.chance(Double.POSITIVE_INFINITY));
+    }
+
     @Test void acceptsValidSpacingIncludingZero() {
         assertEquals(0, StructureGenerationOverrides.spacing(0));
         assertEquals(125.5, StructureGenerationOverrides.spacing(125.5));
