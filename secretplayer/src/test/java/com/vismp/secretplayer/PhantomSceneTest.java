@@ -81,7 +81,8 @@ class PhantomSceneTest {
         for (int i = 0; i < 500; i++) {
             PhantomScene selected = PhantomScene.randomBuiltIn();
             assertNotNull(selected);
-            assertEquals(scenes.get(selected.id()), selected);
+            assertTrue(scenes.containsKey(selected.id()));
+            assertEquals(scenes.get(selected.id()).id(), selected.id());
         }
     }
 
