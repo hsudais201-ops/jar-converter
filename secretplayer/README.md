@@ -6,10 +6,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Implemented
 - Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
-- Dynamic per-phantom commands: follow, stalk, stare, goto, hold, stop; global `/all` controls; public `/calm`.
+- Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, stop; global `/all` controls; public `/calm`.
 - Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
-## Stalk awareness (1.4.6)
+## Stalk awareness (1.4.7)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
 - When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
 - Stalking resumes when the player looks away.
@@ -17,7 +17,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
-## Requirements
+## Cover peek (1.4.7)\n- `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.\n- The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.\n- It returns to its original position after 30 ticks. It never places, breaks, or changes blocks. This is a bounded one-step peek, not pathfinding or persistent cover-seeking.\n\n## Requirements
 - Paper 1.21.4
 - Java 21
 - ProtocolLib 5.4.0 for fake Tab entries
@@ -26,11 +26,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.4.6.jar`
+Output: `target/SecretPlayer-1.4.7.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.6.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.7.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
@@ -43,17 +43,17 @@ Output: `target/SecretPlayer-1.4.6.jar`
     /fake auto max <1-3>
     /<phantom> follow <player>
     /<phantom> stalk <player>
-    /<phantom> stare <player>
+    /<phantom> stare <player>\n    /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
-    /all stare <player>
+    /all stare <player>\n    /all peek <player>
     /all hold <item>
     /all goto <x> <y> <z>
     /all stop
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe signs/builds, doors, cover-seeking/peek animations, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe signs/builds, doors, persistent cover-seeking, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
