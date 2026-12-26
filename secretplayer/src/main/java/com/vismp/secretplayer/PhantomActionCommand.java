@@ -138,7 +138,7 @@ public final class PhantomActionCommand extends Command {
                 plugin.actors().stop(phantom);
                 sender.sendMessage("§eStopped " + phantom + "'s current behaviour.");
             }
-            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, stare, peek, goto, hold, or stop.");
+            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, stare, peek, goto, hold, scene, or stop.");
         }
         return true;
     }
