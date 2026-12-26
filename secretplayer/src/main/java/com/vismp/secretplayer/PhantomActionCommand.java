@@ -53,7 +53,7 @@ public final class PhantomActionCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§e/" + label + " follow|stalk|stare <player>, goto <x> <y> <z>, hold <item>, stop");
+            sender.sendMessage("§e/" + label + " follow|stalk|stare|peek <player>, goto <x> <y> <z>, hold <item>, stop");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
