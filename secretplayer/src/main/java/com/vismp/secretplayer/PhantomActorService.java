@@ -169,7 +169,7 @@ public final class PhantomActorService {
                     Vector toward=target.getLocation().toVector().subtract(origin.toVector()).setY(0);
                     if(toward.lengthSquared()>1.0E-6)toward.normalize().multiply(forward);
                     Location candidate=origin.clone().add(offset.x()+toward.getX(),0,offset.z()+toward.getZ());
-                    boolean loaded=candidate.getWorld()!=null&&candidate.getChunk().isLoaded();
+                    boolean loaded=candidate.getWorld()!=null&&candidate.getWorld().isChunkLoaded(candidate.getBlockX() >> 4,candidate.getBlockZ() >> 4);
                     boolean safe=loaded&&safePeekSpot(candidate)&&!pathBlocked(origin,candidate);
                     boolean visible=safe&&clearView(candidate,targetEye);
                     double targetDistance=visible?Math.sqrt(candidate.distanceSquared(target.getLocation())):Double.NaN;
@@ -200,7 +200,7 @@ public final class PhantomActorService {
         if(location.getWorld()==null)return false;
         World world=location.getWorld();
         if(location.getY()<world.getMinHeight()||location.getY()>=world.getMaxHeight()-1
-                ||!world.getWorldBorder().isInside(location)||!location.getChunk().isLoaded())return false;
+                ||!world.getWorldBorder().isInside(location)||!world.isChunkLoaded(location.getBlockX() >> 4,location.getBlockZ() >> 4))return false;
         org.bukkit.block.Block feet=location.getBlock();
         org.bukkit.block.Block head=feet.getRelative(0,1,0);
         org.bukkit.block.Block floor=feet.getRelative(0,-1,0);
@@ -227,6 +227,7 @@ public final class PhantomActorService {
         Vector delta=to.toVector().subtract(eye.toVector());
         double distance=delta.length();
         if(distance<1.0E-6)return true;
+        if(!lineChunksLoaded(eye,to))return false;
         RayTraceResult hit=from.getWorld().rayTraceBlocks(eye,delta.multiply(1.0/distance),
                 distance,FluidCollisionMode.NEVER,true);
         return hit==null||hit.getHitBlock()==null;
@@ -470,9 +471,24 @@ public final class PhantomActorService {
         };
     }
 
+    /** Checks every chunk crossed by a short ray without asking Bukkit to load it. */
+    private static boolean lineChunksLoaded(Location from,Location to){
+        if(from.getWorld()==null||from.getWorld()!=to.getWorld())return false;
+        double distance=from.distance(to);
+        int samples=Math.max(1,(int)Math.ceil(distance*2.0));
+        for(int i=0;i<=samples;i++){
+            double t=(double)i/samples;
+            int x=(int)Math.floor(from.getX()+(to.getX()-from.getX())*t);
+            int z=(int)Math.floor(from.getZ()+(to.getZ()-from.getZ())*t);
+            if(!from.getWorld().isChunkLoaded(x >> 4,z >> 4))return false;
+        }
+        return true;
+    }
+
     private static boolean pathBlocked(Location from,Location to){
         Vector delta=to.toVector().subtract(from.toVector());double distance=delta.length();
         if(distance<1.0E-6)return false;
+        if(!lineChunksLoaded(from,to))return true;
         Vector direction=delta.multiply(1.0/distance);World world=from.getWorld();
         for(double height:new double[]{0.45,1.45}){
             RayTraceResult hit=world.rayTraceBlocks(from.clone().add(0,height,0),direction,distance,FluidCollisionMode.ALWAYS,true);
