@@ -1,0 +1,88 @@
+package com.vismp.secretplayer;
+
+import org.bukkit.Bukkit;
+import org.bukkit.GameMode;
+import org.bukkit.entity.Player;
+import org.bukkit.scheduler.BukkitTask;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
+
+/** Opt-in, conservative scheduler for one random built-in scene at a time. */
+public final class HorrorEventService {
+    private static final long EMPTY_RETRY_MILLIS = 30_000L;
+    private final SecretPlayerPlugin plugin;
+    private final Map<UUID, Long> nextAllowedAt = new HashMap<>();
+    private BukkitTask task;
+    private long nextEventAtMillis;
+
+    public HorrorEventService(SecretPlayerPlugin plugin) {
+        this.plugin = plugin;
+    }
+
+    public void start() {
+        if (task != null) return;
+        nextEventAtMillis = System.currentTimeMillis() + nextDelayMillis();
+        task = Bukkit.getScheduler().runTaskTimer(plugin, this::tick, 20L, 20L);
+        plugin.getLogger().info("Autopilot horror-event scheduler started.");
+    }
+
+    public void stop() {
+        if (task != null) {
+            task.cancel();
+            task = null;
+        }
+        nextAllowedAt.clear();
+    }
+
+    public void forget(Player player) {
+        if (player != null) nextAllowedAt.remove(player.getUniqueId());
+    }
+
+    private void tick() {
+        if (!plugin.isEnabled() || !plugin.isAutopilotEnabled()) {
+            stop();
+            return;
+        }
+        long now = System.currentTimeMillis();
+        if (now < nextEventAtMillis) return;
+
+        List<String> phantoms = new ArrayList<>(plugin.registry().names());
+        List<Player> candidates = Bukkit.getOnlinePlayers().stream()
+                .filter(player -> player.isOnline() && !player.isDead())
+                .filter(player -> player.getGameMode() != GameMode.SPECTATOR)
+                .filter(player -> HorrorEventPolicy.cooldownReady(
+                        nextAllowedAt.getOrDefault(player.getUniqueId(), 0L), now))
+                .toList();
+
+        if (phantoms.isEmpty() || candidates.isEmpty()) {
+            nextEventAtMillis = now + EMPTY_RETRY_MILLIS;
+            return;
+        }
+
+        ThreadLocalRandom random = ThreadLocalRandom.current();
+        Player target = candidates.get(random.nextInt(candidates.size()));
+        String phantom = phantoms.get(random.nextInt(phantoms.size()));
+        PhantomScene scene = PhantomScene.randomBuiltIn();
+        if (plugin.actors().playScene(phantom, target, scene)) {
+            int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
+            nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
+            plugin.getLogger().fine("Autopilot started scene '" + scene.id() + "' for " + target.getName() + ".");
+        }
+        nextEventAtMillis = now + nextDelayMillis();
+    }
+
+    private long nextDelayMillis() {
+        int minimum = boundedConfig("autopilot.min-interval-seconds", 600, 30, 86_400);
+        int maximum = boundedConfig("autopilot.max-interval-seconds", 1_200, minimum, 86_400);
+        return HorrorEventPolicy.nextDelaySeconds(minimum, maximum, ThreadLocalRandom.current()) * 1_000L;
+    }
+
+    private int boundedConfig(String path, int fallback, int minimum, int maximum) {
+        return Math.max(minimum, Math.min(maximum, plugin.getConfig().getInt(path, fallback)));
+    }
+}
