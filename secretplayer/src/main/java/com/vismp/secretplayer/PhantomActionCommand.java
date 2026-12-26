@@ -16,7 +16,7 @@ public final class PhantomActionCommand extends Command {
 
     public PhantomActionCommand(SecretPlayerPlugin plugin, String phantom) {
         super(phantom.toLowerCase(Locale.ROOT), "Control phantom " + phantom,
-                "/" + phantom + " <follow|stalk|stare|goto|hold|stop>", List.of());
+                "/" + phantom + " <follow|stalk|stare|peek|goto|hold|stop>", List.of());
         this.plugin = plugin;
         this.phantom = phantom;
     }
@@ -24,8 +24,8 @@ public final class PhantomActionCommand extends Command {
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (!sender.hasPermission("secretplayer.admin")) return List.of();
-        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "goto", "hold", "stop"), args[0]);
-        if (args.length == 2 && List.of("follow", "stalk", "stare").contains(args[0].toLowerCase(Locale.ROOT))) {
+        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "goto", "hold", "stop"), args[0]);
+        if (args.length == 2 && List.of("follow", "stalk", "stare", "peek").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
@@ -57,7 +57,7 @@ public final class PhantomActionCommand extends Command {
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "follow", "stalk", "stare" -> {
+            case "follow", "stalk", "stare", "peek" -> {
                 if (!(sender instanceof Player) || args.length != 2) {
                     sender.sendMessage("§cUsage: /" + label + " " + args[0] + " <player> (in-game only)");
                     return true;
@@ -67,7 +67,7 @@ public final class PhantomActionCommand extends Command {
                     sender.sendMessage("§cThat player is not online.");
                     return true;
                 }
-                if (args[0].equalsIgnoreCase("stare")) {
+                if (args[0].equalsIgnoreCase("peek")) {\n                    if (!plugin.actors().peek(phantom, target)) {\n                        sender.sendMessage("§cNo safe cover-peek position is available for " + phantom + ".");\n                        return true;\n                    }\n                } else if (args[0].equalsIgnoreCase("stare")) {
                     plugin.actors().stare(phantom, target);
                 } else {
                     plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
@@ -114,7 +114,7 @@ public final class PhantomActionCommand extends Command {
                 plugin.actors().stop(phantom);
                 sender.sendMessage("§eStopped " + phantom + "'s current behaviour.");
             }
-            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, stare, goto, hold, or stop.");
+            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, stare, peek, goto, hold, or stop.");
         }
         return true;
     }
