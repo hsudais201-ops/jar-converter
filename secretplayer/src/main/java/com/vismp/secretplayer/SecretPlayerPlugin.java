@@ -168,6 +168,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
         if (horrorEvents != null) horrorEvents.forget(event.getEntity());
+        if (activityTracker != null) activityTracker.forget(event.getEntity());
         if (actors != null) actors.stopTarget(event.getEntity().getUniqueId());
     }
 
