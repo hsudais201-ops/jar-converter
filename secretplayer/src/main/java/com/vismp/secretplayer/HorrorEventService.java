@@ -21,6 +21,8 @@ public final class HorrorEventService {
     private final SecretPlayerPlugin plugin;
     private final Map<UUID, Long> nextAllowedAt = new HashMap<>();
     private final Map<UUID, List<String>> recentScenes = new HashMap<>();
+    private final Map<UUID, Integer> familiarity = new HashMap<>();
+    private final Map<UUID, Long> lastEncounterAt = new HashMap<>();
     private BukkitTask task;
     private long nextEventAtMillis;
 
@@ -42,12 +44,16 @@ public final class HorrorEventService {
         }
         nextAllowedAt.clear();
         recentScenes.clear();
+        familiarity.clear();
+        lastEncounterAt.clear();
     }
 
     public void forget(Player player) {
         if (player != null) {
             nextAllowedAt.remove(player.getUniqueId());
             recentScenes.remove(player.getUniqueId());
+            familiarity.remove(player.getUniqueId());
+            lastEncounterAt.remove(player.getUniqueId());
         }
     }
 
@@ -100,6 +106,15 @@ public final class HorrorEventService {
         } else {
             sceneId = PlayerEnvironmentPolicy.chooseSceneId(environment, isolation, activity, recent, random);
         }
+        long previousEncounter = lastEncounterAt.getOrDefault(target.getUniqueId(), 0L);
+        int currentFamiliarity = EncounterIntelligencePolicy.decayedLevel(
+                familiarity.getOrDefault(target.getUniqueId(), 0), previousEncounter, now,
+                boundedConfig("autopilot.familiarity-decay-minutes", 10, 1, 120) * 60_000L);
+        boolean watched = plugin.actors().isTargetWatchingNearby(target,
+                boundedConfig("autopilot.gaze-awareness-radius-blocks", 12, 3, 48));
+        String intelligentOverride = EncounterIntelligencePolicy.sceneOverride(
+                watched, currentFamiliarity, recent, random);
+        if (intelligentOverride != null) sceneId = intelligentOverride;
         PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
@@ -107,8 +122,12 @@ public final class HorrorEventService {
         }
         if (started > 0) {
             rememberScene(target, sceneId);
+            int nextLevel = EncounterIntelligencePolicy.nextLevel(currentFamiliarity);
+            familiarity.put(target.getUniqueId(), nextLevel);
+            lastEncounterAt.put(target.getUniqueId(), now);
             int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
-            nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
+            double cooldownMultiplier = EncounterIntelligencePolicy.cooldownMultiplier(nextLevel);
+            nextAllowedAt.put(target.getUniqueId(), now + (long) (cooldownSeconds * cooldownMultiplier) * 1_000L);
             plugin.getLogger().fine("Autopilot matched " + activity.name().toLowerCase(java.util.Locale.ROOT)
                     + " activity and " + isolation.name().toLowerCase(java.util.Locale.ROOT)
                     + " context (" + nearbyPlayers + " nearby player(s)), "
