@@ -24,6 +24,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomRegistry registry;
     private PhantomTabService tabService;
     private PhantomActorService actors;
+    private HorrorEventService horrorEvents;
     private boolean autopilotEnabled;
     private int autopilotMax;
 
@@ -32,6 +33,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         loadState();
         actors = new PhantomActorService(this);
+        horrorEvents = new HorrorEventService(this);
         for (var world : Bukkit.getWorlds()) {
             for (var chunk : world.getLoadedChunks()) actors.cleanupOwnedSigns(chunk);
         }
@@ -85,6 +87,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         } else {
             getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
+        if (autopilotEnabled) horrorEvents.start();
         getLogger().info("SecretPlayer 1.5.0 enabled with " + registry.names().size() + " phantom identity/identities.");
     }
 
@@ -93,6 +96,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (tabService != null && registry != null) {
             for (String name : registry.names()) tabService.hideFromAll(name);
         }
+        if (horrorEvents != null) horrorEvents.stop();
         if (actors != null) actors.shutdown();
         saveState();
     }
@@ -154,11 +158,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        if (horrorEvents != null) horrorEvents.forget(event.getPlayer());
         if (actors != null) actors.stopTarget(event.getPlayer().getUniqueId());
     }
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
+        if (horrorEvents != null) horrorEvents.forget(event.getEntity());
         if (actors != null) actors.stopTarget(event.getEntity().getUniqueId());
     }
 
@@ -169,6 +175,10 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     public void setAutopilotEnabled(boolean enabled) {
         autopilotEnabled = enabled;
+        if (horrorEvents != null) {
+            if (enabled) horrorEvents.start();
+            else horrorEvents.stop();
+        }
         getConfig().set("autopilot.enabled", enabled);
         saveConfig();
     }
