@@ -1,0 +1,28 @@
+package com.vismp.secretplayer;
+
+import java.util.List;
+import java.util.random.RandomGenerator;
+
+/** Maps observed player activity to scenes that fit the situation. */
+public final class PlayerActivityPolicy {
+    public enum Activity { EXPLORING, MINING, BUILDING, RESTING, IDLE }
+
+    private PlayerActivityPolicy() {}
+
+    public static List<String> preferredScenes(Activity activity) {
+        if (activity == null) activity = Activity.IDLE;
+        return switch (activity) {
+            case EXPLORING -> List.of("watcher", "visitor");
+            case MINING -> List.of("knocker", "visitor_twice");
+            case BUILDING -> List.of("doorstep", "visitor");
+            case RESTING -> List.of("watcher", "doorstep");
+            case IDLE -> List.of("visitor", "watcher", "knocker");
+        };
+    }
+
+    public static String chooseSceneId(Activity activity, RandomGenerator random) {
+        if (random == null) throw new IllegalArgumentException("random is required");
+        List<String> candidates = preferredScenes(activity);
+        return candidates.get(random.nextInt(candidates.size()));
+    }
+}
