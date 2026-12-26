@@ -89,7 +89,8 @@ public final class PhantomActorService {
     public void shutdown() {
         for (BukkitTask task : tasks.values()) task.cancel();
         tasks.clear();
-        // Keep proxies in the world; the server persists them normally.
+        for (ArmorStand actor : actors.values()) if (actor.isValid()) actor.remove();
+        actors.clear();
     }
 
     private ArmorStand ensureActor(String phantom, Location location) {
@@ -100,6 +101,7 @@ public final class PhantomActorService {
         stand.setCustomName("§7" + phantom);
         stand.setCustomNameVisible(true);
         stand.setInvulnerable(true);
+        stand.setPersistent(false);
         stand.setSilent(true);
         stand.setCanPickupItems(false);
         stand.setCollidable(false);
