@@ -21,6 +21,8 @@ import java.util.Set;
 public final class PhantomActorService {
     private static final double LOOK_CONE_DEGREES=30.0;
     private static final int RETREAT_UPDATES=3;
+    private static final double MIN_STALK_DISTANCE=2.1;
+    private static final double MAX_STALK_DISTANCE=3.6;
     private final JavaPlugin plugin;
     private final Map<String,ArmorStand> actors=new HashMap<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
@@ -48,12 +50,22 @@ public final class PhantomActorService {
             if(stalking){
                 if(isTargetWatching(target,actor)){retreatWhileWatched(actorKey,actor,targetLocation);return;}
                 watchedRetreats.remove(actorKey);
-                if(target.getVelocity().lengthSquared()<0.0025)return;
-                Vector direction=targetLocation.getDirection().setY(0).normalize();
-                if(direction.lengthSquared()<0.01)direction=new Vector(0,0,1);
-                Location behind=targetLocation.clone().subtract(direction.multiply(2.8));behind.setY(targetLocation.getY());
-                if(actor.getLocation().distanceSquared(targetLocation)<1.5)return;
-                moveToward(actor,behind,0.55);
+                Location actorLocation=actor.getLocation();
+                double distanceSquared=actorLocation.distanceSquared(targetLocation);
+                double distance=Math.sqrt(distanceSquared);
+                if(!PhantomMovement.needsStalkCorrection(distance,MIN_STALK_DISTANCE,MAX_STALK_DISTANCE))return;
+                if(distance<MIN_STALK_DISTANCE){
+                    Vector away=actorLocation.toVector().subtract(targetLocation.toVector()).setY(0);
+                    if(away.lengthSquared()<1.0E-6)away=targetLocation.getDirection().setY(0).multiply(-1);
+                    if(away.lengthSquared()<1.0E-6)away=new Vector(0,0,1);
+                    moveToward(actor,actorLocation.clone().add(away.normalize().multiply(2.0)),0.55);
+                }else{
+                    Vector direction=targetLocation.getDirection().setY(0).normalize();
+                    if(direction.lengthSquared()<0.01)direction=new Vector(0,0,1);
+                    Location behind=targetLocation.clone().subtract(direction.multiply(2.8));
+                    behind.setY(targetLocation.getY());
+                    moveToward(actor,behind,0.55);
+                }
             }else{
                 Location followPoint=targetLocation.clone().add(1.5,0,0);
                 if(actor.getLocation().distanceSquared(followPoint)>2.25)moveToward(actor,followPoint,0.65);
