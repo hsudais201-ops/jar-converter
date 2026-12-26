@@ -5,9 +5,9 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.Locale;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /** Dynamic per-phantom command, e.g. /sleepyhed follow Steve. */
 public final class PhantomActionCommand extends Command {
@@ -16,17 +16,16 @@ public final class PhantomActionCommand extends Command {
 
     public PhantomActionCommand(SecretPlayerPlugin plugin, String phantom) {
         super(phantom.toLowerCase(Locale.ROOT), "Control phantom " + phantom,
-                "/" + phantom + " <follow|stalk|goto|hold|stop>", java.util.List.of());
+                "/" + phantom + " <follow|stalk|stare|goto|hold|stop>", List.of());
         this.plugin = plugin;
         this.phantom = phantom;
     }
 
-
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (!sender.hasPermission("secretplayer.admin")) return List.of();
-        if (args.length == 1) return matching(List.of("follow", "stalk", "goto", "hold", "stop"), args[0]);
-        if (args.length == 2 && (args[0].equalsIgnoreCase("follow") || args[0].equalsIgnoreCase("stalk"))) {
+        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "goto", "hold", "stop"), args[0]);
+        if (args.length == 2 && List.of("follow", "stalk", "stare").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
@@ -54,12 +53,12 @@ public final class PhantomActionCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§e/" + label + " follow|stalk <player>, goto <x> <y> <z>, hold <item>, stop");
+            sender.sendMessage("§e/" + label + " follow|stalk|stare <player>, goto <x> <y> <z>, hold <item>, stop");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "follow", "stalk" -> {
-                if (!(sender instanceof Player executor) || args.length != 2) {
+            case "follow", "stalk", "stare" -> {
+                if (!(sender instanceof Player) || args.length != 2) {
                     sender.sendMessage("§cUsage: /" + label + " " + args[0] + " <player> (in-game only)");
                     return true;
                 }
@@ -68,8 +67,13 @@ public final class PhantomActionCommand extends Command {
                     sender.sendMessage("§cThat player is not online.");
                     return true;
                 }
-                plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
-                sender.sendMessage("§a" + phantom + " is now " + args[0].toLowerCase(Locale.ROOT) + "ing " + target.getName() + ".");
+                if (args[0].equalsIgnoreCase("stare")) {
+                    plugin.actors().stare(phantom, target);
+                } else {
+                    plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
+                }
+                sender.sendMessage("§a" + phantom + " is now " + args[0].toLowerCase(Locale.ROOT)
+                        + "ing " + target.getName() + ".");
             }
             case "goto" -> {
                 if (!(sender instanceof Player executor) || args.length != 4) {
@@ -108,9 +112,9 @@ public final class PhantomActionCommand extends Command {
             }
             case "stop" -> {
                 plugin.actors().stop(phantom);
-                sender.sendMessage("§eStopped " + phantom + "'s current movement task.");
+                sender.sendMessage("§eStopped " + phantom + "'s current behaviour.");
             }
-            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, goto, hold, or stop.");
+            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, stare, goto, hold, or stop.");
         }
         return true;
     }
