@@ -144,6 +144,7 @@ public final class PhantomActorService {
         stopTask(phantom);
         Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(4.0));
         ArmorStand actor=ensureActor(phantom,spawn);actor.teleport(spawn);face(actor,target.getLocation());
+        activeTargets.track(phantom,target.getUniqueId());
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             if(!target.isOnline()||!actor.isValid()||actor.getWorld()!=target.getWorld()){stopTask(phantom);return;}
             face(actor,target.getLocation());
