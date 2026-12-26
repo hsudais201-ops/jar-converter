@@ -1,0 +1,16 @@
+name: SecretPlayer
+version: 1.0.0
+main: com.vismp.secretplayer.SecretPlayerPlugin
+api-version: '1.21.4'
+authors: [Flame Labs]
+description: "Not everyone on the list is real."
+softdepend: [ProtocolLib, VisSMP]
+commands:
+  fake:
+    description: Manage SecretPlayer phantom identities.
+    usage: /fake <add|remove|list|auto>
+    permission: secretplayer.admin
+permissions:
+  secretplayer.admin:
+    description: Manage SecretPlayer phantoms.
+    default: op
