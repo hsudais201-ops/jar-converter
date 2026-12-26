@@ -6,6 +6,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -66,12 +67,18 @@ public final class HorrorEventService {
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
         Player target = candidates.get(random.nextInt(candidates.size()));
-        String phantom = phantoms.get(random.nextInt(phantoms.size()));
+        Collections.shuffle(phantoms, random);
+        int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
         PhantomScene scene = PhantomScene.randomBuiltIn();
-        if (plugin.actors().playScene(phantom, target, scene)) {
+        int started = 0;
+        for (int i = 0; i < phantomCount; i++) {
+            if (plugin.actors().playScene(phantoms.get(i), target, scene)) started++;
+        }
+        if (started > 0) {
             int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
             nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
-            plugin.getLogger().fine("Autopilot started scene '" + scene.id() + "' for " + target.getName() + ".");
+            plugin.getLogger().fine("Autopilot started scene '" + scene.id() + "' with " + started
+                    + " phantom(s) for " + target.getName() + ".");
         }
         nextEventAtMillis = now + nextDelayMillis();
     }
