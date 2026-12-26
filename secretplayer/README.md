@@ -13,11 +13,16 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
 - When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
 - Stalking resumes when the player looks away.
-- Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; cover-seeking and peek animations are not implemented.
+- Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is not implemented.
 - Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
-## Cover peek (1.4.7)\n- `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.\n- The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.\n- It returns to its original position after 30 ticks. It never places, breaks, or changes blocks. This is a bounded one-step peek, not pathfinding or persistent cover-seeking.\n\n## Requirements
+## Cover peek (1.4.7)
+- `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.
+- The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.
+- It returns to its original position after 30 ticks. It never places, breaks, or changes blocks. This is a bounded one-step peek, not pathfinding or persistent cover-seeking.
+
+## Requirements
 - Paper 1.21.4
 - Java 21
 - ProtocolLib 5.4.0 for fake Tab entries
@@ -43,13 +48,15 @@ Output: `target/SecretPlayer-1.4.7.jar`
     /fake auto max <1-3>
     /<phantom> follow <player>
     /<phantom> stalk <player>
-    /<phantom> stare <player>\n    /<phantom> peek <player>
+    /<phantom> stare <player>
+    /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
-    /all stare <player>\n    /all peek <player>
+    /all stare <player>
+    /all peek <player>
     /all hold <item>
     /all goto <x> <y> <z>
     /all stop
