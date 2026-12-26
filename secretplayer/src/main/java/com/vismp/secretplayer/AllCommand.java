@@ -136,7 +136,7 @@ public final class AllCommand extends Command {
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (!sender.hasPermission("secretplayer.admin")) return List.of();
-        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "hold", "goto", "stop"), args[0]);
+        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "hold", "scene", "goto", "stop"), args[0]);
         if (args.length == 2 && List.of("follow", "stalk", "stare", "peek").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
