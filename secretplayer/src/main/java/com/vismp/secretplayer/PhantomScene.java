@@ -1,0 +1,65 @@
+package com.vismp.secretplayer;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Immutable, Bukkit-independent description of a chained phantom scene.
+ * Runtime execution is deliberately handled by a later service so definitions
+ * can be validated and tested without loading a Minecraft server.
+ */
+public record PhantomScene(String id, List<Step> steps) {
+    public enum Action {
+        APPROACH_TARGET,
+        KNOCK,
+        WAIT,
+        LEAVE_SIGN,
+        VANISH
+    }
+
+    public record Step(Action action, int delayTicks, String text) {
+        public Step {
+            if (action == null) throw new IllegalArgumentException("action is required");
+            if (delayTicks < 0 || delayTicks > 12_000) {
+                throw new IllegalArgumentException("delayTicks must be between 0 and 12000");
+            }
+            if (text != null && text.length() > 80) {
+                throw new IllegalArgumentException("scene text cannot exceed 80 characters");
+            }
+            if (action == Action.LEAVE_SIGN && (text == null || text.isBlank())) {
+                throw new IllegalArgumentException("LEAVE_SIGN requires sign text");
+            }
+            if (action != Action.LEAVE_SIGN && text != null) {
+                throw new IllegalArgumentException("text is only valid for LEAVE_SIGN");
+            }
+        }
+    }
+
+    public PhantomScene {
+        if (id == null || !id.matches("[a-z][a-z0-9_]{1,31}")) {
+            throw new IllegalArgumentException("scene id must be 2-32 lowercase letters, digits, or underscores");
+        }
+        if (steps == null || steps.isEmpty() || steps.size() > 32) {
+            throw new IllegalArgumentException("scene must contain 1-32 steps");
+        }
+        steps = List.copyOf(steps);
+        if (steps.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("scene steps cannot contain null");
+        }
+        if (steps.get(steps.size() - 1).action() != Action.VANISH) {
+            throw new IllegalArgumentException("scene must end with VANISH");
+        }
+    }
+
+    /** Built-in, non-destructive scene definitions. */
+    public static Map<String, PhantomScene> builtIns() {
+        PhantomScene visitor = new PhantomScene("visitor", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.KNOCK, 10, null),
+                new Step(Action.WAIT, 40, null),
+                new Step(Action.LEAVE_SIGN, 0, "I was here."),
+                new Step(Action.VANISH, 20, null)
+        ));
+        return Map.of(visitor.id(), visitor);
+    }
+}
