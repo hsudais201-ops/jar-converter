@@ -82,7 +82,7 @@ public final class AllCommand extends Command {
                             || y < player.getWorld().getMinHeight() || y >= player.getWorld().getMaxHeight()) {
                         throw new NumberFormatException();
                     }
-                    if (!player.getWorld().getWorldBorder().isInside(x, z)) {
+                    if (!player.getWorld().getWorldBorder().isInside(new org.bukkit.Location(player.getWorld(), x, y, z))) {
                         sender.sendMessage("§cThat destination is outside the world border.");
                         return true;
                     }
