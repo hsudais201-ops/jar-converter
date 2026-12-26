@@ -40,8 +40,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - The watched-state transition is covered by unit tests. This improves presentation but does not add true player walking animation, skins, or pathfinding.
 
 ## Built-in visitor scene (scene foundation)
-- Run `/<phantom> scene visitor` in-game to start the built-in visitor sequence.
+- Run `/<phantom> scene visitor` or `/<phantom> scene knocker` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
+- A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
+- The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. Both scene names are tab-completed.
 - Sign placement is deliberately conservative: only exact air blocks with air above, solid support below, loaded chunks, and world-border clearance are considered. Existing blocks are never replaced. A Bukkit `BlockPlaceEvent` is fired so compatible protection plugins can deny placement; the plugin rechecks the target block before placing.
 - Plugin-owned signs carry a persistent marker. Unedited signs are removed after five minutes, when the behaviour is stopped, or during plugin shutdown. Marked signs are also cleaned on startup for already-loaded chunks and whenever their chunk loads after a restart. If a player edits the sign text, SecretPlayer relinquishes ownership and leaves the edited sign untouched.
 - Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence. Stopping also removes an unedited sign owned by that phantom.
@@ -90,4 +92,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, real door interaction, persistent cover-seeking, additional scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, additional scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
