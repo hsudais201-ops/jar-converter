@@ -10,8 +10,9 @@ class PhantomPeekTest {
         assertEquals(2,offsets.length);
         assertEquals(1.25,Math.abs(offsets[0].x()),0.0001);
         assertEquals(0.0,offsets[0].z(),0.0001);
-        assertEquals(0.0,offsets[1].x(),0.0001);
-        assertEquals(1.25,Math.abs(offsets[1].z()),0.0001);
+        assertEquals(1.25,Math.abs(offsets[1].x()),0.0001);
+        assertEquals(0.0,offsets[1].z(),0.0001);
+        assertEquals(0.0,offsets[0].x()+offsets[1].x(),0.0001);
     }
     @Test
     void handlesCoincidentHorizontalPositions() {
