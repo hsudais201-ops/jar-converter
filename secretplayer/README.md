@@ -53,6 +53,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - `autopilot.underground-depth-blocks` defaults to 8 (bounded internally to 4–32). A target at or above the local surface is outdoors; a target below it by less than the threshold is sheltered; deeper targets are underground.
 - This is deliberately a terrain-height heuristic, not room/house recognition: a deep building or mountain overhang may be classified as underground. The check does not load chunks, scan neighbouring chunks, or modify blocks.
 
+### Weather and time awareness
+- Autopilot now considers the target world's current weather and day cycle when choosing a built-in scene. Thunderstorms favour `knocker`/`visitor_twice`, rain favours `watcher`/`doorstep`, nighttime favours `watcher`/`visitor_twice`/`visitor`, and daytime favours `visitor`/`doorstep`.
+- Weather and time preferences are combined with the existing environment, isolation, and activity preferences; recent-scene avoidance and built-in fallback remain active.
+- Night is classified from Minecraft world time 13,000 (inclusive) to 23,000 (exclusive); other times are classified as day. Thunder takes precedence over rain.
+- The check reads the target world's current weather and time only. It does not change weather, time, blocks, or chunks. `autopilot.world-conditions-aware` documents the feature and defaults to true.
+
 ## Built-in visitor scene (scene foundation)
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
