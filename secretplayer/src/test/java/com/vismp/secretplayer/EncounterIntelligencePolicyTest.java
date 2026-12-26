@@ -29,7 +29,7 @@ class EncounterIntelligencePolicyTest {
         assertEquals(2.0, EncounterIntelligencePolicy.cooldownMultiplier(3));
     }
     @Test void familiarityDecaysInWholeIntervalsAndNeverBelowZero() {
-        assertEquals(2, EncounterIntelligencePolicy.decayedLevel(3, 1_000, 11_000, 5_000));
+        assertEquals(1, EncounterIntelligencePolicy.decayedLevel(3, 1_000, 11_000, 5_000));
         assertEquals(0, EncounterIntelligencePolicy.decayedLevel(1, 1_000, 100_000, 5_000));
         assertEquals(3, EncounterIntelligencePolicy.decayedLevel(3, 5_000, 4_000, 5_000));
     }
