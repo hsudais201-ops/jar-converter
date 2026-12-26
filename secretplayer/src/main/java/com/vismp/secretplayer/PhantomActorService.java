@@ -115,6 +115,19 @@ public final class PhantomActorService {
         watchedRetreats.put(actorKey,PhantomAwareness.remainingRetreats(remaining,moved));
     }
 
+    /** True when the target has a clear view of any nearby active phantom proxy. */
+    public boolean isTargetWatchingNearby(Player target, double radius) {
+        if (target == null || !target.isOnline() || !Double.isFinite(radius) || radius <= 0) return false;
+        double radiusSquared = radius * radius;
+        for (ArmorStand actor : actors.values()) {
+            if (actor == null || !actor.isValid() || !actor.isVisible()
+                    || actor.getWorld() != target.getWorld()) continue;
+            if (actor.getLocation().distanceSquared(target.getLocation()) > radiusSquared) continue;
+            if (isTargetWatching(target, actor)) return true;
+        }
+        return false;
+    }
+
     /** Briefly steps sideways from cover only when the destination is safe and exposes a clear view. */
     public boolean peek(String phantom,Player target){
         stopTask(phantom);
