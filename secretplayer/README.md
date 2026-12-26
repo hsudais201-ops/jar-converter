@@ -27,7 +27,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Cover-aware peek (1.5.1)
 - `/phantom peek <player>` and `/all peek <player>` evaluate up to 12 bounded side-and-forward offsets around the current cover position instead of always trying the same two sides.
 - Candidates must be in already-loaded chunks, inside the world border and height limits, have safe dry feet/head/floor space, avoid hazard blocks, have an unobstructed movement segment, and provide a clear view of the target.
-- A pure scoring policy prefers a viewing distance near 3.5 blocks and skips the six most recently used positions for that phantom. Equal scores use a stable coordinate tie-break; recent-position memory is bounded and cleared when the phantom behaviour stops or the plugin shuts down.
+- A pure scoring policy prefers a viewing distance near 3.5 blocks and skips the six most recently used positions for that phantom. Equal scores use a stable coordinate tie-break; recent-position memory is bounded and cleared when the phantom is removed or the plugin shuts down.
 - It returns to its original position after 30 ticks. It never places, breaks, or changes blocks, and never loads chunks. This is a bounded local cover peek, not persistent navigation or pathfinding.
 
 ## Target lifecycle safety (1.4.8)
