@@ -16,7 +16,7 @@ public final class PhantomActionCommand extends Command {
 
     public PhantomActionCommand(SecretPlayerPlugin plugin, String phantom) {
         super(phantom.toLowerCase(Locale.ROOT), "Control phantom " + phantom,
-                "/" + phantom + " <follow|stalk|stare|peek|goto|hold|stop>", List.of());
+                "/" + phantom + " <follow|stalk|stare|peek|goto|hold|scene|stop>", List.of());
         this.plugin = plugin;
         this.phantom = phantom;
     }
@@ -24,9 +24,12 @@ public final class PhantomActionCommand extends Command {
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (!sender.hasPermission("secretplayer.admin")) return List.of();
-        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "goto", "hold", "stop"), args[0]);
+        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "goto", "hold", "scene", "stop"), args[0]);
         if (args.length == 2 && List.of("follow", "stalk", "stare", "peek").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("scene")) {
+            return matching(PhantomScene.builtIns().keySet().stream().toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
             return matching(java.util.Arrays.stream(Material.values()).filter(Material::isItem)
@@ -53,7 +56,7 @@ public final class PhantomActionCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§e/" + label + " follow|stalk|stare|peek <player>, goto <x> <y> <z>, hold <item>, stop");
+            sender.sendMessage("§e/" + label + " follow|stalk|stare|peek <player>, goto <x> <y> <z>, hold <item>, scene <name>, stop");
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -114,6 +117,22 @@ public final class PhantomActionCommand extends Command {
                 }
                 plugin.actors().hold(phantom, material, executor.getLocation());
                 sender.sendMessage("§a" + phantom + " is now holding " + material.name().toLowerCase(Locale.ROOT) + ".");
+            }
+            case "scene" -> {
+                if (!(sender instanceof Player target) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /" + label + " scene <" + String.join("|", PhantomScene.builtIns().keySet()) + "> (in-game only)");
+                    return true;
+                }
+                PhantomScene scene = PhantomScene.builtIns().get(args[1].toLowerCase(Locale.ROOT));
+                if (scene == null) {
+                    sender.sendMessage("§cUnknown scene. Available: " + String.join(", ", PhantomScene.builtIns().keySet()));
+                    return true;
+                }
+                if (!plugin.actors().playScene(phantom, target, scene)) {
+                    sender.sendMessage("§cCould not start scene; check the target and phantom state.");
+                    return true;
+                }
+                sender.sendMessage("§aStarted scene '" + scene.id() + "' for " + phantom + ".");
             }
             case "stop" -> {
                 plugin.actors().stop(phantom);
