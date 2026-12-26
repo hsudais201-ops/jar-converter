@@ -69,7 +69,9 @@ public final class HorrorEventService {
         Player target = candidates.get(random.nextInt(candidates.size()));
         Collections.shuffle(phantoms, random);
         int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
-        PhantomScene scene = PhantomScene.randomBuiltIn();
+        PlayerActivityPolicy.Activity activity = plugin.activityTracker().activityOf(target, now);
+        String sceneId = PlayerActivityPolicy.chooseSceneId(activity, random);
+        PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
             if (plugin.actors().playScene(phantoms.get(i), target, scene)) started++;
@@ -77,8 +79,9 @@ public final class HorrorEventService {
         if (started > 0) {
             int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
             nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
-            plugin.getLogger().fine("Autopilot started scene '" + scene.id() + "' with " + started
-                    + " phantom(s) for " + target.getName() + ".");
+            plugin.getLogger().fine("Autopilot matched " + activity.name().toLowerCase(java.util.Locale.ROOT)
+                    + " activity with scene '" + scene.id() + "' for " + target.getName()
+                    + " using " + started + " phantom(s).");
         }
         nextEventAtMillis = now + nextDelayMillis();
     }
