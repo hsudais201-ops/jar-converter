@@ -11,6 +11,12 @@ class PhantomAwarenessTest {
  @Test void requiresLineOfSight() {
   assertFalse(PhantomAwareness.isLookingAt(0,0,1,0,1.6,0,0,1.6,5,false,30));
  }
+ @Test void stalkerIsHiddenWhileWatched() {
+  assertFalse(PhantomAwareness.shouldBeVisible(true));
+ }
+ @Test void stalkerReappearsWhenPlayerLooksAway() {
+  assertTrue(PhantomAwareness.shouldBeVisible(false));
+ }
  @Test void blockedRetreatDoesNotConsumeAttempt() {
   assertEquals(3,PhantomAwareness.remainingRetreats(3,false));
  }
