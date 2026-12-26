@@ -14,6 +14,13 @@ final class PhantomMovement {
         return distance < minimum || distance > maximum;
     }
 
+    static float yawToward(double dx,double dz) {
+        if (!Double.isFinite(dx) || !Double.isFinite(dz) || (Math.abs(dx)<1.0E-12 && Math.abs(dz)<1.0E-12)) {
+            throw new IllegalArgumentException("Direction must be finite and non-zero.");
+        }
+        return (float)Math.toDegrees(Math.atan2(-dx,dz));
+    }
+
     static Step step(double fromX, double fromY, double fromZ,
                      double toX, double toY, double toZ, double maxStep) {
         if (!Double.isFinite(maxStep) || maxStep <= 0
