@@ -10,7 +10,6 @@ import com.comphenix.protocol.wrappers.WrappedGameProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.lang.reflect.InvocationTargetException;
 import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.List;
@@ -50,7 +49,7 @@ public final class PhantomTabService {
             ));
             packet.getPlayerInfoDataLists().write(0, List.of(data));
             protocol.sendServerPacket(viewer, packet);
-        } catch (InvocationTargetException | RuntimeException exception) {
+        } catch (RuntimeException exception) {
             plugin.getLogger().log(Level.WARNING, "Could not add phantom Tab entry '" + name + "' for " + viewer.getName(), exception);
         }
     }
@@ -62,7 +61,7 @@ public final class PhantomTabService {
                 PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO_REMOVE);
                 packet.getUUIDLists().write(0, List.of(uuid));
                 protocol.sendServerPacket(viewer, packet);
-            } catch (InvocationTargetException | RuntimeException exception) {
+            } catch (RuntimeException exception) {
                 plugin.getLogger().log(Level.WARNING, "Could not remove phantom Tab entry '" + name + "' for " + viewer.getName(), exception);
             }
         }
