@@ -174,7 +174,7 @@ public final class PhantomActorService {
         PhantomScene.Step step = scene.steps().get(index);
         BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             sceneTasks.remove(key(phantom));
-            if (!target.isOnline() || !plugin.isEnabled() || !activeTargets.isTarget(phantom, target.getUniqueId())) {
+            if (!target.isOnline() || !plugin.isEnabled() || !activeTargets.matching(target.getUniqueId()).contains(key(phantom))) {
                 stopTask(phantom);
                 return;
             }
