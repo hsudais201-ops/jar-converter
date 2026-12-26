@@ -21,6 +21,23 @@ final class PhantomMovement {
         return (float)Math.toDegrees(Math.atan2(-dx,dz));
     }
 
+    /** Advances yaw along the shortest angular path without snapping. */
+    static float smoothYaw(float current,float target,float maxDegrees) {
+        if (!Float.isFinite(current)||!Float.isFinite(target)||!Float.isFinite(maxDegrees)||maxDegrees<=0) {
+            throw new IllegalArgumentException("Angles must be finite and maxDegrees positive.");
+        }
+        float delta=((target-current+540.0f)%360.0f)-180.0f;
+        return current+Math.max(-maxDegrees,Math.min(maxDegrees,delta));
+    }
+
+    /** Advances pitch toward its target without exceeding the configured turn rate. */
+    static float smoothPitch(float current,float target,float maxDegrees) {
+        if (!Float.isFinite(current)||!Float.isFinite(target)||!Float.isFinite(maxDegrees)||maxDegrees<=0) {
+            throw new IllegalArgumentException("Angles must be finite and maxDegrees positive.");
+        }
+        return current+Math.max(-maxDegrees,Math.min(maxDegrees,target-current));
+    }
+
     static Step step(double fromX, double fromY, double fromZ,
                      double toX, double toY, double toZ, double maxStep) {
         if (!Double.isFinite(maxStep) || maxStep <= 0
