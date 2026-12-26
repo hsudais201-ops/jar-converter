@@ -71,7 +71,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         } else {
             getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
-        getLogger().info("SecretPlayer 1.0.0 enabled with " + registry.names().size() + " phantom identity/identities.");
+        getLogger().info("SecretPlayer 1.1.0 enabled with " + registry.names().size() + " phantom identity/identities.");
     }
 
     @Override
@@ -89,6 +89,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         registry.recordJoined(joinedName);
         if (registry.remove(joinedName)) {
             if (tabService != null) tabService.hideFromAll(joinedName);
+            if (actors != null) actors.remove(joinedName);
             Bukkit.broadcastMessage("§e" + joinedName + " left the game");
         }
         saveState();
