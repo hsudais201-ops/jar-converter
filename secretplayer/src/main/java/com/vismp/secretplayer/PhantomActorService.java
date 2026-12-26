@@ -44,6 +44,8 @@ public final class PhantomActorService {
     private final Map<String,Integer> lookAwayUpdates=new HashMap<>();
     private final Map<String,Location> previousTargetLocations=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
+    private final Map<String,Location> coverDestinations=new HashMap<>();
+    private final Map<String,java.util.LinkedHashSet<String>> recentCoverPositions=new HashMap<>();
     private final Map<String,Location> sceneSigns=new HashMap<>();
     private final Map<String,BukkitTask> sceneSignTasks=new HashMap<>();
     private final NamespacedKey sceneSignKey;
@@ -69,6 +71,7 @@ public final class PhantomActorService {
                 watchedRetreats.remove(actorKey);
                 lookAwayUpdates.remove(actorKey);
                 previousTargetLocations.remove(actorKey);
+                coverDestinations.remove(actorKey);
                 setActorVisible(actor,true);
                 Location moved=targetLocation.clone().add(stalking?targetLocation.getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
                 if(safeMovementSpot(moved))actor.teleport(moved);else stopTask(phantom);return;
@@ -80,7 +83,11 @@ public final class PhantomActorService {
                         lookAwayUpdates.getOrDefault(actorKey, revealUpdates) + 1);
                 lookAwayUpdates.put(actorKey, lookAway);
                 setActorVisible(actor, PhantomBehaviourPolicy.shouldBeVisible(watched, lookAway, revealUpdates));
-                if(watched){retreatWhileWatched(actorKey,actor,targetLocation);return;}
+                if(watched){
+                    if(!seekCover(actorKey,actor,target))retreatWhileWatched(actorKey,actor,targetLocation);
+                    return;
+                }
+                coverDestinations.remove(actorKey);
                 watchedRetreats.remove(actorKey);
                 Location actorLocation=actor.getLocation();
                 double distanceSquared=actorLocation.distanceSquared(targetLocation);
@@ -125,6 +132,65 @@ public final class PhantomActorService {
         return PhantomAwareness.isLookingAt(look.getX(),look.getY(),look.getZ(),
             eye.getX(),eye.getY(),eye.getZ(),point.getX(),point.getY(),point.getZ(),
             target.hasLineOfSight(actor),LOOK_CONE_DEGREES);
+    }
+
+    /**
+     * While hidden, move toward a nearby safe position that blocks the target's view.
+     * Candidate search is a fixed 24-position ring and never loads chunks.
+     */
+    private boolean seekCover(String actorKey,ArmorStand actor,Player target){
+        Location targetEye=target.getEyeLocation();
+        Location destination=coverDestinations.get(actorKey);
+        if(destination!=null&&(destination.getWorld()!=actor.getWorld()
+                ||!safeMovementSpot(destination)||clearView(destination,targetEye))){
+            coverDestinations.remove(actorKey);
+            destination=null;
+        }
+        if(destination==null){
+            Location origin=actor.getLocation();
+            java.util.List<PhantomCoverPolicy.Candidate> candidates=new java.util.ArrayList<>();
+            double[] radii={2.5,4.0,5.5};
+            for(double radius:radii){
+                for(int direction=0;direction<8;direction++){
+                    double angle=(Math.PI*2.0*direction)/8.0;
+                    Location candidate=origin.clone().add(Math.cos(angle)*radius,0,Math.sin(angle)*radius);
+                    World world=candidate.getWorld();
+                    boolean loaded=world!=null&&world.isChunkLoaded(candidate.getBlockX() >> 4,candidate.getBlockZ() >> 4);
+                    boolean safe=loaded&&safeMovementSpot(candidate)&&!pathBlocked(origin,candidate);
+                    boolean rayAvailable=loaded&&lineChunksLoaded(candidate.clone().add(0,1.4,0),targetEye);
+                    boolean concealed=safe&&rayAvailable&&!clearView(candidate,targetEye);
+                    double distance=concealed?Math.sqrt(candidate.distanceSquared(target.getLocation())):Double.NaN;
+                    String position=coverPositionKey(candidate);
+                    boolean recent=recentCoverPositions.getOrDefault(actorKey,new java.util.LinkedHashSet<>()).contains(position);
+                    candidates.add(new PhantomCoverPolicy.Candidate(candidate.getX(),candidate.getZ(),
+                            distance,safe,concealed,recent));
+                }
+            }
+            PhantomCoverPolicy.Candidate selected=PhantomCoverPolicy.choose(candidates);
+            if(selected==null)return false;
+            destination=origin.clone();
+            destination.setX(selected.x());
+            destination.setZ(selected.z());
+            coverDestinations.put(actorKey,destination);
+            rememberCoverPosition(actorKey,destination);
+        }
+        if(actor.getLocation().distanceSquared(destination)<=0.20)return true;
+        if(!moveToward(actor,destination,0.55)){
+            coverDestinations.remove(actorKey);
+            return false;
+        }
+        return true;
+    }
+
+    private static String coverPositionKey(Location location){
+        return location.getWorld().getUID()+":"+location.getBlockX()+":"+location.getBlockY()+":"+location.getBlockZ();
+    }
+
+    private void rememberCoverPosition(String actorKey,Location location){
+        java.util.LinkedHashSet<String> recent=recentCoverPositions.computeIfAbsent(actorKey,k->new java.util.LinkedHashSet<>());
+        recent.remove(coverPositionKey(location));
+        recent.add(coverPositionKey(location));
+        while(recent.size()>6)recent.remove(recent.iterator().next());
     }
 
     private void retreatWhileWatched(String actorKey,ArmorStand actor,Location targetLocation){
@@ -426,13 +492,13 @@ public final class PhantomActorService {
         actor.getEquipment().setItemInMainHand(new ItemStack(material));return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);recentPeekPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
+    public void remove(String phantom){stopTask(phantom);recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
-        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();recentPeekPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -453,7 +519,7 @@ public final class PhantomActorService {
         if(location.getWorld()==null)return false;
         World world=location.getWorld();
         if(location.getY()<world.getMinHeight()||location.getY()>=world.getMaxHeight()-1
-                ||!world.getWorldBorder().isInside(location)||!location.getChunk().isLoaded())return false;
+                ||!world.getWorldBorder().isInside(location)||!world.isChunkLoaded(location.getBlockX() >> 4,location.getBlockZ() >> 4))return false;
         org.bukkit.block.Block feet=location.getBlock();
         org.bukkit.block.Block head=feet.getRelative(0,1,0);
         org.bukkit.block.Block floor=feet.getRelative(0,-1,0);
@@ -518,7 +584,7 @@ public final class PhantomActorService {
         cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
-        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);
+        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);coverDestinations.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
