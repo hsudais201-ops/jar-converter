@@ -36,7 +36,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Smooth turning and watched disappearance (1.5.0)
 - Movement-facing and target-looking rotations now advance toward their desired yaw/pitch with bounded angular changes instead of snapping instantly.
 - Yaw uses the shortest turn across the -180/180 degree boundary; pitch is independently rate-limited.
-- While stalking, a phantom becomes invisible when the target directly watches it and reappears after the target looks away. The Tab identity remains present; only the world ArmorStand proxy is hidden.
+- While stalking, a phantom and its visible nameplate disappear when the target directly watches it and reappear after the target looks away. The Tab identity remains present; only the world ArmorStand proxy is hidden. Visibility is restored when stalking stops or the target changes worlds.
 - The watched-state transition is covered by unit tests. This improves presentation but does not add true player walking animation, skins, or pathfinding.
 
 ## Requirements
