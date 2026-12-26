@@ -11,6 +11,18 @@ class PhantomAwarenessTest {
  @Test void requiresLineOfSight() {
   assertFalse(PhantomAwareness.isLookingAt(0,0,1,0,1.6,0,0,1.6,5,false,30));
  }
+ @Test void blockedRetreatDoesNotConsumeAttempt() {
+  assertEquals(3,PhantomAwareness.remainingRetreats(3,false));
+ }
+ @Test void successfulRetreatConsumesOneAttempt() {
+  assertEquals(2,PhantomAwareness.remainingRetreats(3,true));
+ }
+ @Test void retreatAttemptsNeverBecomeNegative() {
+  assertEquals(0,PhantomAwareness.remainingRetreats(0,true));
+ }
+ @Test void rejectsNegativeRetreatCount() {
+  assertThrows(IllegalArgumentException.class,()->PhantomAwareness.remainingRetreats(-1,true));
+ }
  @Test void rejectsInvalidVectorsAndCone() {
   assertFalse(PhantomAwareness.isLookingAt(0,0,0,0,0,0,0,0,1,true,30));
   assertFalse(PhantomAwareness.isLookingAt(Double.NaN,0,1,0,0,0,0,0,1,true,30));
