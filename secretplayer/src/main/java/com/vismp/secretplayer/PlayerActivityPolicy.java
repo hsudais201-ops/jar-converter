@@ -7,7 +7,7 @@ import java.util.random.RandomGenerator;
 
 /** Maps observed player activity to scenes that fit the situation. */
 public final class PlayerActivityPolicy {
-    public enum Activity { EXPLORING, MINING, BUILDING, RESTING, IDLE }
+    public enum Activity { EXPLORING, TRAVELLING, MINING, BUILDING, SLEEPING, EATING, USING_CONTAINER, RESTING, IDLE }
 
     private PlayerActivityPolicy() {}
 
@@ -15,9 +15,12 @@ public final class PlayerActivityPolicy {
         if (activity == null) activity = Activity.IDLE;
         return switch (activity) {
             case EXPLORING -> List.of("watcher", "visitor");
+            case TRAVELLING -> List.of("watcher", "visitor");
             case MINING -> List.of("knocker", "visitor_twice");
             case BUILDING -> List.of("doorstep", "visitor");
-            case RESTING -> List.of("watcher", "doorstep");
+            case SLEEPING, RESTING -> List.of("watcher", "doorstep");
+            case EATING -> List.of("visitor", "watcher");
+            case USING_CONTAINER -> List.of("knocker", "visitor_twice");
             case IDLE -> List.of("visitor", "watcher", "knocker");
         };
     }
