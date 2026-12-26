@@ -11,6 +11,7 @@ final class PhantomAwareness {
         if (ll<1.0E-9 || tl<1.0E-9) return false;
         return (lx*dx+ly*dy+lz*dz)/(ll*tl) >= Math.cos(Math.toRadians(coneDegrees));
     }
+    static boolean shouldBeVisible(boolean targetWatching) { return !targetWatching; }
     static int remainingRetreats(int remaining,boolean moved) {
         if (remaining < 0) throw new IllegalArgumentException("remaining must not be negative");
         return moved ? Math.max(0,remaining-1) : remaining;
