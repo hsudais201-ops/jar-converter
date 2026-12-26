@@ -89,7 +89,8 @@ public final class PhantomActorService {
                 if(watched){
                     if(!lastSeenActorLocations.containsKey(actorKey)){
                         lastSeenActorLocations.put(actorKey,actor.getLocation().clone());
-                        orbitSides.put(actorKey,(key(phantom).hashCode()&1)==0?1:-1);
+                        int previousSide=orbitSides.getOrDefault(actorKey,(key(phantom).hashCode()&1)==0?1:-1);
+                        orbitSides.put(actorKey,-previousSide);
                     }
                     if(!seekCover(actorKey,actor,target))retreatWhileWatched(actorKey,actor,targetLocation);
                     return;
@@ -202,7 +203,7 @@ public final class PhantomActorService {
         Location lastSeen=lastSeenActorLocations.get(actorKey);
         if(lastSeen==null)return false;
         if(lastSeen.getWorld()!=target.getWorld()){
-            lastSeenActorLocations.remove(actorKey);orbitSides.remove(actorKey);return false;
+            lastSeenActorLocations.remove(actorKey);return false;
         }
         Location targetLocation=target.getLocation();
         int side=orbitSides.getOrDefault(actorKey,1);
@@ -211,7 +212,7 @@ public final class PhantomActorService {
         Location orbit=targetLocation.clone();
         orbit.setX(point[0]);orbit.setZ(point[1]);orbit.setY(targetLocation.getY());
         if(actor.getLocation().distanceSquared(orbit)<=0.45*0.45){
-            lastSeenActorLocations.remove(actorKey);orbitSides.remove(actorKey);return false;
+            lastSeenActorLocations.remove(actorKey);return false;
         }
         if(!safeMovementSpot(orbit)||pathBlocked(actor.getLocation(),orbit)){
             lastSeenActorLocations.remove(actorKey);orbitSides.remove(actorKey);return false;
