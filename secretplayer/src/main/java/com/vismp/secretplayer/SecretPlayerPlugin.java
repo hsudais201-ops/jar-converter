@@ -9,6 +9,7 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -31,6 +32,9 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         loadState();
         actors = new PhantomActorService(this);
+        for (var world : Bukkit.getWorlds()) {
+            for (var chunk : world.getLoadedChunks()) actors.cleanupOwnedSigns(chunk);
+        }
         for (Player online : Bukkit.getOnlinePlayers()) {
             registry.recordJoined(online.getName());
             registry.remove(online.getName());
@@ -91,6 +95,11 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         }
         if (actors != null) actors.shutdown();
         saveState();
+    }
+
+    @EventHandler
+    public void onChunkLoad(ChunkLoadEvent event) {
+        if (actors != null) actors.cleanupOwnedSigns(event.getChunk());
     }
 
     @EventHandler
