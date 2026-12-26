@@ -34,6 +34,7 @@ The visible world proxy is currently a named ArmorStand. Follow/stalk reposition
 - `/all hold <item>` — equip all proxies with the selected item.
 - `/all goto <x> <y> <z>` — move all proxies to coordinates in the sender's world.
 - `/all stop` — stop all active phantom behaviour tasks.
+- `/calm` — available to every player; stops only phantoms currently stalking the command sender.
 
 Global controls require `secretplayer.admin` (default: operators). Coordinate moves reject non-finite values, invalid build height, and positions outside the world border.
 
@@ -51,12 +52,12 @@ From this directory:
 
     mvn --batch-mode clean verify
 
-Output: `target/SecretPlayer-1.3.0.jar`
+Output: `target/SecretPlayer-1.4.0.jar`
 
 ## Install
 
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.3.0.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.0.jar` in the server `plugins` folder.
 3. Start the server and review `plugins/SecretPlayer/config.yml`.
 4. Run `/fake add SleepyyHedd` as an operator.
 5. Try `/sleepyyhedd stare YourPlayerName` or `/all hold torch`.
@@ -83,9 +84,12 @@ Output: `target/SecretPlayer-1.3.0.jar`
     /all hold <item>
     /all goto <x> <y> <z>
     /all stop
+    /calm
 
 ## Not implemented yet
 
 The full specification still includes player-like NPCs and pathfinding, safe physical sign placement, block-by-block builds, doors, full stalk logic, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot behaviour, optional AI, and VisSMP Seeing Glass integration. The current `/fake auto` commands only store settings; autonomous behaviour is not active.
+
+The public `/calm` command does not require staff permission and only affects stalkers targeting the player who runs it.
 
 The proxy is experimental. Test on a copy of the world before installing on a live server.
