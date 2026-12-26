@@ -2,6 +2,7 @@ package com.vismp.secretplayer;
 
 import org.junit.jupiter.api.Test;
 
+import java.util.List;
 import java.util.Random;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -19,13 +20,13 @@ class PlayerActivityPolicyTest {
 
     @Test
     void miningPrefersKnockingScenes() {
-        assertEquals(java.util.List.of("knocker", "visitor_twice"),
+        assertEquals(List.of("knocker", "visitor_twice"),
                 PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.MINING));
     }
 
     @Test
     void restingPrefersQuietScenes() {
-        assertEquals(java.util.List.of("watcher", "doorstep"),
+        assertEquals(List.of("watcher", "doorstep"),
                 PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.RESTING));
     }
 
@@ -40,8 +41,34 @@ class PlayerActivityPolicyTest {
     }
 
     @Test
+    void avoidsRecentSceneWhenAnotherPreferredSceneExists() {
+        for (int i = 0; i < 100; i++) {
+            String id = PlayerActivityPolicy.chooseSceneId(PlayerActivityPolicy.Activity.MINING,
+                    List.of("knocker"), new Random(i));
+            assertEquals("visitor_twice", id);
+        }
+    }
+
+    @Test
+    void fallsBackToNonRecentBuiltInsWhenAllPreferredScenesWereRecent() {
+        for (int i = 0; i < 100; i++) {
+            String id = PlayerActivityPolicy.chooseSceneId(PlayerActivityPolicy.Activity.MINING,
+                    List.of("knocker", "visitor_twice"), new Random(i));
+            assertTrue(PhantomScene.builtIns().containsKey(id));
+            assertFalse(List.of("knocker", "visitor_twice").contains(id));
+        }
+    }
+
+    @Test
+    void allScenesRecentFallsBackToPreferredPool() {
+        String id = PlayerActivityPolicy.chooseSceneId(PlayerActivityPolicy.Activity.IDLE,
+                PhantomScene.builtIns().keySet(), new Random(1));
+        assertTrue(PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.IDLE).contains(id));
+    }
+
+    @Test
     void requiresRandomSource() {
         assertThrows(IllegalArgumentException.class,
-                () -> PlayerActivityPolicy.chooseSceneId(PlayerActivityPolicy.Activity.IDLE, null));
+                () -> PlayerActivityPolicy.chooseSceneId(PlayerActivityPolicy.Activity.IDLE, List.of(), null));
     }
 }
