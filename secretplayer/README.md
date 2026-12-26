@@ -52,12 +52,12 @@ From this directory:
 
     mvn --batch-mode clean verify
 
-Output: `target/SecretPlayer-1.4.0.jar`
+Output: `target/SecretPlayer-1.4.1.jar`
 
 ## Install
 
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.0.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.1.jar` in the server `plugins` folder.
 3. Start the server and review `plugins/SecretPlayer/config.yml`.
 4. Run `/fake add SleepyyHedd` as an operator.
 5. Try `/sleepyyhedd stare YourPlayerName` or `/all hold torch`.
