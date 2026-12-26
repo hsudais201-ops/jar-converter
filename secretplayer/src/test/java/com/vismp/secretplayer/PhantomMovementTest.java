@@ -27,6 +27,14 @@ class PhantomMovementTest {
     }
 
     @Test
+    void facesTheDirectionOfTravelUsingMinecraftYawConvention() {
+        assertEquals(-90.0f, PhantomMovement.yawToward(1, 0), 0.0001f);
+        assertEquals(0.0f, PhantomMovement.yawToward(0, 1), 0.0001f);
+        assertEquals(180.0f, Math.abs(PhantomMovement.yawToward(0, -1)), 0.0001f);
+        assertThrows(IllegalArgumentException.class, () -> PhantomMovement.yawToward(0, 0));
+    }
+
+    @Test
     void takesOnlyConfiguredStepTowardDistantDestination() {
         PhantomMovement.Step step = PhantomMovement.step(0, 0, 0, 3, 0, 4, 0.5);
         assertEquals(0.3, step.x(), 0.0001);
