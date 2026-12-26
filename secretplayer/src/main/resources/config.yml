@@ -11,6 +11,9 @@ autopilot:
   min-interval-seconds: 600
   max-interval-seconds: 1200
   player-cooldown-seconds: 900
+  # Recent player actions used to tailor scene choice.
+  activity-memory-seconds: 180
+  movement-sample-seconds: 5
 tab-list:
   enabled: true
   display-name-prefix: ""
