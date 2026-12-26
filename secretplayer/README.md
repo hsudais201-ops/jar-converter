@@ -1,83 +1,51 @@
 # SecretPlayer
-
 **Not everyone on the list is real.**
 
 Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
 
 ## Implemented
-
-### Stage 1 — phantom identities
-- Persistent phantom name registry (default maximum: 10).
-- Validates Minecraft usernames (3–16 letters, numbers, underscores).
-- Rejects names used by current players, previously joined players, and known server/plugin commands.
+- Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
-- ProtocolLib 5.4.0 player-info packets create client-side Tab entries. These are not Bukkit Player objects and do not increase the real online-player count.
-- Fake join/leave chat announcements.
-- Tab entries restored for joining players and removed when the plugin shuts down.
+- Dynamic per-phantom commands: follow, stalk, stare, goto, hold, stop; global `/all` controls; public `/calm`.
+- Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
-### Stage 2 — phantom proxy controls
-Each phantom gets a dynamic command named after it. For example, after `/fake add SleepyyHedd`, staff can use:
-- `/sleepyyhedd follow <player>`
-- `/sleepyyhedd stalk <player>`
-- `/sleepyyhedd stare <player>`
-- `/sleepyyhedd goto <x> <y> <z>`
-- `/sleepyyhedd hold <item>`
-- `/sleepyyhedd stop`
-- Tab completion for actions, online targets, and item materials.
-
-The visible world proxy is currently a named ArmorStand. Follow/stalk move it in bounded small steps and check the path at two body heights before each step; a detected solid-block obstruction pauses that movement update instead of teleporting through the block. This is a conservative ray-trace guard, **not full collision-aware navigation or pathfinding**. Stalking pauses while the target stands still. Stare keeps the proxy in place and turns it toward the selected player. Follow/stalk safely handle a target changing worlds by repositioning directly in the new world. These proxies are **not** real player NPCs and have no player skin.
-
-### Global controls
-- `/all follow <player>` — all phantoms follow one online player.
-- `/all stalk <player>` — all phantoms stalk one online player.
-- `/all stare <player>` — all phantoms face one online player.
-- `/all hold <item>` — equip all proxies with the selected item.
-- `/all goto <x> <y> <z>` — move all proxies to coordinates in the sender's world.
-- `/all stop` — stop all active phantom behaviour tasks.
-- `/calm` — available to every player; stops only phantoms currently stalking the command sender.
-
-Staff controls require `secretplayer.admin` (default: operators). The `/calm` command is intentionally public. Coordinate moves reject non-finite values, invalid build height, and positions outside the world border.
+## Stalk awareness (1.4.4)
+- During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
+- When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
+- Stalking resumes when the player looks away.
+- Retreat uses the same obstruction guard. This is geometric look detection, not AI perception; cover-seeking and peek animations are not implemented.
+- Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
 ## Requirements
-
 - Paper 1.21.4
 - Java 21
-- ProtocolLib 5.4.0 for phantom Tab entries
+- ProtocolLib 5.4.0 for fake Tab entries
 
 Without ProtocolLib, identity storage and world proxy commands can still load, but phantom Tab display is unavailable.
 
 ## Build
-
-From this directory:
-
-    mvn --batch-mode clean verify
-
-Output: `target/SecretPlayer-1.4.3.jar`
+Run `mvn --batch-mode clean verify` from this directory.
+Output: `target/SecretPlayer-1.4.4.jar`
 
 ## Install
-
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.3.jar` in the server `plugins` folder.
-3. Start the server and review `plugins/SecretPlayer/config.yml`.
-4. Run `/fake add SleepyyHedd` as an operator.
-5. Try `/sleepyyhedd stare YourPlayerName` or `/all hold torch`.
+2. Put `SecretPlayer-1.4.4.jar` in the server `plugins` folder.
+3. Run `/fake add SleepyyHedd` as operator.
+4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
 ## Commands
-
     /fake add <name|amount>
     /fake remove <name|all>
     /fake list
     /fake auto on
     /fake auto off
     /fake auto max <1-3>
-
     /<phantom> follow <player>
     /<phantom> stalk <player>
     /<phantom> stare <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
     /<phantom> stop
-
     /all follow <player>
     /all stalk <player>
     /all stare <player>
@@ -86,10 +54,5 @@ Output: `target/SecretPlayer-1.4.3.jar`
     /all stop
     /calm
 
-## Not implemented yet
-
-The full specification still includes player-like NPCs and pathfinding, safe physical sign placement, block-by-block builds, doors, full stalk logic, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot behaviour, optional AI, and VisSMP Seeing Glass integration. The current `/fake auto` commands only store settings; autonomous behaviour is not active.
-
-The public `/calm` command does not require staff permission and only affects stalkers targeting the player who runs it.
-
-The proxy is experimental. Test on a copy of the world before installing on a live server.
+## Not implemented
+Player-like NPCs/pathfinding, safe signs/builds, doors, cover-seeking/peek animations, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
