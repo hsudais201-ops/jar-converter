@@ -50,7 +50,9 @@ public final class PhantomActorService {
                 if(safeMovementSpot(moved))actor.teleport(moved);else stopTask(phantom);return;
             }
             if(stalking){
-                if(isTargetWatching(target,actor)){retreatWhileWatched(actorKey,actor,targetLocation);return;}
+                boolean watched=isTargetWatching(target,actor);
+                actor.setVisible(PhantomAwareness.shouldBeVisible(watched));
+                if(watched){retreatWhileWatched(actorKey,actor,targetLocation);return;}
                 watchedRetreats.remove(actorKey);
                 Location actorLocation=actor.getLocation();
                 double distanceSquared=actorLocation.distanceSquared(targetLocation);
