@@ -183,9 +183,9 @@ public final class PhantomActorService {
         PhantomPeek.Candidate selected=PhantomPeek.choose(candidates);
         if(selected==null)return false;
         Location chosen=origin.clone().setX(selected.x()).setZ(selected.z());
-        rememberPeekPosition(phantom,chosen);
         final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,origin):existing;
         if(!actor.teleport(chosen))return false;
+        rememberPeekPosition(phantom,chosen);
         face(actor,target.getLocation());
         BukkitTask task=Bukkit.getScheduler().runTaskLater(plugin,()->{
             if(actor.isValid()&&actor.getWorld()==origin.getWorld()&&safePeekSpot(origin))actor.teleport(origin);
@@ -423,7 +423,7 @@ public final class PhantomActorService {
         actor.getEquipment().setItemInMainHand(new ItemStack(material));return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
+    public void remove(String phantom){stopTask(phantom);recentPeekPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
@@ -500,7 +500,7 @@ public final class PhantomActorService {
         cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
-        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);recentPeekPositions.remove(k);
+        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
