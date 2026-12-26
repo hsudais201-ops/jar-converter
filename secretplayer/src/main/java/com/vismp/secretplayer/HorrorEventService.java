@@ -18,6 +18,7 @@ public final class HorrorEventService {
     private static final long EMPTY_RETRY_MILLIS = 30_000L;
     private final SecretPlayerPlugin plugin;
     private final Map<UUID, Long> nextAllowedAt = new HashMap<>();
+    private final Map<UUID, List<String>> recentScenes = new HashMap<>();
     private BukkitTask task;
     private long nextEventAtMillis;
 
@@ -38,10 +39,14 @@ public final class HorrorEventService {
             task = null;
         }
         nextAllowedAt.clear();
+        recentScenes.clear();
     }
 
     public void forget(Player player) {
-        if (player != null) nextAllowedAt.remove(player.getUniqueId());
+        if (player != null) {
+            nextAllowedAt.remove(player.getUniqueId());
+            recentScenes.remove(player.getUniqueId());
+        }
     }
 
     private void tick() {
@@ -70,13 +75,15 @@ public final class HorrorEventService {
         Collections.shuffle(phantoms, random);
         int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
         PlayerActivityPolicy.Activity activity = plugin.activityTracker().activityOf(target, now);
-        String sceneId = PlayerActivityPolicy.chooseSceneId(activity, random);
+        String sceneId = PlayerActivityPolicy.chooseSceneId(activity,
+                recentScenes.getOrDefault(target.getUniqueId(), List.of()), random);
         PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
             if (plugin.actors().playScene(phantoms.get(i), target, scene)) started++;
         }
         if (started > 0) {
+            rememberScene(target, sceneId);
             int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
             nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
             plugin.getLogger().fine("Autopilot matched " + activity.name().toLowerCase(java.util.Locale.ROOT)
@@ -84,6 +91,15 @@ public final class HorrorEventService {
                     + " using " + started + " phantom(s).");
         }
         nextEventAtMillis = now + nextDelayMillis();
+    }
+
+    private void rememberScene(Player target, String sceneId) {
+        int historyLimit = boundedConfig("autopilot.recent-scene-history", 2, 0, 4);
+        if (historyLimit == 0) return;
+        List<String> history = recentScenes.computeIfAbsent(target.getUniqueId(), ignored -> new ArrayList<>());
+        history.remove(sceneId);
+        history.add(0, sceneId);
+        while (history.size() > historyLimit) history.remove(history.size() - 1);
     }
 
     private long nextDelayMillis() {
