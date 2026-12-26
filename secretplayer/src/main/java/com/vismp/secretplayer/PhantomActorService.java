@@ -28,6 +28,7 @@ public final class PhantomActorService {
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,Integer> watchedRetreats=new HashMap<>();
     private final StalkTargetRegistry stalkTargets=new StalkTargetRegistry();
+    private final PhantomTargetRegistry activeTargets=new PhantomTargetRegistry();
 
     public PhantomActorService(JavaPlugin plugin){this.plugin=plugin;}
 
@@ -37,6 +38,7 @@ public final class PhantomActorService {
         initial.add(stalking?target.getLocation().getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
         ArmorStand actor=ensureActor(phantom,initial);
         actor.teleport(initial);
+        activeTargets.track(phantom,target.getUniqueId());
         if(stalking) stalkTargets.track(phantom,target.getUniqueId());
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             String actorKey=key(phantom);
@@ -148,7 +150,7 @@ public final class PhantomActorService {
         },1L,5L);
         tasks.put(key(phantom),task);return true;
     }
-    public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}
+    public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}\n\n    /** Stops every persistent behaviour assigned to a player who died or disconnected. */\n    public int stopTarget(java.util.UUID targetId){\n        Set<String> assigned=activeTargets.matching(targetId);\n        for(String phantom:assigned)stopTask(phantom);\n        return assigned.size();\n    }
     public boolean goTo(String phantom,World world,double x,double y,double z){
         Location dest=new Location(world,x,y,z);
         if(y<world.getMinHeight()||y>=world.getMaxHeight()||!world.getWorldBorder().isInside(dest))return false;
@@ -164,7 +166,7 @@ public final class PhantomActorService {
     public void remove(String phantom){stopTask(phantom);ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
-        for(BukkitTask t:tasks.values())t.cancel();tasks.clear();watchedRetreats.clear();stalkTargets.clearAll();
+        for(BukkitTask t:tasks.values())t.cancel();tasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private static boolean moveToward(ArmorStand actor,Location destination,double maxStep){
@@ -199,7 +201,7 @@ public final class PhantomActorService {
     }
     private void stopTask(String phantom){
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
-        watchedRetreats.remove(k);stalkTargets.clear(k);
+        watchedRetreats.remove(k);stalkTargets.clear(k);activeTargets.clear(k);
     }
     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
 }
