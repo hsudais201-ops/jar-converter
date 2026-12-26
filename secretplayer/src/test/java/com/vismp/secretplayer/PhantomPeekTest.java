@@ -15,6 +15,17 @@ class PhantomPeekTest {
         assertEquals(0.0,offsets[0].x()+offsets[1].x(),0.0001);
     }
     @Test
+    void diagonalOffsetsRemainPerpendicularAndBounded() {
+        PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(1,2,4,6,2.0);
+        for(PhantomPeek.Offset offset:offsets){
+            assertEquals(0.0,3*offset.x()+4*offset.z(),0.0001);
+            assertEquals(2.0,Math.hypot(offset.x(),offset.z()),0.0001);
+        }
+        assertEquals(0.0,offsets[0].x()+offsets[1].x(),0.0001);
+        assertEquals(0.0,offsets[0].z()+offsets[1].z(),0.0001);
+    }
+
+    @Test
     void handlesCoincidentHorizontalPositions() {
         PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(2,3,2,3,1);
         assertEquals(2,offsets.length);
