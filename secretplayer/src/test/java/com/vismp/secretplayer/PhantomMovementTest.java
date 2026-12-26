@@ -6,6 +6,27 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class PhantomMovementTest {
     @Test
+    void keepsStalkerInsideDistanceBand() {
+        assertFalse(PhantomMovement.needsStalkCorrection(2.8, 2.1, 3.6));
+        assertFalse(PhantomMovement.needsStalkCorrection(2.1, 2.1, 3.6));
+        assertFalse(PhantomMovement.needsStalkCorrection(3.6, 2.1, 3.6));
+    }
+
+    @Test
+    void correctsStalkerWhenTooCloseOrTooFar() {
+        assertTrue(PhantomMovement.needsStalkCorrection(1.9, 2.1, 3.6));
+        assertTrue(PhantomMovement.needsStalkCorrection(4.0, 2.1, 3.6));
+    }
+
+    @Test
+    void rejectsInvalidStalkDistanceBands() {
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomMovement.needsStalkCorrection(Double.NaN, 2.1, 3.6));
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomMovement.needsStalkCorrection(2.5, 3.6, 2.1));
+    }
+
+    @Test
     void takesOnlyConfiguredStepTowardDistantDestination() {
         PhantomMovement.Step step = PhantomMovement.step(0, 0, 0, 3, 0, 4, 0.5);
         assertEquals(0.3, step.x(), 0.0001);
