@@ -238,6 +238,8 @@ public final class PhantomActorService {
     private void stopTask(String phantom){
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         watchedRetreats.remove(k);stalkTargets.clear(k);activeTargets.clear(k);
+        ArmorStand actor=actors.get(k);
+        if(actor!=null&&actor.isValid())actor.setVisible(PhantomAwareness.shouldBeVisible(false));
     }
     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
 }
