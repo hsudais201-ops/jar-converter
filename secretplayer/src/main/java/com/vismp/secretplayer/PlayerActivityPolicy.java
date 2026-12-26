@@ -1,5 +1,7 @@
 package com.vismp.secretplayer;
 
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.random.RandomGenerator;
 
@@ -20,9 +22,26 @@ public final class PlayerActivityPolicy {
         };
     }
 
-    public static String chooseSceneId(Activity activity, RandomGenerator random) {
+    /**
+     * Selects from activity-matched scenes while avoiding recent scenes where possible.
+     * If every preferred scene is recent, it falls back to any non-recent built-in scene.
+     */
+    public static String chooseSceneId(Activity activity, Collection<String> recentSceneIds,
+                                       RandomGenerator random) {
         if (random == null) throw new IllegalArgumentException("random is required");
-        List<String> candidates = preferredScenes(activity);
+        List<String> recent = recentSceneIds == null ? List.of() : List.copyOf(recentSceneIds);
+        List<String> preferred = preferredScenes(activity);
+        List<String> candidates = preferred.stream().filter(id -> !recent.contains(id)).toList();
+        if (candidates.isEmpty()) {
+            candidates = PhantomScene.builtIns().keySet().stream()
+                    .filter(id -> !recent.contains(id)).sorted().toList();
+        }
+        if (candidates.isEmpty()) candidates = preferred;
         return candidates.get(random.nextInt(candidates.size()));
+    }
+
+    /** Backward-compatible selection without repeat history. */
+    public static String chooseSceneId(Activity activity, RandomGenerator random) {
+        return chooseSceneId(activity, new ArrayList<>(), random);
     }
 }
