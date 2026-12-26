@@ -27,6 +27,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - The plugin tracks target UUIDs rather than player names, so name changes do not confuse cleanup.
 - `/calm` remains limited to phantoms stalking the player who runs it.
 
+## Movement safety and facing (1.4.9)
+- Follow, stalk, and watched-retreat steps now turn the proxy toward its horizontal direction of travel instead of retaining an unrelated yaw.
+- Before a movement step, feet and head space must be passable and dry, the floor must be solid, the destination must be inside the world border and height limits, and the destination chunk must already be loaded.
+- Hazard blocks (lava, fire, magma, campfires, cactus, berry bushes, and powder snow) are rejected at the feet/head/floor position. Movement ray traces now treat fluids as obstructions.
+- Unsafe or obstructed steps are skipped; cross-world follow only teleports when its destination passes the same safety checks. This is a conservative local movement guard, not full pathfinding or entity collision simulation.
+
 ## Requirements
 - Paper 1.21.4
 - Java 21
