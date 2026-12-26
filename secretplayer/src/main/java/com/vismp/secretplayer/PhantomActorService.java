@@ -171,7 +171,7 @@ public final class PhantomActorService {
         },1L,5L);
         tasks.put(key(phantom),task);return true;
     }
-    /** Runs a validated built-in scene. Scene actions never modify world blocks. */
+    /** Runs a validated built-in scene. The only world change is its guarded, temporary, plugin-owned clue sign. */
     public boolean playScene(String phantom, Player target, PhantomScene scene) {
         if (target == null || !target.isOnline() || scene == null || !plugin.isEnabled()) return false;
         stopTask(phantom);
