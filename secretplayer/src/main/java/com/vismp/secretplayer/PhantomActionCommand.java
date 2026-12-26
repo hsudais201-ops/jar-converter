@@ -84,7 +84,10 @@ public final class PhantomActionCommand extends Command {
                             || y < executor.getWorld().getMinHeight() || y >= executor.getWorld().getMaxHeight()) {
                         throw new NumberFormatException();
                     }
-                    plugin.actors().goTo(phantom, executor.getWorld(), x, y, z);
+                    if (!plugin.actors().goTo(phantom, executor.getWorld(), x, y, z)) {
+                        sender.sendMessage("§cThat destination is outside the world border or build height.");
+                        return true;
+                    }
                     sender.sendMessage("§a" + phantom + " moved to " + x + " " + y + " " + z + ".");
                 } catch (NumberFormatException exception) {
                     sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
