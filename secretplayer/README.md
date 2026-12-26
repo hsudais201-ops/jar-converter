@@ -6,7 +6,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Implemented
 - Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
-- Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, stop; global `/all` controls; public `/calm`.
+- Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, scene, stop; global `/all` controls; public `/calm`.
 - Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
 ## Stalk awareness (1.4.8)
@@ -39,6 +39,13 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - While stalking, a phantom and its visible nameplate disappear when the target directly watches it and reappear after the target looks away. The Tab identity remains present; only the world ArmorStand proxy is hidden. Visibility is restored when stalking stops or the target changes worlds.
 - The watched-state transition is covered by unit tests. This improves presentation but does not add true player walking animation, skins, or pathfinding.
 
+## Built-in visitor scene (scene foundation)
+- Run `/<phantom> scene visitor` in-game to start the built-in visitor sequence.
+- It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, displays the line `I was here.` as a temporary floating nameplate, then removes its world proxy. The fake Tab identity remains registered.
+- Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence.
+- Scene definitions are immutable and validate action order, timing bounds, and note text. The first scene is a foundation, not the full scene editor/catalog.
+- **The note is currently floating text, not a placed sign block.** Scene actions do not place, break, or modify world blocks. A physical sign system with safe placement and rollback remains future work.
+
 ## Requirements
 - Paper 1.21.4
 - Java 21
@@ -69,6 +76,7 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
+    /<phantom> scene <visitor>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
@@ -80,4 +88,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe signs/builds, doors, persistent cover-seeking, scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe signs/builds, real door interaction, persistent cover-seeking, additional scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
