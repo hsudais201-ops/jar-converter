@@ -22,6 +22,19 @@ class PhantomSceneTest {
     }
 
     @Test
+    void knockerSceneHasTwoKnocksWithAWaitBetweenThem() {
+        PhantomScene scene = PhantomScene.builtIns().get("knocker");
+        assertNotNull(scene);
+        assertEquals(List.of(
+                PhantomScene.Action.APPROACH_TARGET,
+                PhantomScene.Action.KNOCK,
+                PhantomScene.Action.WAIT,
+                PhantomScene.Action.KNOCK,
+                PhantomScene.Action.VANISH
+        ), scene.steps().stream().map(PhantomScene.Step::action).toList());
+    }
+
+    @Test
     void builtInCatalogIsImmutable() {
         assertThrows(UnsupportedOperationException.class,
                 () -> PhantomScene.builtIns().put("other", PhantomScene.builtIns().get("visitor")));
