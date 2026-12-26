@@ -1,45 +1,53 @@
 # SecretPlayer
 
-**“Not everyone on the list is real.”**
+**Not everyone on the list is real.**
 
-A standalone Paper plugin for the VisSMP ARG. SecretPlayer targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional; the Stage 1 foundation does not require VisSMP.
+Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
 
-## Stage 1 scope
+## Implemented
 
-- Persistent phantom identity registry (default maximum: 10).
-- Minecraft username validation (3–16 letters, numbers, underscores).
-- Rejects names used by current players, previously joined players, and known plugin/server commands.
+### Stage 1 — phantom identities
+- Persistent phantom name registry (default maximum: 10).
+- Validates Minecraft usernames (3–16 letters, numbers, underscores).
+- Rejects names used by current players, previously joined players, and known server/plugin commands.
 - /fake add <name|amount>, /fake remove <name|all>, /fake list.
-- /fake auto on|off|max <1-3> setting persistence. The behavior engine is not implemented in this stage.
-- ProtocolLib player-info packets create client-side Tab entries. These entries are not Bukkit Player objects and do not increase the real online-player count.
-- Fake join and leave chat announcements when a phantom is added or removed.
-- Tab entries are restored for joining players and removed when the plugin shuts down.
+- ProtocolLib 5.4.0 player-info packets create client-side Tab entries. These are not Bukkit Player objects and do not increase the real online-player count.
+- Fake join/leave chat announcements.
+- Tab entries restored for joining players and removed when the plugin shuts down.
+
+### Stage 2 — first individual controls
+Each phantom gets a dynamic command named after it. For example, after /fake add SleepyyHedd, staff can use:
+- /sleepyyhedd follow <player> — keeps a visible proxy near the target.
+- /sleepyyhedd stalk <player> — keeps a visible proxy behind the target.
+- /sleepyyhedd goto <x> <y> <z> — moves the proxy in the command sender's world.
+- /sleepyyhedd hold <item> — equips the proxy with an item.
+- /sleepyyhedd stop — stops its active movement task.
+- Tab completion is available for actions, online targets, and item materials.
+
+**Important technical boundary:** Stage 2 currently uses a named ArmorStand as a visible world proxy. It is not a real player NPC, does not use player skins, and does not yet walk with pathfinding. Follow/stalk reposition the proxy by teleporting it periodically. This is an early behaviour slice, not the finished phantom AI.
 
 ## Requirements
-
 - Paper 1.21.4
 - Java 21
-- ProtocolLib 5.4.0 installed on the server for phantom Tab entries
+- ProtocolLib 5.4.0 for phantom Tab entries
 
-Without ProtocolLib, the plugin loads and stores identities but logs that Tab packet display is unavailable.
+Without ProtocolLib, identity storage and world proxy commands can still load, but phantom Tab display is unavailable.
 
 ## Build
+From this directory run:
 
-From this directory, run:
+    mvn --batch-mode clean verify
 
-    mvn test package
-
-Output: target/SecretPlayer-1.0.0.jar
+Output: target/SecretPlayer-1.1.0.jar
 
 ## Install
-
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put SecretPlayer-1.0.0.jar in the server plugins folder.
-3. Start the server; review plugins/SecretPlayer/config.yml.
+2. Put SecretPlayer-1.1.0.jar in the server plugins folder.
+3. Start the server and review plugins/SecretPlayer/config.yml.
 4. Run /fake add SleepyyHedd as an operator.
+5. Try /sleepyyhedd follow YourPlayerName or /sleepyyhedd hold torch.
 
-## Commands
-
+## Staff commands
     /fake add <name|amount>
     /fake remove <name|all>
     /fake list
@@ -47,8 +55,14 @@ Output: target/SecretPlayer-1.0.0.jar
     /fake auto off
     /fake auto max <1-3>
 
-## Honest stage boundary
+Per-phantom commands:
+    /<phantom> follow <player>
+    /<phantom> stalk <player>
+    /<phantom> goto <x> <y> <z>
+    /<phantom> hold <item>
+    /<phantom> stop
 
-This is the clean Stage 1 foundation, not the complete horror system. Physical NPC movement, doors, signs, held items, stalking, per-phantom action commands, scenes, jumpscares, crash-safe inventory recovery, 300 actions, AI, and VisSMP Seeing Glass integration are not implemented yet. Autopilot settings are stored, but autonomous behavior is not active. Those features are staged after the registry and Tab foundation is verified.
+## Not implemented yet
+The complete specification still includes safe sign writing/building, doors, player-like NPCs and pathfinding, full stalk logic, scenes, the 300-action catalogue, /all, jumpscares with crash-safe inventory recovery, autopilot behaviour, optional AI, and VisSMP Seeing Glass integration. The current /fake auto commands only store settings; autonomous behaviour is not active.
 
-Test each stage on a copy of the world before installing on a live server.
+Test on a copy of the world before installing on a live server. The Stage 2 proxy is a visible ArmorStand and should be treated as experimental.
