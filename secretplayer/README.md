@@ -18,6 +18,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
+## Reactive stalking and reveal behaviour (1.5.0)
+- A stalking phantom now hides immediately when directly watched, but waits for consecutive look-away samples before reappearing. A renewed look resets the reveal window, preventing rapid flicker at the edge of the look cone.
+- The stalker samples the target's horizontal movement. If the target is moving toward the phantom while within the configured proactive distance, the phantom retreats by a bounded, obstruction-checked step before the player reaches it. Existing distance-band correction and watched retreat remain active.
+- `phantom.look-away-reveal-updates` defaults to 2 (each sample is 10 ticks); `phantom.proactive-retreat-distance-blocks` defaults to 6 and is bounded to 4–10. State is per active stalk command and cleared when it stops, changes worlds, or the plugin shuts down.
+- These are local geometric reactions, not pathfinding or predictive AI. Failed/unsafe movement steps are skipped; no blocks or chunks are changed or loaded.
+
 ## Cover peek (1.4.8)
 - `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.
 - The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.
