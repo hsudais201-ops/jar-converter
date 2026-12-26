@@ -38,6 +38,7 @@ public final class PhantomActorService {
                 return;
             }
             if (stalking) {
+                if (target.getVelocity().lengthSquared() < 0.0025) return;
                 Vector direction = target.getLocation().getDirection().setY(0).normalize();
                 if (direction.lengthSquared() < 0.01) direction = new Vector(0, 0, 1);
                 Location behind = target.getLocation().clone().subtract(direction.multiply(2.8));
