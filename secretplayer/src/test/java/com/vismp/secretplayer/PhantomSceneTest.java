@@ -35,6 +35,47 @@ class PhantomSceneTest {
     }
 
     @Test
+    void watcherSceneApproachesWaitsAndVanishesWithoutAClue() {
+        PhantomScene scene = PhantomScene.builtIns().get("watcher");
+        assertNotNull(scene);
+        assertEquals(List.of(
+                PhantomScene.Action.APPROACH_TARGET,
+                PhantomScene.Action.WAIT,
+                PhantomScene.Action.VANISH
+        ), scene.steps().stream().map(PhantomScene.Step::action).toList());
+        assertEquals(60, scene.steps().get(1).delayTicks());
+    }
+
+    @Test
+    void doorstepSceneLeavesItsOwnDistinctMessage() {
+        PhantomScene scene = PhantomScene.builtIns().get("doorstep");
+        assertNotNull(scene);
+        assertEquals("You heard me.", scene.steps().get(3).text());
+        assertEquals(PhantomScene.Action.LEAVE_SIGN, scene.steps().get(3).action());
+    }
+
+    @Test
+    void visitorTwiceSceneHasTwoKnocksAndAClue() {
+        PhantomScene scene = PhantomScene.builtIns().get("visitor_twice");
+        assertNotNull(scene);
+        assertEquals(2, scene.steps().stream()
+                .filter(step -> step.action() == PhantomScene.Action.KNOCK).count());
+        assertEquals("Still here.", scene.steps().get(5).text());
+        assertEquals(PhantomScene.Action.VANISH,
+                scene.steps().get(scene.steps().size() - 1).action());
+    }
+
+    @Test
+    void everyBuiltInSceneEndsWithVanishAndHasValidStepCount() {
+        assertTrue(PhantomScene.builtIns().size() >= 5);
+        PhantomScene.builtIns().values().forEach(scene -> {
+            assertEquals(PhantomScene.Action.VANISH,
+                    scene.steps().get(scene.steps().size() - 1).action());
+            assertTrue(scene.steps().size() <= 32);
+        });
+    }
+
+    @Test
     void builtInCatalogIsImmutable() {
         assertThrows(UnsupportedOperationException.class,
                 () -> PhantomScene.builtIns().put("other", PhantomScene.builtIns().get("visitor")));
