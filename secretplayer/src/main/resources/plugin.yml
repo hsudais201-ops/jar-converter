@@ -1,5 +1,5 @@
 name: SecretPlayer
-version: 1.3.0
+version: 1.4.0
 main: com.vismp.secretplayer.SecretPlayerPlugin
 api-version: '1.21.4'
 authors: [Flame Labs]
@@ -10,6 +10,9 @@ commands:
     description: Manage SecretPlayer phantom identities.
     usage: /fake <add|remove|list|auto>
     permission: secretplayer.admin
+  calm:
+    description: Stop phantom stalking directed at you.
+    usage: /calm
 permissions:
   secretplayer.admin:
     description: Manage SecretPlayer phantoms.
