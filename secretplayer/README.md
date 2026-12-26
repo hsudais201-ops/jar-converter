@@ -25,7 +25,7 @@ Each phantom gets a dynamic command named after it. For example, after `/fake ad
 - `/sleepyyhedd stop`
 - Tab completion for actions, online targets, and item materials.
 
-The visible world proxy is currently a named ArmorStand. Follow/stalk now move it in bounded small steps rather than snapping directly to each new target position; stalking pauses while the target stands still. Stare keeps the proxy in place and turns it toward the selected player. Follow/stalk safely handle a target changing worlds. These proxies are **not** real player NPCs, have no player skin, and do not yet use pathfinding.
+The visible world proxy is currently a named ArmorStand. Follow/stalk move it in bounded small steps and check the path at two body heights before each step; a detected solid-block obstruction pauses that movement update instead of teleporting through the block. This is a conservative ray-trace guard, **not full collision-aware navigation or pathfinding**. Stalking pauses while the target stands still. Stare keeps the proxy in place and turns it toward the selected player. Follow/stalk safely handle a target changing worlds by repositioning directly in the new world. These proxies are **not** real player NPCs and have no player skin.
 
 ### Global controls
 - `/all follow <player>` — all phantoms follow one online player.
@@ -52,12 +52,12 @@ From this directory:
 
     mvn --batch-mode clean verify
 
-Output: `target/SecretPlayer-1.4.2.jar`
+Output: `target/SecretPlayer-1.4.3.jar`
 
 ## Install
 
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.2.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.3.jar` in the server `plugins` folder.
 3. Start the server and review `plugins/SecretPlayer/config.yml`.
 4. Run `/fake add SleepyyHedd` as an operator.
 5. Try `/sleepyyhedd stare YourPlayerName` or `/all hold torch`.
