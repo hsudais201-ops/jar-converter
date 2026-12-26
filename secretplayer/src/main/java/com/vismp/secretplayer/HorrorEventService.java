@@ -88,8 +88,12 @@ public final class HorrorEventService {
         int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
         PlayerActivityPolicy.Activity activity = plugin.activityTracker().activityOf(target, now);
         PlayerEnvironmentPolicy.Environment environment = environmentOf(target);
-        String sceneId = PlayerEnvironmentPolicy.chooseSceneId(environment, isolation, activity,
-                recentScenes.getOrDefault(target.getUniqueId(), List.of()), random);
+        WorldConditionsPolicy.Weather weather = WorldConditionsPolicy.classifyWeather(
+                target.getWorld().hasStorm(), target.getWorld().isThundering());
+        WorldConditionsPolicy.TimeOfDay timeOfDay = WorldConditionsPolicy.classifyTime(
+                target.getWorld().getTime());
+        String sceneId = WorldConditionsPolicy.chooseSceneId(weather, timeOfDay, environment,
+                isolation, activity, recentScenes.getOrDefault(target.getUniqueId(), List.of()), random);
         PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
