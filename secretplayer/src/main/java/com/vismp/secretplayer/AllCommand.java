@@ -15,7 +15,7 @@ public final class AllCommand extends Command {
 
     public AllCommand(SecretPlayerPlugin plugin) {
         super("all", "Apply an action to every SecretPlayer phantom",
-                "/all <follow|stalk|hold|stop|goto>", List.of());
+                "/all <follow|stalk|stare|hold|stop|goto>", List.of());
         this.plugin = plugin;
     }
 
@@ -31,7 +31,7 @@ public final class AllCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§eUsage: /all <follow|stalk|hold|stop|goto> [arguments]");
+            sender.sendMessage("§eUsage: /all <follow|stalk|stare|hold|stop|goto> [arguments]");
             return true;
         }
 
@@ -39,9 +39,9 @@ public final class AllCommand extends Command {
         switch (action) {
             case "stop" -> {
                 for (String phantom : phantoms) plugin.actors().stop(phantom);
-                sender.sendMessage("§aStopped movement for " + phantoms.size() + " phantom(s).");
+                sender.sendMessage("§aStopped all behaviour for " + phantoms.size() + " phantom(s).");
             }
-            case "follow", "stalk" -> {
+            case "follow", "stalk", "stare" -> {
                 if (!(sender instanceof Player) || args.length != 2) {
                     sender.sendMessage("§cUsage: /all " + action + " <online-player> (in-game only)");
                     return true;
@@ -52,7 +52,8 @@ public final class AllCommand extends Command {
                     return true;
                 }
                 for (String phantom : phantoms) {
-                    plugin.actors().follow(phantom, target, action.equals("stalk"));
+                    if (action.equals("stare")) plugin.actors().stare(phantom, target);
+                    else plugin.actors().follow(phantom, target, action.equals("stalk"));
                 }
                 sender.sendMessage("§a" + phantoms.size() + " phantom(s) now " + action + " " + target.getName() + ".");
             }
@@ -82,19 +83,21 @@ public final class AllCommand extends Command {
                             || y < player.getWorld().getMinHeight() || y >= player.getWorld().getMaxHeight()) {
                         throw new NumberFormatException();
                     }
-                    if (!player.getWorld().getWorldBorder().isInside(new org.bukkit.Location(player.getWorld(), x, y, z))) {
+                    org.bukkit.Location destination = new org.bukkit.Location(player.getWorld(), x, y, z);
+                    if (!player.getWorld().getWorldBorder().isInside(destination)) {
                         sender.sendMessage("§cThat destination is outside the world border.");
                         return true;
                     }
+                    int moved = 0;
                     for (String phantom : phantoms) {
-                        plugin.actors().goTo(phantom, player.getWorld(), x, y, z);
+                        if (plugin.actors().goTo(phantom, player.getWorld(), x, y, z)) moved++;
                     }
-                    sender.sendMessage("§aMoved all phantoms to the selected coordinates.");
+                    sender.sendMessage("§aMoved " + moved + " of " + phantoms.size() + " phantom(s) to the selected coordinates.");
                 } catch (NumberFormatException exception) {
                     sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
                 }
             }
-            default -> sender.sendMessage("§cSupported actions: follow, stalk, hold, goto, stop.");
+            default -> sender.sendMessage("§cSupported actions: follow, stalk, stare, hold, goto, stop.");
         }
         return true;
     }
@@ -102,8 +105,8 @@ public final class AllCommand extends Command {
     @Override
     public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
         if (!sender.hasPermission("secretplayer.admin")) return List.of();
-        if (args.length == 1) return matching(List.of("follow", "stalk", "hold", "goto", "stop"), args[0]);
-        if (args.length == 2 && List.of("follow", "stalk").contains(args[0].toLowerCase(Locale.ROOT))) {
+        if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "hold", "goto", "stop"), args[0]);
+        if (args.length == 2 && List.of("follow", "stalk", "stare").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
