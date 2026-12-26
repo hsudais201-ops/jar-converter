@@ -81,7 +81,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         } else {
             getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
-        getLogger().info("SecretPlayer 1.4.8 enabled with " + registry.names().size() + " phantom identity/identities.");
+        getLogger().info("SecretPlayer 1.5.0 enabled with " + registry.names().size() + " phantom identity/identities.");
     }
 
     @Override
