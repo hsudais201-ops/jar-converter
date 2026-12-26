@@ -1,0 +1,24 @@
+package com.vismp.secretplayer;
+
+/** Pure bounded-step movement math shared by the phantom proxy controller and tests. */
+final class PhantomMovement {
+    private PhantomMovement() {}
+
+    record Step(double x, double y, double z) {}
+
+    static Step step(double fromX, double fromY, double fromZ,
+                     double toX, double toY, double toZ, double maxStep) {
+        if (!Double.isFinite(maxStep) || maxStep <= 0
+                || !Double.isFinite(fromX) || !Double.isFinite(fromY) || !Double.isFinite(fromZ)
+                || !Double.isFinite(toX) || !Double.isFinite(toY) || !Double.isFinite(toZ)) {
+            throw new IllegalArgumentException("Coordinates and maxStep must be finite; maxStep must be positive.");
+        }
+        double dx = toX - fromX;
+        double dy = toY - fromY;
+        double dz = toZ - fromZ;
+        double distance = Math.sqrt(dx * dx + dy * dy + dz * dz);
+        if (distance <= maxStep || distance == 0) return new Step(toX, toY, toZ);
+        double scale = maxStep / distance;
+        return new Step(fromX + dx * scale, fromY + dy * scale, fromZ + dz * scale);
+    }
+}
