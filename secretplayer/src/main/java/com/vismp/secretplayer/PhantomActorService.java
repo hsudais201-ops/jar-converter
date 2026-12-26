@@ -99,10 +99,8 @@ public final class PhantomActorService {
         if(target==null||!target.isOnline())return false;
         ArmorStand existing=actors.get(key(phantom));
         Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(3.0));
-        final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,spawn):existing;
-        if(actor.getWorld()!=target.getWorld())return false;
-        Location origin=actor.getLocation().clone();
-        if(clearView(origin,target.getEyeLocation()))return false;
+        Location origin=(existing==null||!existing.isValid())?spawn:existing.getLocation().clone();
+        if(origin.getWorld()!=target.getWorld()||clearView(origin,target.getEyeLocation()))return false;
         PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(origin.getX(),origin.getZ(),
                 target.getLocation().getX(),target.getLocation().getZ(),1.0);
         Location chosen=null;
@@ -112,6 +110,7 @@ public final class PhantomActorService {
             chosen=candidate;break;
         }
         if(chosen==null)return false;
+        final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,origin):existing;
         if(!actor.teleport(chosen))return false;
         face(actor,target.getLocation());
         BukkitTask task=Bukkit.getScheduler().runTaskLater(plugin,()->{
