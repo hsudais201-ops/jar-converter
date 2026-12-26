@@ -9,7 +9,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, stop; global `/all` controls; public `/calm`.
 - Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
-## Stalk awareness (1.4.7)
+## Stalk awareness (1.4.8)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
 - When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
 - Stalking resumes when the player looks away.
@@ -17,10 +17,15 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
-## Cover peek (1.4.7)
+## Cover peek (1.4.8)
 - `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.
 - The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.
 - It returns to its original position after 30 ticks. It never places, breaks, or changes blocks. This is a bounded one-step peek, not pathfinding or persistent cover-seeking.
+
+## Target lifecycle safety (1.4.8)
+- Active follow, stalk, and stare behaviours are stopped when their target disconnects or dies.
+- The plugin tracks target UUIDs rather than player names, so name changes do not confuse cleanup.
+- `/calm` remains limited to phantoms stalking the player who runs it.
 
 ## Requirements
 - Paper 1.21.4
@@ -31,11 +36,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.4.7.jar`
+Output: `target/SecretPlayer-1.4.8.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.7.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.8.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
