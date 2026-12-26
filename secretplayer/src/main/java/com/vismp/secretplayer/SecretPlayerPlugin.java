@@ -20,6 +20,7 @@ import java.util.Set;
 public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomRegistry registry;
     private PhantomTabService tabService;
+    private PhantomActorService actors;
     private boolean autopilotEnabled;
     private int autopilotMax;
 
@@ -27,6 +28,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         loadState();
+        actors = new PhantomActorService(this);
         for (Player online : Bukkit.getOnlinePlayers()) {
             registry.recordJoined(online.getName());
             registry.remove(online.getName());
@@ -40,6 +42,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             }
         }
         saveState();
+        for (String phantom : registry.names()) registerPhantomCommand(phantom);
 
         PluginCommand fake = getCommand("fake");
         if (fake == null) {
@@ -76,6 +79,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (tabService != null && registry != null) {
             for (String name : registry.names()) tabService.hideFromAll(name);
         }
+        if (actors != null) actors.shutdown();
         saveState();
     }
 
@@ -101,6 +105,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         PhantomRegistry.AddResult result = registry.add(name, online, commandLabels());
         if (result == PhantomRegistry.AddResult.ADDED) {
             saveState();
+            registerPhantomCommand(name);
             if (tabService != null) tabService.showToAll(name);
             Bukkit.broadcastMessage("§e" + name + " joined the game");
         }
@@ -111,6 +116,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (!registry.contains(name)) return false;
         if (tabService != null) tabService.hideFromAll(name);
         registry.remove(name);
+        if (actors != null) actors.remove(name);
         saveState();
         Bukkit.broadcastMessage("§e" + name + " left the game");
         return true;
@@ -119,6 +125,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void removeAllPhantoms() {
         for (String name : registry.names()) {
             if (tabService != null) tabService.hideFromAll(name);
+            if (actors != null) actors.remove(name);
             Bukkit.broadcastMessage("§e" + name + " left the game");
         }
         registry.removeAll();
@@ -126,6 +133,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     }
 
     public PhantomRegistry registry() { return registry; }
+    public PhantomActorService actors() { return actors; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
     public int autopilotMax() { return autopilotMax; }
 
@@ -160,6 +168,18 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         getConfig().set("autopilot.enabled", autopilotEnabled);
         getConfig().set("autopilot.max", autopilotMax);
         saveConfig();
+    }
+
+
+    private void registerPhantomCommand(String name) {
+        try {
+            Object commandMap = getServer().getClass().getMethod("getCommandMap").invoke(getServer());
+            Class<?> commandMapType = Class.forName("org.bukkit.command.CommandMap");
+            Method register = commandMapType.getMethod("register", String.class, org.bukkit.command.Command.class);
+            register.invoke(commandMap, "secretplayer", new PhantomActionCommand(this, name));
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            getLogger().warning("Could not register /" + name + " command: " + exception.getMessage());
+        }
     }
 
     private Set<String> commandLabels() {
