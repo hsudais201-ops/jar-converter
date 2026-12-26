@@ -24,10 +24,11 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - `phantom.look-away-reveal-updates` defaults to 2 (each sample is 10 ticks); `phantom.proactive-retreat-distance-blocks` defaults to 6 and is bounded to 4–10. State is per active stalk command and cleared when it stops, changes worlds, or the plugin shuts down.
 - These are local geometric reactions, not pathfinding or predictive AI. Failed/unsafe movement steps are skipped; no blocks or chunks are changed or loaded.
 
-## Cover peek (1.4.8)
-- `/phantom peek <player>` and `/all peek <player>` perform a short side-step around existing cover.
-- The phantom only attempts a peek when its current view is blocked; candidate positions must have passable feet/head space, solid floor, an unobstructed movement segment, and a clear view of the target.
-- It returns to its original position after 30 ticks. It never places, breaks, or changes blocks. This is a bounded one-step peek, not pathfinding or persistent cover-seeking.
+## Cover-aware peek (1.5.1)
+- `/phantom peek <player>` and `/all peek <player>` evaluate up to 12 bounded side-and-forward offsets around the current cover position instead of always trying the same two sides.
+- Candidates must be in already-loaded chunks, inside the world border and height limits, have safe dry feet/head/floor space, avoid hazard blocks, have an unobstructed movement segment, and provide a clear view of the target.
+- A pure scoring policy prefers a viewing distance near 3.5 blocks and skips the six most recently used positions for that phantom. Equal scores use a stable coordinate tie-break; recent-position memory is bounded and cleared when the phantom behaviour stops or the plugin shuts down.
+- It returns to its original position after 30 ticks. It never places, breaks, or changes blocks, and never loads chunks. This is a bounded local cover peek, not persistent navigation or pathfinding.
 
 ## Target lifecycle safety (1.4.8)
 - Active follow, stalk, and stare behaviours are stopped when their target disconnects or dies.
