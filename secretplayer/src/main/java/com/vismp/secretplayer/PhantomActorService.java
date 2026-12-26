@@ -62,9 +62,12 @@ public final class PhantomActorService {
                 Location behind = targetLocation.clone().subtract(direction.multiply(2.8));
                 behind.setY(targetLocation.getY());
                 if (actor.getLocation().distanceSquared(targetLocation) < 1.5) return;
-                actor.teleport(behind);
-            } else if (actor.getLocation().distanceSquared(targetLocation) > 4) {
-                actor.teleport(targetLocation.clone().add(1.5, 0, 0));
+                moveToward(actor, behind, 0.55);
+            } else {
+                Location followPoint = targetLocation.clone().add(1.5, 0, 0);
+                if (actor.getLocation().distanceSquared(followPoint) > 2.25) {
+                    moveToward(actor, followPoint, 0.65);
+                }
             }
         }, 1L, 10L);
         tasks.put(key(phantom), task);
@@ -139,6 +142,23 @@ public final class PhantomActorService {
         stalkTargets.clearAll();
         for (ArmorStand actor : actors.values()) if (actor.isValid()) actor.remove();
         actors.clear();
+    }
+
+    /** Moves a proxy a bounded distance per update instead of snapping across the world. */
+    private static void moveToward(ArmorStand actor, Location destination, double maxStep) {
+        Location current = actor.getLocation();
+        if (current.getWorld() != destination.getWorld()) {
+            actor.teleport(destination);
+            return;
+        }
+        PhantomMovement.Step step = PhantomMovement.step(
+                current.getX(), current.getY(), current.getZ(),
+                destination.getX(), destination.getY(), destination.getZ(), maxStep);
+        Location next = current.clone();
+        next.setX(step.x());
+        next.setY(step.y());
+        next.setZ(step.z());
+        actor.teleport(next);
     }
 
     private static void face(ArmorStand actor, Location target) {
