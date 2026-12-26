@@ -25,7 +25,7 @@ public final class AllCommand extends Command {
             sender.sendMessage("§cYou do not have permission.");
             return true;
         }
-        List<String> phantoms = plugin.registry().names();
+        List<String> phantoms = new ArrayList<>(plugin.registry().names());
         if (phantoms.isEmpty()) {
             sender.sendMessage("§eThere are no registered phantoms.");
             return true;
