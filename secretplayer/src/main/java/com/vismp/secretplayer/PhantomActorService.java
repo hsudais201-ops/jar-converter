@@ -8,6 +8,7 @@ import org.bukkit.World;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
+import org.bukkit.Sound;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
@@ -26,6 +27,7 @@ public final class PhantomActorService {
     private final JavaPlugin plugin;
     private final Map<String,ArmorStand> actors=new HashMap<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
+    private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
     private final Map<String,Integer> watchedRetreats=new HashMap<>();
     private final StalkTargetRegistry stalkTargets=new StalkTargetRegistry();
     private final PhantomTargetRegistry activeTargets=new PhantomTargetRegistry();
@@ -154,6 +156,69 @@ public final class PhantomActorService {
         },1L,5L);
         tasks.put(key(phantom),task);return true;
     }
+    /** Runs a validated built-in scene. Scene actions never modify world blocks. */
+    public boolean playScene(String phantom, Player target, PhantomScene scene) {
+        if (target == null || !target.isOnline() || scene == null || !plugin.isEnabled()) return false;
+        stopTask(phantom);
+        activeTargets.track(phantom, target.getUniqueId());
+        runSceneStep(phantom, target, scene, 0);
+        return true;
+    }
+
+    private void runSceneStep(String phantom, Player target, PhantomScene scene, int index) {
+        if (index >= scene.steps().size()) {
+            activeTargets.clear(phantom);
+            sceneTasks.remove(key(phantom));
+            return;
+        }
+        PhantomScene.Step step = scene.steps().get(index);
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            sceneTasks.remove(key(phantom));
+            if (!target.isOnline() || !plugin.isEnabled() || !activeTargets.isTarget(phantom, target.getUniqueId())) {
+                stopTask(phantom);
+                return;
+            }
+            switch (step.action()) {
+                case APPROACH_TARGET -> {
+                    Location destination = target.getLocation().clone()
+                            .subtract(target.getLocation().getDirection().clone().setY(0).normalize().multiply(2.5));
+                    if (!safeMovementSpot(destination)) {
+                        stopTask(phantom);
+                        return;
+                    }
+                    ArmorStand actor = ensureActor(phantom, destination);
+                    actor.teleport(destination);
+                    setActorVisible(actor, true);
+                    face(actor, target.getLocation());
+                }
+                case KNOCK -> {
+                    target.playSound(target.getLocation(), Sound.BLOCK_WOODEN_DOOR_CLOSE, 0.8f, 0.75f);
+                    ArmorStand actor = actors.get(key(phantom));
+                    if (actor != null && actor.isValid()) face(actor, target.getLocation());
+                }
+                case WAIT -> { /* Deliberate silence. */ }
+                case LEAVE_SIGN -> {
+                    ArmorStand actor = actors.get(key(phantom));
+                    if (actor != null && actor.isValid()) {
+                        actor.setCustomName("§7" + step.text());
+                        actor.setCustomNameVisible(true);
+                    }
+                }
+                case VANISH -> {
+                    ArmorStand actor = actors.remove(key(phantom));
+                    if (actor != null && actor.isValid()) actor.remove();
+                    activeTargets.clear(phantom);
+                }
+            }
+            if (index + 1 < scene.steps().size()) runSceneStep(phantom, target, scene, index + 1);
+            else {
+                activeTargets.clear(phantom);
+                sceneTasks.remove(key(phantom));
+            }
+        }, step.delayTicks());
+        sceneTasks.put(key(phantom), task);
+    }
+
     public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}
 
     /** Stops every persistent behaviour assigned to a player who died or disconnected. */
@@ -177,7 +242,8 @@ public final class PhantomActorService {
     public void remove(String phantom){stopTask(phantom);ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
-        for(BukkitTask t:tasks.values())t.cancel();tasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
+        for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private boolean moveToward(ArmorStand actor,Location destination,double maxStep){
@@ -242,6 +308,7 @@ public final class PhantomActorService {
     }
     private void stopTask(String phantom){
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
+        BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
         watchedRetreats.remove(k);stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
