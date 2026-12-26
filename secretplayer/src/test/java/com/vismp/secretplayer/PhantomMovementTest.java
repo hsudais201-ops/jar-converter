@@ -11,6 +11,7 @@ class PhantomMovementTest {
         assertEquals(0.3, step.x(), 0.0001);
         assertEquals(0.0, step.y(), 0.0001);
         assertEquals(0.4, step.z(), 0.0001);
+        assertEquals(0.5, distance(0, 0, 0, step.x(), step.y(), step.z()), 0.0001);
     }
 
     @Test
@@ -22,10 +23,32 @@ class PhantomMovementTest {
     }
 
     @Test
+    void supportsVerticalMovementWithoutExceedingStepLimit() {
+        PhantomMovement.Step step = PhantomMovement.step(2, 3, 4, 2, 8, 4, 0.75);
+        assertEquals(2.0, step.x(), 0.0001);
+        assertEquals(3.75, step.y(), 0.0001);
+        assertEquals(4.0, step.z(), 0.0001);
+        assertEquals(0.75, distance(2, 3, 4, step.x(), step.y(), step.z()), 0.0001);
+    }
+
+    @Test
+    void doesNotOvershootDestination() {
+        PhantomMovement.Step step = PhantomMovement.step(0, 0, 0, 0.2, 0, 0, 0.5);
+        assertEquals(0.2, step.x(), 0.0001);
+    }
+
+    @Test
     void rejectsInvalidStepAndCoordinates() {
         assertThrows(IllegalArgumentException.class,
                 () -> PhantomMovement.step(0, 0, 0, 1, 1, 1, 0));
         assertThrows(IllegalArgumentException.class,
                 () -> PhantomMovement.step(Double.NaN, 0, 0, 1, 1, 1, 0.5));
+    }
+
+    private static double distance(double ax, double ay, double az, double bx, double by, double bz) {
+        double dx = bx - ax;
+        double dy = by - ay;
+        double dz = bz - az;
+        return Math.sqrt(dx * dx + dy * dy + dz * dz);
     }
 }
