@@ -53,7 +53,7 @@ public final class HorrorEventService {
         if (now < nextEventAtMillis) return;
 
         List<String> phantoms = new ArrayList<>(plugin.registry().names());
-        List<Player> candidates = Bukkit.getOnlinePlayers().stream()
+        List<? extends Player> candidates = Bukkit.getOnlinePlayers().stream()
                 .filter(player -> player.isOnline() && !player.isDead())
                 .filter(player -> player.getGameMode() != GameMode.SPECTATOR)
                 .filter(player -> HorrorEventPolicy.cooldownReady(
