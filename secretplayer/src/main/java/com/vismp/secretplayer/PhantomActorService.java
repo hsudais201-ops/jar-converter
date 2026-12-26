@@ -57,6 +57,8 @@ public final class PhantomActorService {
 
     public boolean goTo(String phantom, World world, double x, double y, double z) {
         Location destination = new Location(world, x, y, z);
+        if (y < world.getMinHeight() || y >= world.getMaxHeight()
+                || !world.getWorldBorder().isInside(destination)) return false;
         if (!destination.getChunk().isLoaded()) destination.getChunk().load();
         stopTask(phantom);
         ensureActor(phantom, destination).teleport(destination);
