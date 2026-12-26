@@ -54,6 +54,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         FakeCommand handler = new FakeCommand(this);
         fake.setExecutor(handler);
         fake.setTabCompleter(handler);
+        PluginCommand calm = getCommand("calm");
+        if (calm == null) {
+            getLogger().severe("Command 'calm' is missing from plugin.yml; disabling.");
+            getServer().getPluginManager().disablePlugin(this);
+            return;
+        }
+        calm.setExecutor(new CalmCommand(this));
         getServer().getPluginManager().registerEvents(this, this);
 
         if (getConfig().getBoolean("tab-list.enabled", true)
@@ -72,7 +79,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         } else {
             getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
-        getLogger().info("SecretPlayer 1.3.0 enabled with " + registry.names().size() + " phantom identity/identities.");
+        getLogger().info("SecretPlayer 1.4.0 enabled with " + registry.names().size() + " phantom identity/identities.");
     }
 
     @Override
@@ -210,7 +217,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             Method getCommandMap = getServer().getClass().getMethod("getCommandMap");
             Object commandMap = getCommandMap.invoke(getServer());
             Method getKnownCommands = commandMap.getClass().getMethod("getKnownCommands");
-            Object known = getCommandMap.getClass().getMethod("getKnownCommands").invoke(commandMap);
+            Object known = getKnownCommands.invoke(commandMap);
             if (known instanceof Map<?, ?> map) {
                 for (Object label : map.keySet()) labels.add(String.valueOf(label).toLowerCase(Locale.ROOT));
             }
