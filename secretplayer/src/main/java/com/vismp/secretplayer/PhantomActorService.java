@@ -182,7 +182,9 @@ public final class PhantomActorService {
         }
         PhantomPeek.Candidate selected=PhantomPeek.choose(candidates);
         if(selected==null)return false;
-        Location chosen=origin.clone().setX(selected.x()).setZ(selected.z());
+        Location chosen=origin.clone();
+        chosen.setX(selected.x());
+        chosen.setZ(selected.z());
         final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,origin):existing;
         if(!actor.teleport(chosen))return false;
         rememberPeekPosition(phantom,chosen);
