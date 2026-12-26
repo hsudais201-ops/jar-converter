@@ -51,9 +51,21 @@ public final class AllCommand extends Command {
                     sender.sendMessage("§cThat player is not online.");
                     return true;
                 }
+                int successful = 0;
                 for (String phantom : phantoms) {
-                    if (action.equals("stare")) plugin.actors().stare(phantom, target);
-                    else plugin.actors().follow(phantom, target, action.equals("stalk"));
+                    if (action.equals("peek")) {
+                        if (plugin.actors().peek(phantom, target)) successful++;
+                    } else if (action.equals("stare")) {
+                        plugin.actors().stare(phantom, target);
+                        successful++;
+                    } else {
+                        plugin.actors().follow(phantom, target, action.equals("stalk"));
+                        successful++;
+                    }
+                }
+                if (action.equals("peek")) {
+                    sender.sendMessage("§a" + successful + " of " + phantoms.size() + " phantom(s) found a safe peek.");
+                    return true;
                 }
                 sender.sendMessage("§a" + phantoms.size() + " phantom(s) now " + action + " " + target.getName() + ".");
             }
