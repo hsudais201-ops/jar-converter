@@ -77,7 +77,8 @@ public final class PhantomActorService {
         if(away.lengthSquared()<1.0E-6)away=targetLocation.getDirection().setY(0).multiply(-1);
         if(away.lengthSquared()<1.0E-6)away=new Vector(0,0,1);
         Location retreat=actor.getLocation().clone().add(away.normalize().multiply(2.0));
-        if(moveToward(actor,retreat,0.55))watchedRetreats.put(actorKey,remaining-1);
+        boolean moved=moveToward(actor,retreat,0.55);
+        watchedRetreats.put(actorKey,PhantomAwareness.remainingRetreats(remaining,moved));
     }
 
     public boolean stare(String phantom,Player target){
