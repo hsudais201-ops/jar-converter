@@ -19,19 +19,21 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 Each phantom gets a dynamic command named after it. For example, after `/fake add SleepyyHedd`, staff can use:
 - `/sleepyyhedd follow <player>`
 - `/sleepyyhedd stalk <player>`
+- `/sleepyyhedd stare <player>`
 - `/sleepyyhedd goto <x> <y> <z>`
 - `/sleepyyhedd hold <item>`
 - `/sleepyyhedd stop`
 - Tab completion for actions, online targets, and item materials.
 
-The visible world proxy is currently a named ArmorStand. Follow/stalk reposition it periodically; stalking pauses while the target stands still. It is **not** a real player NPC, has no player skin, and does not yet use pathfinding.
+The visible world proxy is currently a named ArmorStand. Follow/stalk reposition it periodically; stalking pauses while the target stands still. Stare keeps the proxy in place and turns it toward the selected player. Follow/stalk safely handle a target changing worlds. These proxies are **not** real player NPCs, have no player skin, and do not yet use pathfinding.
 
 ### Global controls
 - `/all follow <player>` — all phantoms follow one online player.
 - `/all stalk <player>` — all phantoms stalk one online player.
+- `/all stare <player>` — all phantoms face one online player.
 - `/all hold <item>` — equip all proxies with the selected item.
 - `/all goto <x> <y> <z>` — move all proxies to coordinates in the sender's world.
-- `/all stop` — stop all active phantom movement tasks.
+- `/all stop` — stop all active phantom behaviour tasks.
 
 Global controls require `secretplayer.admin` (default: operators). Coordinate moves reject non-finite values, invalid build height, and positions outside the world border.
 
@@ -49,15 +51,15 @@ From this directory:
 
     mvn --batch-mode clean verify
 
-Output: `target/SecretPlayer-1.2.0.jar`
+Output: `target/SecretPlayer-1.3.0.jar`
 
 ## Install
 
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.2.0.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.3.0.jar` in the server `plugins` folder.
 3. Start the server and review `plugins/SecretPlayer/config.yml`.
 4. Run `/fake add SleepyyHedd` as an operator.
-5. Try `/sleepyyhedd follow YourPlayerName` or `/all hold torch`.
+5. Try `/sleepyyhedd stare YourPlayerName` or `/all hold torch`.
 
 ## Commands
 
@@ -70,12 +72,14 @@ Output: `target/SecretPlayer-1.2.0.jar`
 
     /<phantom> follow <player>
     /<phantom> stalk <player>
+    /<phantom> stare <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
     /<phantom> stop
 
     /all follow <player>
     /all stalk <player>
+    /all stare <player>
     /all hold <item>
     /all goto <x> <y> <z>
     /all stop
