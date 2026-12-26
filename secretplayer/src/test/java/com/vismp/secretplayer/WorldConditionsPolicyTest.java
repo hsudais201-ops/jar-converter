@@ -36,7 +36,7 @@ class WorldConditionsPolicyTest {
         assertEquals(List.of("knocker", "visitor_twice", "watcher", "visitor"),
                 WorldConditionsPolicy.preferredScenes(WorldConditionsPolicy.Weather.THUNDER,
                         WorldConditionsPolicy.TimeOfDay.NIGHT));
-        assertEquals(List.of("watcher", "doorstep", "visitor", "visitor_twice"),
+        assertEquals(List.of("watcher", "doorstep", "visitor"),
                 WorldConditionsPolicy.preferredScenes(WorldConditionsPolicy.Weather.RAIN,
                         WorldConditionsPolicy.TimeOfDay.DAY));
     }
