@@ -67,6 +67,33 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.KNOCK, 0, null),
                 new Step(Action.VANISH, 20, null)
         ));
-        return Map.of(visitor.id(), visitor, knocker.id(), knocker);
+        PhantomScene watcher = new PhantomScene("watcher", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 60, null),
+                new Step(Action.VANISH, 20, null)
+        ));
+        PhantomScene doorstep = new PhantomScene("doorstep", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.KNOCK, 10, null),
+                new Step(Action.WAIT, 40, null),
+                new Step(Action.LEAVE_SIGN, 0, "You heard me."),
+                new Step(Action.VANISH, 20, null)
+        ));
+        PhantomScene visitorTwice = new PhantomScene("visitor_twice", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.KNOCK, 10, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.KNOCK, 0, null),
+                new Step(Action.WAIT, 40, null),
+                new Step(Action.LEAVE_SIGN, 0, "Still here."),
+                new Step(Action.VANISH, 20, null)
+        ));
+        return Map.of(
+                visitor.id(), visitor,
+                knocker.id(), knocker,
+                watcher.id(), watcher,
+                doorstep.id(), doorstep,
+                visitorTwice.id(), visitorTwice
+        );
     }
 }
