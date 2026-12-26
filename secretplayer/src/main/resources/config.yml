@@ -7,6 +7,10 @@ phantoms:
 autopilot:
   enabled: false
   max: 3
+  # Automatic scenes are opt-in. Times are seconds.
+  min-interval-seconds: 600
+  max-interval-seconds: 1200
+  player-cooldown-seconds: 900
 tab-list:
   enabled: true
   display-name-prefix: ""
