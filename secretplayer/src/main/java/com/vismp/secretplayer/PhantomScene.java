@@ -60,6 +60,13 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.LEAVE_SIGN, 0, "I was here."),
                 new Step(Action.VANISH, 20, null)
         ));
-        return Map.of(visitor.id(), visitor);
+        PhantomScene knocker = new PhantomScene("knocker", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.KNOCK, 10, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.KNOCK, 0, null),
+                new Step(Action.VANISH, 20, null)
+        ));
+        return Map.of(visitor.id(), visitor, knocker.id(), knocker);
     }
 }
