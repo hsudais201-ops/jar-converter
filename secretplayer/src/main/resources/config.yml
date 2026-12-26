@@ -1,5 +1,5 @@
 # SecretPlayer — Not everyone on the list is real.
-# Stage 1 creates Tab-list identities only. Physical phantom behavior is added in later stages.
+# Phantom identities persist across restarts; world proxies are temporary and cleaned up on shutdown.
 phantoms:
   max: 10
   names: []
