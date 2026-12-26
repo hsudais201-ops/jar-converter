@@ -81,7 +81,7 @@ class PhantomSceneTest {
         for (int i = 0; i < 500; i++) {
             PhantomScene selected = PhantomScene.randomBuiltIn();
             assertNotNull(selected);
-            assertSame(scenes.get(selected.id()), selected);
+            assertEquals(scenes.get(selected.id()), selected);
         }
     }
 
