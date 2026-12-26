@@ -74,7 +74,7 @@ public final class HorrorEventService {
         int isolationRadius = boundedConfig("autopilot.isolation-radius-blocks", 24, 4, 128);
         int groupedThreshold = boundedConfig("autopilot.grouped-player-threshold", 1, 1, 10);
         boolean preferAlone = plugin.getConfig().getBoolean("autopilot.prefer-isolated-targets", true);
-        List<Player> isolatedCandidates = candidates.stream()
+        List<? extends Player> isolatedCandidates = candidates.stream()
                 .filter(player -> nearbyPlayerCount(player, isolationRadius) < groupedThreshold)
                 .toList();
         List<? extends Player> selectionPool = preferAlone && !isolatedCandidates.isEmpty()
