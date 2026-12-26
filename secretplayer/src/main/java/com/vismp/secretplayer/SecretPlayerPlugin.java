@@ -11,8 +11,10 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import java.lang.reflect.Method;
 import java.util.LinkedHashSet;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
@@ -25,6 +27,20 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         loadState();
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            registry.recordJoined(online.getName());
+            registry.remove(online.getName());
+        }
+        Set<String> reserved = commandLabels();
+        for (String phantom : registry.names()) {
+            if (containsIgnoreCase(reserved, phantom) || registry.everJoinedNames().stream()
+                    .anyMatch(realName -> realName.equalsIgnoreCase(phantom))) {
+                registry.remove(phantom);
+                getLogger().warning("Removed persisted phantom '" + phantom + "' because its name is protected.");
+            }
+        }
+        saveState();
+
         PluginCommand fake = getCommand("fake");
         if (fake == null) {
             getLogger().severe("Command 'fake' is missing from plugin.yml; disabling.");
@@ -67,7 +83,10 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onPlayerJoin(PlayerJoinEvent event) {
         String joinedName = event.getPlayer().getName();
         registry.recordJoined(joinedName);
-        if (registry.remove(joinedName) && tabService != null) tabService.hideFromAll(joinedName);
+        if (registry.remove(joinedName)) {
+            if (tabService != null) tabService.hideFromAll(joinedName);
+            Bukkit.broadcastMessage("§e" + joinedName + " left the game");
+        }
         saveState();
         if (tabService != null) {
             Bukkit.getScheduler().runTaskLater(this, () -> {
@@ -83,6 +102,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (result == PhantomRegistry.AddResult.ADDED) {
             saveState();
             if (tabService != null) tabService.showToAll(name);
+            Bukkit.broadcastMessage("§e" + name + " joined the game");
         }
         return result;
     }
@@ -92,12 +112,14 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (tabService != null) tabService.hideFromAll(name);
         registry.remove(name);
         saveState();
+        Bukkit.broadcastMessage("§e" + name + " left the game");
         return true;
     }
 
     public void removeAllPhantoms() {
-        if (tabService != null) {
-            for (String name : registry.names()) tabService.hideFromAll(name);
+        for (String name : registry.names()) {
+            if (tabService != null) tabService.hideFromAll(name);
+            Bukkit.broadcastMessage("§e" + name + " left the game");
         }
         registry.removeAll();
         saveState();
@@ -145,14 +167,36 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
                 "help", "plugins", "version", "bukkit", "paper", "minecraft", "me", "tell", "msg", "w",
                 "say", "list", "op", "deop", "ban", "kick", "tp", "teleport", "give", "gamemode", "time",
                 "weather", "stop", "reload", "save-all", "whitelist", "seed", "difficulty", "effect", "summon",
-                "setblock", "fill", "execute", "scoreboard", "team", "function", "trigger", "fake"
+                "setblock", "fill", "execute", "scoreboard", "team", "function", "trigger", "fake",
+                "add", "remove", "auto", "all", "jumpscare", "calm"
         ));
         for (var installedPlugin : Bukkit.getPluginManager().getPlugins()) {
             var commands = installedPlugin.getDescription().getCommands();
-            if (commands != null) {
-                for (String label : commands.keySet()) labels.add(label.toLowerCase(Locale.ROOT));
+            if (commands == null) continue;
+            for (var entry : commands.entrySet()) {
+                labels.add(entry.getKey().toLowerCase(Locale.ROOT));
+                Object aliases = entry.getValue().get("aliases");
+                if (aliases instanceof Iterable<?> iterable) {
+                    for (Object alias : iterable) labels.add(String.valueOf(alias).toLowerCase(Locale.ROOT));
+                }
             }
         }
+        // Paper's command map contains vanilla commands, plugin commands, and aliases.
+        try {
+            Method getCommandMap = getServer().getClass().getMethod("getCommandMap");
+            Object commandMap = getCommandMap.invoke(getServer());
+            Method getKnownCommands = commandMap.getClass().getMethod("getKnownCommands");
+            Object known = getKnownCommands.invoke(commandMap);
+            if (known instanceof Map<?, ?> map) {
+                for (Object label : map.keySet()) labels.add(String.valueOf(label).toLowerCase(Locale.ROOT));
+            }
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            getLogger().fine("Could not inspect Paper's complete command map; using built-in and plugin descriptor labels.");
+        }
         return labels;
+    }
+
+    private static boolean containsIgnoreCase(Set<String> values, String candidate) {
+        return values.stream().anyMatch(value -> value.equalsIgnoreCase(candidate));
     }
 }
