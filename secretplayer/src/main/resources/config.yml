@@ -16,6 +16,12 @@ autopilot:
   movement-sample-seconds: 5
   # Number of previous scenes avoided for each player (0 disables repeat avoidance).
   recent-scene-history: 2
+  # Nearby player radius used to classify an encounter as alone or grouped.
+  isolation-radius-blocks: 24
+  # A player count at or above this value means the target is grouped.
+  grouped-player-threshold: 1
+  # Prefer an isolated eligible target; fall back to all eligible players if none are alone.
+  prefer-isolated-targets: true
 tab-list:
   enabled: true
   display-name-prefix: ""
