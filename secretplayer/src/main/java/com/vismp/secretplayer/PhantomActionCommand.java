@@ -29,7 +29,7 @@ public final class PhantomActionCommand extends Command {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("scene")) {
-            return matching(PhantomScene.builtIns().keySet().stream().toList(), args[1]);
+            return matching(java.util.stream.Stream.concat(PhantomScene.builtIns().keySet().stream(), java.util.stream.Stream.of("random")).toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
             return matching(java.util.Arrays.stream(Material.values()).filter(Material::isItem)
@@ -120,10 +120,12 @@ public final class PhantomActionCommand extends Command {
             }
             case "scene" -> {
                 if (!(sender instanceof Player target) || args.length != 2) {
-                    sender.sendMessage("§cUsage: /" + label + " scene <" + String.join("|", PhantomScene.builtIns().keySet()) + "> (in-game only)");
+                    sender.sendMessage("§cUsage: /" + label + " scene <" + String.join("|", PhantomScene.builtIns().keySet()) + "|random> (in-game only)");
                     return true;
                 }
-                PhantomScene scene = PhantomScene.builtIns().get(args[1].toLowerCase(Locale.ROOT));
+                PhantomScene scene = args[1].equalsIgnoreCase("random")
+                        ? PhantomScene.randomBuiltIn()
+                        : PhantomScene.builtIns().get(args[1].toLowerCase(Locale.ROOT));
                 if (scene == null) {
                     sender.sendMessage("§cUnknown scene. Available: " + String.join(", ", PhantomScene.builtIns().keySet()));
                     return true;
