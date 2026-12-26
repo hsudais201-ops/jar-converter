@@ -36,7 +36,7 @@ The visible world proxy is currently a named ArmorStand. Follow/stalk reposition
 - `/all stop` — stop all active phantom behaviour tasks.
 - `/calm` — available to every player; stops only phantoms currently stalking the command sender.
 
-Global controls require `secretplayer.admin` (default: operators). Coordinate moves reject non-finite values, invalid build height, and positions outside the world border.
+Staff controls require `secretplayer.admin` (default: operators). The `/calm` command is intentionally public. Coordinate moves reject non-finite values, invalid build height, and positions outside the world border.
 
 ## Requirements
 
