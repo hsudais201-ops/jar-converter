@@ -38,7 +38,9 @@ public final class PhantomActorService {
         initial.add(stalking ? target.getLocation().getDirection().clone().multiply(-2.8)
                 : new Vector(1.5, 0, 0));
         ArmorStand actor = ensureActor(phantom, initial);
-        if (actor.getWorld() != target.getWorld()) actor.teleport(initial);
+        // Reposition even when the proxy is already in this world: changing behaviour
+        // must not leave it stranded at the previous action's location.
+        actor.teleport(initial);
         if (stalking) stalkTargets.track(phantom, target.getUniqueId());
 
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -75,7 +77,8 @@ public final class PhantomActorService {
         Location spawn = target.getLocation().clone().subtract(
                 target.getLocation().getDirection().clone().multiply(4.0));
         ArmorStand actor = ensureActor(phantom, spawn);
-        if (actor.getWorld() != target.getWorld()) actor.teleport(spawn);
+        // Stare starts from its intended viewing position, regardless of prior behaviour.
+        actor.teleport(spawn);
         face(actor, target.getLocation());
 
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -108,7 +111,10 @@ public final class PhantomActorService {
 
     public boolean hold(String phantom, Material material, Location spawnAt) {
         if (material == null || !material.isItem()) return false;
+        // Holding an item is a stationary pose, so cancel follow/stalk/stare first.
+        stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, spawnAt);
+        actor.teleport(spawnAt);
         actor.getEquipment().setItemInMainHand(new ItemStack(material));
         return true;
     }
