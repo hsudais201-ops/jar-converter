@@ -45,7 +45,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - The scheduler waits a random interval between `autopilot.min-interval-seconds` (default 600) and `autopilot.max-interval-seconds` (default 1200), then selects an online, living, non-spectator player who is not on cooldown.
 - It chooses one random built-in scene and runs that same scene for up to `autopilot.max` registered phantoms. The default maximum is 3. Each selected player has a separate cooldown (`autopilot.player-cooldown-seconds`, default 900).
 - All timing values are seconds. Values are bounded internally to prevent invalid or extreme schedules. If no eligible player or phantom is available, the scheduler retries after 30 seconds.
-- Cooldowns are in-memory and reset on plugin restart or when the player disconnects/dies. Activity observations are also in-memory and cleared on disconnect; stale observations become idle after `autopilot.activity-memory-seconds` (default 180). Movement sampling is throttled by `autopilot.movement-sample-seconds` (default 5) to avoid processing every movement packet. Mining, placing blocks, entering a bed, and meaningful block-to-block movement are observed. The scheduler does not create custom scenes or use AI.
+- Cooldowns are in-memory and reset on plugin restart or when the player disconnects/dies. Activity observations are also in-memory and cleared on disconnect or death; stale observations become idle after `autopilot.activity-memory-seconds` (default 180). Movement sampling is throttled by `autopilot.movement-sample-seconds` (default 5) to avoid processing every movement packet. Mining, placing blocks, entering a bed, and meaningful block-to-block movement are observed. The scheduler does not create custom scenes or use AI.
 
 ## Built-in visitor scene (scene foundation)
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>` in-game to start a built-in sequence.
@@ -101,4 +101,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
