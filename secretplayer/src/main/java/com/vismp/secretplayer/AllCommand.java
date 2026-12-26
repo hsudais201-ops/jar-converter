@@ -1,0 +1,122 @@
+package com.vismp.secretplayer;
+
+import org.bukkit.Material;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Applies a supported action to every registered phantom. */
+public final class AllCommand extends Command {
+    private final SecretPlayerPlugin plugin;
+
+    public AllCommand(SecretPlayerPlugin plugin) {
+        super("all", "Apply an action to every SecretPlayer phantom",
+                "/all <follow|stalk|hold|stop|goto>", List.of());
+        this.plugin = plugin;
+    }
+
+    @Override
+    public boolean execute(CommandSender sender, String label, String[] args) {
+        if (!sender.hasPermission("secretplayer.admin")) {
+            sender.sendMessage("§cYou do not have permission.");
+            return true;
+        }
+        List<String> phantoms = plugin.registry().names();
+        if (phantoms.isEmpty()) {
+            sender.sendMessage("§eThere are no registered phantoms.");
+            return true;
+        }
+        if (args.length == 0) {
+            sender.sendMessage("§eUsage: /all <follow|stalk|hold|stop|goto> [arguments]");
+            return true;
+        }
+
+        String action = args[0].toLowerCase(Locale.ROOT);
+        switch (action) {
+            case "stop" -> {
+                for (String phantom : phantoms) plugin.actors().stop(phantom);
+                sender.sendMessage("§aStopped movement for " + phantoms.size() + " phantom(s).");
+            }
+            case "follow", "stalk" -> {
+                if (!(sender instanceof Player) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /all " + action + " <online-player> (in-game only)");
+                    return true;
+                }
+                Player target = plugin.getServer().getPlayerExact(args[1]);
+                if (target == null) {
+                    sender.sendMessage("§cThat player is not online.");
+                    return true;
+                }
+                for (String phantom : phantoms) {
+                    plugin.actors().follow(phantom, target, action.equals("stalk"));
+                }
+                sender.sendMessage("§a" + phantoms.size() + " phantom(s) now " + action + " " + target.getName() + ".");
+            }
+            case "hold" -> {
+                if (!(sender instanceof Player player) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /all hold <item> (in-game only)");
+                    return true;
+                }
+                Material material = Material.matchMaterial(args[1]);
+                if (material == null || !material.isItem()) {
+                    sender.sendMessage("§cUnknown item: " + args[1]);
+                    return true;
+                }
+                for (String phantom : phantoms) plugin.actors().hold(phantom, material, player.getLocation());
+                sender.sendMessage("§aAll phantoms are now holding " + material.name().toLowerCase(Locale.ROOT) + ".");
+            }
+            case "goto" -> {
+                if (!(sender instanceof Player player) || args.length != 4) {
+                    sender.sendMessage("§cUsage: /all goto <x> <y> <z> (in-game only)");
+                    return true;
+                }
+                try {
+                    double x = Double.parseDouble(args[1]);
+                    double y = Double.parseDouble(args[2]);
+                    double z = Double.parseDouble(args[3]);
+                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                            || y < player.getWorld().getMinHeight() || y >= player.getWorld().getMaxHeight()) {
+                        throw new NumberFormatException();
+                    }
+                    if (!player.getWorld().getWorldBorder().isInside(x, z)) {
+                        sender.sendMessage("§cThat destination is outside the world border.");
+                        return true;
+                    }
+                    for (String phantom : phantoms) {
+                        plugin.actors().goTo(phantom, player.getWorld(), x, y, z);
+                    }
+                    sender.sendMessage("§aMoved all phantoms to the selected coordinates.");
+                } catch (NumberFormatException exception) {
+                    sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
+                }
+            }
+            default -> sender.sendMessage("§cSupported actions: follow, stalk, hold, goto, stop.");
+        }
+        return true;
+    }
+
+    @Override
+    public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
+        if (!sender.hasPermission("secretplayer.admin")) return List.of();
+        if (args.length == 1) return matching(List.of("follow", "stalk", "hold", "goto", "stop"), args[0]);
+        if (args.length == 2 && List.of("follow", "stalk").contains(args[0].toLowerCase(Locale.ROOT))) {
+            return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
+            return matching(java.util.Arrays.stream(Material.values()).filter(Material::isItem)
+                    .map(material -> material.name().toLowerCase(Locale.ROOT)).toList(), args[1]);
+        }
+        return List.of();
+    }
+
+    private static List<String> matching(List<String> values, String prefix) {
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        List<String> matches = new ArrayList<>();
+        for (String value : values) if (value.toLowerCase(Locale.ROOT).startsWith(lower)) matches.add(value);
+        return matches;
+    }
+}
