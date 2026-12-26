@@ -38,7 +38,7 @@ class PhantomMovementTest {
     void smoothYawUsesShortestTurnAcrossAngleBoundary() {
         assertEquals(181.0f, PhantomMovement.smoothYaw(179.0f, -179.0f, 2.0f), 0.0001f);
         assertEquals(355.0f, PhantomMovement.smoothYaw(350.0f, 10.0f, 5.0f), 0.0001f);
-        assertEquals(350.0f, PhantomMovement.smoothYaw(10.0f, 350.0f, 20.0f), 0.0001f);
+        assertEquals(-10.0f, PhantomMovement.smoothYaw(10.0f, 350.0f, 20.0f), 0.0001f);
     }
 
     @Test
