@@ -40,10 +40,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - The watched-state transition is covered by unit tests. This improves presentation but does not add true player walking animation, skins, or pathfinding.
 
 ## Built-in visitor scene (scene foundation)
-- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice>` in-game to start a built-in sequence.
+- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
 - A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
-- The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. The `watcher` scene approaches, waits for 60 ticks, and vanishes without leaving a clue. The `doorstep` scene knocks, waits, leaves `You heard me.`, then vanishes. The `visitor_twice` scene knocks twice with pauses, leaves `Still here.`, then vanishes. All five scene names are tab-completed for individual phantom commands and `/all scene`.
+- The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. The `watcher` scene approaches, waits for 60 ticks, and vanishes without leaving a clue. The `doorstep` scene knocks, waits, leaves `You heard me.`, then vanishes. The `visitor_twice` scene knocks twice with pauses, leaves `Still here.`, then vanishes. All five scene names and `random` are tab-completed for individual phantom commands and `/all scene`. Using `scene random` chooses one built-in scene for that command; `/all scene random` uses the same randomly selected scene for all registered phantoms.
 - Sign placement is deliberately conservative: only exact air blocks with air above, solid support below, loaded chunks, and world-border clearance are considered. Existing blocks are never replaced. A Bukkit `BlockPlaceEvent` is fired so compatible protection plugins can deny placement; the plugin rechecks the target block before placing.
 - Plugin-owned signs carry a persistent marker. Unedited signs are removed after five minutes, when the behaviour is stopped, or during plugin shutdown. Marked signs are also cleaned on startup for already-loaded chunks and whenever their chunk loads after a restart. If a player edits the sign text, SecretPlayer relinquishes ownership and leaves the edited sign untouched.
 - Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence. Stopping also removes an unedited sign owned by that phantom.
@@ -80,14 +80,14 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
-    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice>
+    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
     /all stare <player>
     /all peek <player>
     /all hold <item>
-    /all scene <visitor|knocker|watcher|doorstep|visitor_twice>
+    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|random>
     /all goto <x> <y> <z>
     /all stop
     /calm
