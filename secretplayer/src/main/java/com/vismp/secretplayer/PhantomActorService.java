@@ -93,6 +93,49 @@ public final class PhantomActorService {
         watchedRetreats.put(actorKey,PhantomAwareness.remainingRetreats(remaining,moved));
     }
 
+    /** Briefly steps sideways from cover only when the destination is safe and exposes a clear view. */
+    public boolean peek(String phantom,Player target){
+        stopTask(phantom);
+        if(target==null||!target.isOnline())return false;
+        ArmorStand actor=actors.get(key(phantom));
+        if(actor==null||!actor.isValid()||actor.getWorld()!=target.getWorld())return false;
+        Location origin=actor.getLocation().clone();
+        PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(origin.getX(),origin.getZ(),
+                target.getLocation().getX(),target.getLocation().getZ(),1.0);
+        Location chosen=null;
+        for(PhantomPeek.Offset offset:offsets){
+            Location candidate=origin.clone().add(offset.x(),0,offset.z());
+            if(!safePeekSpot(candidate)||pathBlocked(origin,candidate)||!clearView(candidate,target.getEyeLocation()))continue;
+            chosen=candidate;break;
+        }
+        if(chosen==null)return false;
+        if(!actor.teleport(chosen))return false;
+        face(actor,target.getLocation());
+        BukkitTask task=Bukkit.getScheduler().runTaskLater(plugin,()->{
+            if(actor.isValid()&&actor.getWorld()==origin.getWorld()&&safePeekSpot(origin))actor.teleport(origin);
+        },30L);
+        tasks.put(key(phantom),task);
+        return true;
+    }
+
+    private static boolean safePeekSpot(Location location){
+        if(location.getWorld()==null)return false;
+        org.bukkit.block.Block feet=location.getBlock();
+        org.bukkit.block.Block head=feet.getRelative(0,1,0);
+        org.bukkit.block.Block floor=feet.getRelative(0,-1,0);
+        return feet.isPassable()&&head.isPassable()&&floor.getType().isSolid();
+    }
+
+    private static boolean clearView(Location from,Location to){
+        Location eye=from.clone().add(0,1.4,0);
+        Vector delta=to.toVector().subtract(eye.toVector());
+        double distance=delta.length();
+        if(distance<1.0E-6)return true;
+        RayTraceResult hit=from.getWorld().rayTraceBlocks(eye,delta.multiply(1.0/distance),
+                distance,FluidCollisionMode.NEVER,true);
+        return hit==null||hit.getHitBlock()==null;
+    }
+
     public boolean stare(String phantom,Player target){
         stopTask(phantom);
         Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(4.0));
