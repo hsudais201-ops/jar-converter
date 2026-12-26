@@ -67,7 +67,12 @@ public final class PhantomActionCommand extends Command {
                     sender.sendMessage("§cThat player is not online.");
                     return true;
                 }
-                if (args[0].equalsIgnoreCase("peek")) {\n                    if (!plugin.actors().peek(phantom, target)) {\n                        sender.sendMessage("§cNo safe cover-peek position is available for " + phantom + ".");\n                        return true;\n                    }\n                } else if (args[0].equalsIgnoreCase("stare")) {
+                if (args[0].equalsIgnoreCase("peek")) {
+                    if (!plugin.actors().peek(phantom, target)) {
+                        sender.sendMessage("§cNo safe cover-peek position is available for " + phantom + ".");
+                        return true;
+                    }
+                } else if (args[0].equalsIgnoreCase("stare")) {
                     plugin.actors().stare(phantom, target);
                 } else {
                     plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
