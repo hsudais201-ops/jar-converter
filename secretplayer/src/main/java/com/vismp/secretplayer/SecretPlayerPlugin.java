@@ -8,7 +8,7 @@ import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.player.PlayerJoinEvent;\nimport org.bukkit.event.player.PlayerQuitEvent;\nimport org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.lang.reflect.Method;
@@ -79,7 +79,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         } else {
             getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
-        getLogger().info("SecretPlayer 1.4.0 enabled with " + registry.names().size() + " phantom identity/identities.");
+        getLogger().info("SecretPlayer 1.4.8 enabled with " + registry.names().size() + " phantom identity/identities.");
     }
 
     @Override
@@ -139,6 +139,16 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         }
         registry.removeAll();
         saveState();
+    }
+
+    @EventHandler
+    public void onPlayerQuit(PlayerQuitEvent event) {
+        if (actors != null) actors.stopTarget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onPlayerDeath(PlayerDeathEvent event) {
+        if (actors != null) actors.stopTarget(event.getEntity().getUniqueId());
     }
 
     public PhantomRegistry registry() { return registry; }
