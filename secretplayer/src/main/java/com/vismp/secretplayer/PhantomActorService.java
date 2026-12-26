@@ -1,15 +1,25 @@
 package com.vismp.secretplayer;
 
+import net.kyori.adventure.text.Component;
 import org.bukkit.Bukkit;
+import org.bukkit.Chunk;
+import org.bukkit.NamespacedKey;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
+import org.bukkit.block.Block;
+import org.bukkit.block.Sign;
+import org.bukkit.block.TileState;
+import org.bukkit.block.sign.Side;
 import org.bukkit.entity.ArmorStand;
 import org.bukkit.entity.EntityType;
 import org.bukkit.entity.Player;
 import org.bukkit.Sound;
+import org.bukkit.inventory.EquipmentSlot;
 import org.bukkit.inventory.ItemStack;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.event.block.BlockPlaceEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.RayTraceResult;
@@ -29,10 +39,13 @@ public final class PhantomActorService {
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
     private final Map<String,Integer> watchedRetreats=new HashMap<>();
+    private final Map<String,Location> sceneSigns=new HashMap<>();
+    private final Map<String,BukkitTask> sceneSignTasks=new HashMap<>();
+    private final NamespacedKey sceneSignKey;
     private final StalkTargetRegistry stalkTargets=new StalkTargetRegistry();
     private final PhantomTargetRegistry activeTargets=new PhantomTargetRegistry();
 
-    public PhantomActorService(JavaPlugin plugin){this.plugin=plugin;}
+    public PhantomActorService(JavaPlugin plugin){this.plugin=plugin;this.sceneSignKey=new NamespacedKey(plugin,"temporary-scene-sign");}
 
     public boolean follow(String phantom,Player target,boolean stalking){
         stopTask(phantom);
@@ -198,10 +211,12 @@ public final class PhantomActorService {
                 }
                 case WAIT -> { /* Deliberate silence. */ }
                 case LEAVE_SIGN -> {
-                    ArmorStand actor = actors.get(key(phantom));
-                    if (actor != null && actor.isValid()) {
-                        actor.setCustomName("§7" + step.text());
-                        actor.setCustomNameVisible(true);
+                    if (!placeSceneSign(phantom, target, step.text())) {
+                        ArmorStand actor = actors.get(key(phantom));
+                        if (actor != null && actor.isValid()) {
+                            actor.setCustomName("§7" + step.text());
+                            actor.setCustomNameVisible(true);
+                        }
                     }
                 }
                 case VANISH -> {
@@ -217,6 +232,71 @@ public final class PhantomActorService {
             }
         }, step.delayTicks());
         sceneTasks.put(key(phantom), task);
+    }
+
+    /** Removes stale plugin-owned scene signs from a chunk as it loads. Edited signs are left untouched. */
+    public void cleanupOwnedSigns(Chunk chunk) {
+        for (org.bukkit.block.BlockState state : chunk.getTileEntities()) {
+            if (state instanceof Sign sign) cleanupOwnedSign(sign);
+        }
+    }
+
+    private boolean placeSceneSign(String phantom, Player target, String text) {
+        Location base = target.getLocation();
+        int[][] offsets = {{1,0},{-1,0},{0,1},{0,-1},{2,0},{-2,0},{0,2},{0,-2}};
+        for (int[] offset : offsets) {
+            Block block = base.getBlock().getRelative(offset[0], 0, offset[1]);
+            Block floor = block.getRelative(0, -1, 0);
+            Block head = block.getRelative(0, 1, 0);
+            if (!block.getChunk().isLoaded() || block.getType() != Material.AIR
+                    || head.getType() != Material.AIR || !floor.getType().isSolid()
+                    || block.isLiquid() || head.isLiquid() || floor.isLiquid()
+                    || !block.getWorld().getWorldBorder().isInside(block.getLocation())) continue;
+            BlockPlaceEvent event = new BlockPlaceEvent(block, block.getState(), floor,
+                    new ItemStack(Material.OAK_SIGN), target, true, EquipmentSlot.HAND);
+            Bukkit.getPluginManager().callEvent(event);
+            if (event.isCancelled() || !event.canBuild() || block.getType() != Material.AIR) continue;
+            block.setType(Material.OAK_SIGN, false);
+            if (!(block.getState() instanceof Sign sign)) { block.setType(Material.AIR, false); continue; }
+            sign.getPersistentDataContainer().set(sceneSignKey, PersistentDataType.STRING, text);
+            sign.getSide(Side.FRONT).line(0, Component.text(text));
+            if (!sign.update(true, false)) { block.setType(Material.AIR, false); continue; }
+            String actorKey = key(phantom);
+            sceneSigns.put(actorKey, block.getLocation());
+            BukkitTask old = sceneSignTasks.remove(actorKey);
+            if (old != null) old.cancel();
+            sceneSignTasks.put(actorKey, Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                Location location = sceneSigns.remove(actorKey);
+                sceneSignTasks.remove(actorKey);
+                if (location != null && location.getWorld() != null && location.getChunk().isLoaded()) {
+                    cleanupOwnedSign(location.getBlock().getState());
+                }
+            }, 6000L));
+            return true;
+        }
+        return false;
+    }
+
+    private void cleanupOwnedSign(org.bukkit.block.BlockState state) {
+        if (!(state instanceof Sign sign)) return;
+        String expected = sign.getPersistentDataContainer().get(sceneSignKey, PersistentDataType.STRING);
+        if (expected == null) return;
+        if (sign.getSide(Side.FRONT).getLine(0).equals(expected)) {
+            sign.getBlock().setType(Material.AIR, false);
+        } else {
+            sign.getPersistentDataContainer().remove(sceneSignKey);
+            sign.update(true, false);
+        }
+    }
+
+    private void cleanupSceneSign(String phantom) {
+        String actorKey = key(phantom);
+        BukkitTask task = sceneSignTasks.remove(actorKey);
+        if (task != null) task.cancel();
+        Location location = sceneSigns.remove(actorKey);
+        if (location != null && location.getWorld() != null && location.getChunk().isLoaded()) {
+            cleanupOwnedSign(location.getBlock().getState());
+        }
     }
 
     public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}
@@ -243,7 +323,9 @@ public final class PhantomActorService {
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
-        for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
+        for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
+        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private boolean moveToward(ArmorStand actor,Location destination,double maxStep){
@@ -307,6 +389,7 @@ public final class PhantomActorService {
         actor.setCustomNameVisible(visible);
     }
     private void stopTask(String phantom){
+        cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
         watchedRetreats.remove(k);stalkTargets.clear(k);activeTargets.clear(k);
