@@ -90,4 +90,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe signs/builds, real door interaction, persistent cover-seeking, additional scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, real door interaction, persistent cover-seeking, additional scenes, the 300-action catalogue, jumpscares with crash-safe inventory recovery, active autopilot, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
