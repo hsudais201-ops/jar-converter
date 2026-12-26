@@ -12,7 +12,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Stalk awareness (1.4.8)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
-- When detected, the phantom records the location where it was seen, hides, and seeks nearby cover. When the player looks away, it uses the remembered sighting point to circle to the opposite side before resuming its normal stalk. The orbit side is stable per phantom; movement is bounded and obstruction-checked.
+- When detected, the phantom records the location where it was seen, hides, and seeks nearby cover. When the player looks away, it uses the remembered sighting point to circle to the opposite side before resuming its normal stalk. The orbit side alternates on successive discoveries for each phantom; movement is bounded and obstruction-checked.
 - Stalking resumes after the short orbit completes or a safe orbit route is unavailable. If no cover is found while watched, the original bounded retreat remains the fallback.
 - Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is now available during watched stalking, using bounded local cover candidates.
 - Stalk movement now varies its preferred distance inside the established 2.1–3.6 block band: it stays closer when the target is stationary, widens the gap while the target moves, and keeps more distance immediately after being discovered. Corrections use bounded, obstruction-checked steps.
