@@ -46,12 +46,13 @@ public final class PhantomActorService {
             Location targetLocation=target.getLocation();
             if(actor.getWorld()!=target.getWorld()){
                 watchedRetreats.remove(actorKey);
+                setActorVisible(actor,true);
                 Location moved=targetLocation.clone().add(stalking?targetLocation.getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
                 if(safeMovementSpot(moved))actor.teleport(moved);else stopTask(phantom);return;
             }
             if(stalking){
                 boolean watched=isTargetWatching(target,actor);
-                actor.setVisible(PhantomAwareness.shouldBeVisible(watched));
+                setActorVisible(actor,PhantomAwareness.shouldBeVisible(watched));
                 if(watched){retreatWhileWatched(actorKey,actor,targetLocation);return;}
                 watchedRetreats.remove(actorKey);
                 Location actorLocation=actor.getLocation();
@@ -235,11 +236,15 @@ public final class PhantomActorService {
         stand.setPersistent(false);stand.setSilent(true);stand.setCanPickupItems(false);stand.setCollidable(false);
         stand.setArms(true);stand.setBasePlate(false);actors.put(k,stand);return stand;
     }
+    private static void setActorVisible(ArmorStand actor,boolean visible){
+        actor.setVisible(visible);
+        actor.setCustomNameVisible(visible);
+    }
     private void stopTask(String phantom){
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         watchedRetreats.remove(k);stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
-        if(actor!=null&&actor.isValid())actor.setVisible(PhantomAwareness.shouldBeVisible(false));
+        if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
     }
     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
 }
