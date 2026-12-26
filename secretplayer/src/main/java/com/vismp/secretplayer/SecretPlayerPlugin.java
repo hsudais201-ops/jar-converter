@@ -42,6 +42,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             }
         }
         saveState();
+        registerDynamicCommand(new AllCommand(this));
         for (String phantom : registry.names()) registerPhantomCommand(phantom);
 
         PluginCommand fake = getCommand("fake");
@@ -173,13 +174,17 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
 
     private void registerPhantomCommand(String name) {
+        registerDynamicCommand(new PhantomActionCommand(this, name));
+    }
+
+    private void registerDynamicCommand(org.bukkit.command.Command command) {
         try {
             Object commandMap = getServer().getClass().getMethod("getCommandMap").invoke(getServer());
             Class<?> commandMapType = Class.forName("org.bukkit.command.CommandMap");
             Method register = commandMapType.getMethod("register", String.class, org.bukkit.command.Command.class);
-            register.invoke(commandMap, "secretplayer", new PhantomActionCommand(this, name));
+            register.invoke(commandMap, "secretplayer", command);
         } catch (ReflectiveOperationException | RuntimeException exception) {
-            getLogger().warning("Could not register /" + name + " command: " + exception.getMessage());
+            getLogger().warning("Could not register /" + command.getName() + " command: " + exception.getMessage());
         }
     }
 
