@@ -2,6 +2,7 @@ package com.vismp.secretplayer;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Immutable, Bukkit-independent description of a chained phantom scene.
@@ -49,6 +50,12 @@ public record PhantomScene(String id, List<Step> steps) {
         if (steps.get(steps.size() - 1).action() != Action.VANISH) {
             throw new IllegalArgumentException("scene must end with VANISH");
         }
+    }
+
+    /** Selects one built-in scene uniformly at random. */
+    public static PhantomScene randomBuiltIn() {
+        List<PhantomScene> scenes = List.copyOf(builtIns().values());
+        return scenes.get(ThreadLocalRandom.current().nextInt(scenes.size()));
     }
 
     /** Built-in, non-destructive scene definitions. */
