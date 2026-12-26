@@ -24,6 +24,8 @@ autopilot:
   prefer-isolated-targets: true
   # Vertical distance below the local surface that counts as underground.
   underground-depth-blocks: 8
+  # Weather and time awareness use the target world's current state; no world changes are made.
+  world-conditions-aware: true
 tab-list:
   enabled: true
   display-name-prefix: ""
