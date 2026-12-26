@@ -6,6 +6,14 @@ final class PhantomMovement {
 
     record Step(double x, double y, double z) {}
 
+    static boolean needsStalkCorrection(double distance,double minimum,double maximum) {
+        if (!Double.isFinite(distance) || !Double.isFinite(minimum) || !Double.isFinite(maximum)
+                || distance < 0 || minimum < 0 || maximum < minimum) {
+            throw new IllegalArgumentException("Stalk distances must be finite, non-negative, and ordered.");
+        }
+        return distance < minimum || distance > maximum;
+    }
+
     static Step step(double fromX, double fromY, double fromZ,
                      double toX, double toY, double toZ, double maxStep) {
         if (!Double.isFinite(maxStep) || maxStep <= 0
