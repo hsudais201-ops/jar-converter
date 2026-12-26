@@ -1,6 +1,11 @@
 package com.vismp.secretplayer;
 
+import org.bukkit.block.Container;
 import org.bukkit.entity.Player;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerItemConsumeEvent;
+import org.bukkit.event.player.PlayerToggleSprintEvent;
+import org.bukkit.event.vehicle.VehicleEnterEvent;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
@@ -39,7 +44,9 @@ public final class PlayerActivityTracker implements Listener {
         long previous = lastMovementSample.getOrDefault(id, 0L);
         if (now - previous >= sampleMillis) {
             lastMovementSample.put(id, now);
-            record(event.getPlayer(), PlayerActivityPolicy.Activity.EXPLORING, now);
+            record(event.getPlayer(), event.getPlayer().isSprinting() || event.getPlayer().isInsideVehicle()
+                    ? PlayerActivityPolicy.Activity.TRAVELLING
+                    : PlayerActivityPolicy.Activity.EXPLORING, now);
         }
     }
 
@@ -55,7 +62,34 @@ public final class PlayerActivityTracker implements Listener {
 
     @EventHandler(ignoreCancelled = true)
     public void onBedEnter(PlayerBedEnterEvent event) {
-        record(event.getPlayer(), PlayerActivityPolicy.Activity.RESTING, System.currentTimeMillis());
+        record(event.getPlayer(), PlayerActivityPolicy.Activity.SLEEPING, System.currentTimeMillis());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onConsume(PlayerItemConsumeEvent event) {
+        record(event.getPlayer(), PlayerActivityPolicy.Activity.EATING, System.currentTimeMillis());
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onContainerOpen(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player
+                && event.getInventory().getHolder() instanceof Container) {
+            record(player, PlayerActivityPolicy.Activity.USING_CONTAINER, System.currentTimeMillis());
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onSprintToggle(PlayerToggleSprintEvent event) {
+        if (event.isSprinting()) {
+            record(event.getPlayer(), PlayerActivityPolicy.Activity.TRAVELLING, System.currentTimeMillis());
+        }
+    }
+
+    @EventHandler(ignoreCancelled = true)
+    public void onVehicleEnter(VehicleEnterEvent event) {
+        if (event.getEntered() instanceof Player player) {
+            record(player, PlayerActivityPolicy.Activity.TRAVELLING, System.currentTimeMillis());
+        }
     }
 
     @EventHandler
