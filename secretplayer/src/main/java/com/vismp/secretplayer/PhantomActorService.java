@@ -43,6 +43,7 @@ public final class PhantomActorService {
     private final Map<String,Integer> watchedRetreats=new HashMap<>();
     private final Map<String,Integer> lookAwayUpdates=new HashMap<>();
     private final Map<String,Location> previousTargetLocations=new HashMap<>();
+    private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
     private final Map<String,Location> sceneSigns=new HashMap<>();
     private final Map<String,BukkitTask> sceneSignTasks=new HashMap<>();
     private final NamespacedKey sceneSignKey;
@@ -158,15 +159,31 @@ public final class PhantomActorService {
         Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(3.0));
         Location origin=(existing==null||!existing.isValid())?spawn:existing.getLocation().clone();
         if(origin.getWorld()!=target.getWorld()||clearView(origin,target.getEyeLocation()))return false;
-        PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(origin.getX(),origin.getZ(),
-                target.getLocation().getX(),target.getLocation().getZ(),1.0);
-        Location chosen=null;
-        for(PhantomPeek.Offset offset:offsets){
-            Location candidate=origin.clone().add(offset.x(),0,offset.z());
-            if(!safePeekSpot(candidate)||pathBlocked(origin,candidate)||!clearView(candidate,target.getEyeLocation()))continue;
-            chosen=candidate;break;
+        java.util.List<PhantomPeek.Candidate> candidates=new java.util.ArrayList<>();
+        Location targetEye=target.getEyeLocation();
+        double[] sideDistances={0.9,1.5,2.1};
+        for(double sideDistance:sideDistances){
+            for(PhantomPeek.Offset offset:PhantomPeek.sideOffsets(origin.getX(),origin.getZ(),
+                    target.getLocation().getX(),target.getLocation().getZ(),sideDistance)){
+                for(double forward:new double[]{-0.55,0.55}){
+                    Vector toward=target.getLocation().toVector().subtract(origin.toVector()).setY(0);
+                    if(toward.lengthSquared()>1.0E-6)toward.normalize().multiply(forward);
+                    Location candidate=origin.clone().add(offset.x()+toward.getX(),0,offset.z()+toward.getZ());
+                    boolean loaded=candidate.getWorld()!=null&&candidate.getChunk().isLoaded();
+                    boolean safe=loaded&&safePeekSpot(candidate)&&!pathBlocked(origin,candidate);
+                    boolean visible=safe&&clearView(candidate,targetEye);
+                    double targetDistance=visible?Math.sqrt(candidate.distanceSquared(target.getLocation())):Double.NaN;
+                    String positionKey=peekPositionKey(candidate);
+                    boolean recent=recentPeekPositions.getOrDefault(key(phantom),new java.util.LinkedHashSet<>()).contains(positionKey);
+                    candidates.add(new PhantomPeek.Candidate(candidate.getX(),candidate.getZ(),
+                            targetDistance,safe,visible,recent));
+                }
+            }
         }
-        if(chosen==null)return false;
+        PhantomPeek.Candidate selected=PhantomPeek.choose(candidates);
+        if(selected==null)return false;
+        Location chosen=origin.clone().setX(selected.x()).setZ(selected.z());
+        rememberPeekPosition(phantom,chosen);
         final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,origin):existing;
         if(!actor.teleport(chosen))return false;
         face(actor,target.getLocation());
@@ -179,10 +196,28 @@ public final class PhantomActorService {
 
     private static boolean safePeekSpot(Location location){
         if(location.getWorld()==null)return false;
+        World world=location.getWorld();
+        if(location.getY()<world.getMinHeight()||location.getY()>=world.getMaxHeight()-1
+                ||!world.getWorldBorder().isInside(location)||!location.getChunk().isLoaded())return false;
         org.bukkit.block.Block feet=location.getBlock();
         org.bukkit.block.Block head=feet.getRelative(0,1,0);
         org.bukkit.block.Block floor=feet.getRelative(0,-1,0);
-        return feet.isPassable()&&head.isPassable()&&floor.getType().isSolid();
+        Material floorType=floor.getType();
+        return feet.isPassable()&&head.isPassable()&&!feet.isLiquid()&&!head.isLiquid()
+                &&floorType.isSolid()&&!floor.isLiquid()&&!isHazard(floorType)
+                &&!isHazard(feet.getType())&&!isHazard(head.getType());
+    }
+
+    private static String peekPositionKey(Location location){
+        return location.getBlockX()+":"+location.getBlockY()+":"+location.getBlockZ();
+    }
+
+    private void rememberPeekPosition(String phantom,Location location){
+        String actorKey=key(phantom);
+        java.util.LinkedHashSet<String> recent=recentPeekPositions.computeIfAbsent(actorKey,k->new java.util.LinkedHashSet<>());
+        recent.remove(peekPositionKey(location));
+        recent.add(peekPositionKey(location));
+        while(recent.size()>6)recent.remove(recent.iterator().next());
     }
 
     private static boolean clearView(Location from,Location to){
@@ -394,7 +429,7 @@ public final class PhantomActorService {
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
-        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();recentPeekPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -465,7 +500,7 @@ public final class PhantomActorService {
         cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
-        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);
+        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);recentPeekPositions.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
