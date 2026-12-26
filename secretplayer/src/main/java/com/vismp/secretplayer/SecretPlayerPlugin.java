@@ -25,6 +25,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomTabService tabService;
     private PhantomActorService actors;
     private HorrorEventService horrorEvents;
+    private PlayerActivityTracker activityTracker;
     private boolean autopilotEnabled;
     private int autopilotMax;
 
@@ -34,6 +35,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         loadState();
         actors = new PhantomActorService(this);
         horrorEvents = new HorrorEventService(this);
+        activityTracker = new PlayerActivityTracker(this);
         for (var world : Bukkit.getWorlds()) {
             for (var chunk : world.getLoadedChunks()) actors.cleanupOwnedSigns(chunk);
         }
@@ -159,6 +161,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
         if (horrorEvents != null) horrorEvents.forget(event.getPlayer());
+        if (activityTracker != null) activityTracker.forget(event.getPlayer());
         if (actors != null) actors.stopTarget(event.getPlayer().getUniqueId());
     }
 
@@ -170,6 +173,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     public PhantomRegistry registry() { return registry; }
     public PhantomActorService actors() { return actors; }
+    public PlayerActivityTracker activityTracker() { return activityTracker; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
     public int autopilotMax() { return autopilotMax; }
 
