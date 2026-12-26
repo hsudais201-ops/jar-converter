@@ -1,0 +1,91 @@
+package com.vismp.secretplayer;
+
+import org.bukkit.Material;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+
+import java.util.Arrays;
+import java.util.Locale;
+
+/** Dynamic per-phantom command, e.g. /sleepyhed follow Steve. */
+public final class PhantomActionCommand extends Command {
+    private final SecretPlayerPlugin plugin;
+    private final String phantom;
+
+    public PhantomActionCommand(SecretPlayerPlugin plugin, String phantom) {
+        super(phantom.toLowerCase(Locale.ROOT), "Control phantom " + phantom,
+                "/" + phantom + " <follow|stalk|goto|hold|stop>", java.util.List.of());
+        this.plugin = plugin;
+        this.phantom = phantom;
+    }
+
+    @Override
+    public boolean execute(CommandSender sender, String label, String[] args) {
+        if (!sender.hasPermission("secretplayer.admin")) {
+            sender.sendMessage("§cYou do not have permission.");
+            return true;
+        }
+        if (!plugin.registry().contains(phantom)) {
+            sender.sendMessage("§cThis phantom no longer exists.");
+            return true;
+        }
+        if (args.length == 0) {
+            sender.sendMessage("§e/" + label + " follow|stalk <player>, goto <x> <y> <z>, hold <item>, stop");
+            return true;
+        }
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "follow", "stalk" -> {
+                if (!(sender instanceof Player executor) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /" + label + " " + args[0] + " <player> (in-game only)");
+                    return true;
+                }
+                Player target = plugin.getServer().getPlayerExact(args[1]);
+                if (target == null) {
+                    sender.sendMessage("§cThat player is not online.");
+                    return true;
+                }
+                plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
+                sender.sendMessage("§a" + phantom + " is now " + args[0].toLowerCase(Locale.ROOT) + "ing " + target.getName() + ".");
+            }
+            case "goto" -> {
+                if (!(sender instanceof Player executor) || args.length != 4) {
+                    sender.sendMessage("§cUsage: /" + label + " goto <x> <y> <z> (in-game only)");
+                    return true;
+                }
+                try {
+                    double x = Double.parseDouble(args[1]);
+                    double y = Double.parseDouble(args[2]);
+                    double z = Double.parseDouble(args[3]);
+                    if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)
+                            || y < executor.getWorld().getMinHeight() || y >= executor.getWorld().getMaxHeight()) {
+                        throw new NumberFormatException();
+                    }
+                    plugin.actors().goTo(phantom, executor.getWorld(), x, y, z);
+                    sender.sendMessage("§a" + phantom + " moved to " + x + " " + y + " " + z + ".");
+                } catch (NumberFormatException exception) {
+                    sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
+                }
+            }
+            case "hold" -> {
+                if (!(sender instanceof Player executor) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /" + label + " hold <item> (in-game only)");
+                    return true;
+                }
+                Material material = Material.matchMaterial(args[1]);
+                if (material == null || !material.isItem()) {
+                    sender.sendMessage("§cUnknown item: " + args[1]);
+                    return true;
+                }
+                plugin.actors().hold(phantom, material, executor.getLocation());
+                sender.sendMessage("§a" + phantom + " is now holding " + material.name().toLowerCase(Locale.ROOT) + ".");
+            }
+            case "stop" -> {
+                plugin.actors().stop(phantom);
+                sender.sendMessage("§eStopped " + phantom + "'s current movement task.");
+            }
+            default -> sender.sendMessage("§cUnknown action. Use follow, stalk, goto, hold, or stop.");
+        }
+        return true;
+    }
+}
