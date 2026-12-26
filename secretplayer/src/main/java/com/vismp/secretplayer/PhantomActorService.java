@@ -97,9 +97,12 @@ public final class PhantomActorService {
     public boolean peek(String phantom,Player target){
         stopTask(phantom);
         if(target==null||!target.isOnline())return false;
-        ArmorStand actor=actors.get(key(phantom));
-        if(actor==null||!actor.isValid()||actor.getWorld()!=target.getWorld())return false;
+        ArmorStand existing=actors.get(key(phantom));
+        Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(3.0));
+        final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,spawn):existing;
+        if(actor.getWorld()!=target.getWorld())return false;
         Location origin=actor.getLocation().clone();
+        if(clearView(origin,target.getEyeLocation()))return false;
         PhantomPeek.Offset[] offsets=PhantomPeek.sideOffsets(origin.getX(),origin.getZ(),
                 target.getLocation().getX(),target.getLocation().getZ(),1.0);
         Location chosen=null;
