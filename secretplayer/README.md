@@ -47,6 +47,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - All timing values are seconds. Values are bounded internally to prevent invalid or extreme schedules. If no eligible player or phantom is available, the scheduler retries after 30 seconds.
 - Cooldowns and recent-scene history are in-memory and reset on plugin restart or when the player disconnects/dies. Activity observations are also in-memory and cleared on disconnect or death; stale observations become idle after `autopilot.activity-memory-seconds` (default 180). Movement sampling is throttled by `autopilot.movement-sample-seconds` (default 5) to avoid processing every movement packet. Mining, placing blocks, entering a bed, and meaningful block-to-block movement are observed. Recent-scene avoidance falls back to another built-in scene if all activity-matched choices were recently used. The scheduler does not create custom scenes or use AI.
 
+### Environmental awareness
+- Autopilot now adapts built-in scenes to a coarse environment classification: outdoors favours `watcher`/`visitor`, sheltered locations favour `knocker`/`doorstep`, and deep-below-surface locations favour `visitor_twice`/`knocker`.
+- Classification uses the target's already-loaded chunk and the local `MOTION_BLOCKING_NO_LEAVES` surface height. If the chunk is not loaded, the environment is `UNKNOWN` and the existing activity/isolation scene policy is used.
+- `autopilot.underground-depth-blocks` defaults to 8 (bounded internally to 4–32). A target at or above the local surface is outdoors; a target below it by less than the threshold is sheltered; deeper targets are underground.
+- This is deliberately a terrain-height heuristic, not room/house recognition: a deep building or mountain overhang may be classified as underground. The check does not load chunks, scan neighbouring chunks, or modify blocks.
+
 ## Built-in visitor scene (scene foundation)
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
