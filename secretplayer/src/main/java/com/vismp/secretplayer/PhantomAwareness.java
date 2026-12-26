@@ -11,6 +11,10 @@ final class PhantomAwareness {
         if (ll<1.0E-9 || tl<1.0E-9) return false;
         return (lx*dx+ly*dy+lz*dz)/(ll*tl) >= Math.cos(Math.toRadians(coneDegrees));
     }
+    static int remainingRetreats(int remaining,boolean moved) {
+        if (remaining < 0) throw new IllegalArgumentException("remaining must not be negative");
+        return moved ? Math.max(0,remaining-1) : remaining;
+    }
     private static boolean finite(double... v) { for(double x:v) if(!Double.isFinite(x)) return false; return true; }
     private static double len(double x,double y,double z) { return Math.sqrt(x*x+y*y+z*z); }
 }
