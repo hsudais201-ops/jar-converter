@@ -15,10 +15,11 @@ import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
- * Stage 2's safe, visible world proxy for a phantom identity.
- * It is an ArmorStand proxy, not a real player or a pathfinding NPC.
+ * Safe, visible world proxy for a phantom identity.
+ * Proxies are ArmorStands, not real player entities or pathfinding NPCs.
  */
 public final class PhantomActorService {
     private final JavaPlugin plugin;
@@ -31,27 +32,56 @@ public final class PhantomActorService {
 
     public boolean follow(String phantom, Player target, boolean stalking) {
         stopTask(phantom);
-        ArmorStand actor = ensureActor(phantom, target.getLocation().clone().add(stalking ? -2 : 2, 0, stalking ? -2 : 0));
+        Location initial = target.getLocation().clone();
+        initial.add(stalking ? target.getLocation().getDirection().clone().multiply(-2.8)
+                : new Vector(1.5, 0, 0));
+        ArmorStand actor = ensureActor(phantom, initial);
+        if (actor.getWorld() != target.getWorld()) actor.teleport(initial);
+
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!target.isOnline() || !actor.isValid()) {
                 stopTask(phantom);
                 return;
             }
+            Location targetLocation = target.getLocation();
+            if (actor.getWorld() != target.getWorld()) {
+                Location moved = targetLocation.clone().add(stalking
+                        ? targetLocation.getDirection().clone().multiply(-2.8) : new Vector(1.5, 0, 0));
+                actor.teleport(moved);
+                return;
+            }
             if (stalking) {
                 if (target.getVelocity().lengthSquared() < 0.0025) return;
-                Vector direction = target.getLocation().getDirection().setY(0).normalize();
+                Vector direction = targetLocation.getDirection().setY(0).normalize();
                 if (direction.lengthSquared() < 0.01) direction = new Vector(0, 0, 1);
-                Location behind = target.getLocation().clone().subtract(direction.multiply(2.8));
-                behind.setY(target.getLocation().getY());
-                if (actor.getLocation().distanceSquared(target.getLocation()) < 1.5) return;
+                Location behind = targetLocation.clone().subtract(direction.multiply(2.8));
+                behind.setY(targetLocation.getY());
+                if (actor.getLocation().distanceSquared(targetLocation) < 1.5) return;
                 actor.teleport(behind);
-            } else {
-                if (actor.getLocation().distanceSquared(target.getLocation()) > 4) {
-                    Location beside = target.getLocation().clone().add(1.5, 0, 0);
-                    actor.teleport(beside);
-                }
+            } else if (actor.getLocation().distanceSquared(targetLocation) > 4) {
+                actor.teleport(targetLocation.clone().add(1.5, 0, 0));
             }
         }, 1L, 10L);
+        tasks.put(key(phantom), task);
+        return true;
+    }
+
+    /** Keeps a phantom in place while continuously turning it toward an online player. */
+    public boolean stare(String phantom, Player target) {
+        stopTask(phantom);
+        Location spawn = target.getLocation().clone().subtract(
+                target.getLocation().getDirection().clone().multiply(4.0));
+        ArmorStand actor = ensureActor(phantom, spawn);
+        if (actor.getWorld() != target.getWorld()) actor.teleport(spawn);
+        face(actor, target.getLocation());
+
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!target.isOnline() || !actor.isValid() || actor.getWorld() != target.getWorld()) {
+                stopTask(phantom);
+                return;
+            }
+            face(actor, target.getLocation());
+        }, 1L, 5L);
         tasks.put(key(phantom), task);
         return true;
     }
@@ -84,7 +114,7 @@ public final class PhantomActorService {
     }
 
     public void removeAll() {
-        for (String name : java.util.Set.copyOf(actors.keySet())) remove(name);
+        for (String name : Set.copyOf(actors.keySet())) remove(name);
     }
 
     public void shutdown() {
@@ -92,6 +122,13 @@ public final class PhantomActorService {
         tasks.clear();
         for (ArmorStand actor : actors.values()) if (actor.isValid()) actor.remove();
         actors.clear();
+    }
+
+    private static void face(ArmorStand actor, Location target) {
+        Location origin = actor.getLocation();
+        actor.setRotation(PhantomLook.yaw(origin.getX(), origin.getZ(), target.getX(), target.getZ()),
+                PhantomLook.pitch(origin.getX(), origin.getY() + 1.4, origin.getZ(),
+                        target.getX(), target.getY() + 1.0, target.getZ()));
     }
 
     private ArmorStand ensureActor(String phantom, Location location) {
