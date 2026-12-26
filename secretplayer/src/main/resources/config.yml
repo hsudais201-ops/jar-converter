@@ -1,5 +1,10 @@
 # SecretPlayer — Not everyone on the list is real.
 # Phantom identities persist across restarts; world proxies are temporary and cleaned up on shutdown.
+phantom:
+  # Consecutive 10-tick look-away samples required before a watched stalker reappears.
+  look-away-reveal-updates: 2
+  # Proactively retreat when a nearby target is moving toward the stalker.
+  proactive-retreat-distance-blocks: 6
 phantoms:
   max: 10
   names: []
