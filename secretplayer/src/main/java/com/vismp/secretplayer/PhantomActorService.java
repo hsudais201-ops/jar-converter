@@ -184,7 +184,7 @@ public final class PhantomActorService {
             destination.getX(),destination.getY(),destination.getZ(),maxStep);
         Location next=current.clone();next.setX(step.x());next.setY(step.y());next.setZ(step.z());
         double dx=next.getX()-current.getX(), dz=next.getZ()-current.getZ();
-        if(Math.hypot(dx,dz)>1.0E-6)next.setYaw(PhantomMovement.yawToward(dx,dz));
+        if(Math.hypot(dx,dz)>1.0E-6)next.setYaw(PhantomMovement.smoothYaw(current.getYaw(),PhantomMovement.yawToward(dx,dz),28.0f));
         return safeMovementSpot(next)&&!pathBlocked(current,next)&&actor.teleport(next);
     }
     private static boolean safeMovementSpot(Location location){
@@ -221,8 +221,10 @@ public final class PhantomActorService {
     }
     private static void face(ArmorStand actor,Location target){
         Location o=actor.getLocation();
-        actor.setRotation(PhantomLook.yaw(o.getX(),o.getZ(),target.getX(),target.getZ()),
-            PhantomLook.pitch(o.getX(),o.getY()+1.4,o.getZ(),target.getX(),target.getY()+1.0,target.getZ()));
+        float targetYaw=PhantomLook.yaw(o.getX(),o.getZ(),target.getX(),target.getZ());
+        float targetPitch=PhantomLook.pitch(o.getX(),o.getY()+1.4,o.getZ(),target.getX(),target.getY()+1.0,target.getZ());
+        actor.setRotation(PhantomMovement.smoothYaw(o.getYaw(),targetYaw,24.0f),
+                PhantomMovement.smoothPitch(o.getPitch(),targetPitch,16.0f));
     }
     private ArmorStand ensureActor(String phantom,Location location){
         String k=key(phantom);ArmorStand existing=actors.get(k);if(existing!=null&&existing.isValid())return existing;
