@@ -71,11 +71,21 @@ public final class HorrorEventService {
         }
 
         ThreadLocalRandom random = ThreadLocalRandom.current();
-        Player target = candidates.get(random.nextInt(candidates.size()));
+        int isolationRadius = boundedConfig("autopilot.isolation-radius-blocks", 24, 4, 128);
+        int groupedThreshold = boundedConfig("autopilot.grouped-player-threshold", 1, 1, 10);
+        boolean preferAlone = plugin.getConfig().getBoolean("autopilot.prefer-isolated-targets", true);
+        List<Player> isolatedCandidates = candidates.stream()
+                .filter(player -> nearbyPlayerCount(player, isolationRadius) < groupedThreshold)
+                .toList();
+        List<? extends Player> selectionPool = preferAlone && !isolatedCandidates.isEmpty()
+                ? isolatedCandidates : candidates;
+        Player target = selectionPool.get(random.nextInt(selectionPool.size()));
+        int nearbyPlayers = nearbyPlayerCount(target, isolationRadius);
+        PlayerIsolationPolicy.Context isolation = PlayerIsolationPolicy.classify(nearbyPlayers, groupedThreshold);
         Collections.shuffle(phantoms, random);
         int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
         PlayerActivityPolicy.Activity activity = plugin.activityTracker().activityOf(target, now);
-        String sceneId = PlayerActivityPolicy.chooseSceneId(activity,
+        String sceneId = PlayerIsolationPolicy.chooseSceneId(isolation, activity,
                 recentScenes.getOrDefault(target.getUniqueId(), List.of()), random);
         PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
@@ -87,10 +97,20 @@ public final class HorrorEventService {
             int cooldownSeconds = boundedConfig("autopilot.player-cooldown-seconds", 900, 30, 86_400);
             nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
             plugin.getLogger().fine("Autopilot matched " + activity.name().toLowerCase(java.util.Locale.ROOT)
-                    + " activity with scene '" + scene.id() + "' for " + target.getName()
-                    + " using " + started + " phantom(s).");
+                    + " activity and " + isolation.name().toLowerCase(java.util.Locale.ROOT)
+                    + " context (" + nearbyPlayers + " nearby player(s)) with scene '" + scene.id()
+                    + "' for " + target.getName() + " using " + started + " phantom(s).");
         }
         nextEventAtMillis = now + nextDelayMillis();
+    }
+
+    private int nearbyPlayerCount(Player target, int radius) {
+        double radiusSquared = (double) radius * radius;
+        return (int) Bukkit.getOnlinePlayers().stream()
+                .filter(other -> !other.getUniqueId().equals(target.getUniqueId()))
+                .filter(other -> other.getWorld().equals(target.getWorld()))
+                .filter(other -> other.getLocation().distanceSquared(target.getLocation()) <= radiusSquared)
+                .count();
     }
 
     private void rememberScene(Player target, String sceneId) {
