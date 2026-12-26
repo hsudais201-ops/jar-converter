@@ -47,7 +47,7 @@ public final class PhantomActorService {
             if(actor.getWorld()!=target.getWorld()){
                 watchedRetreats.remove(actorKey);
                 Location moved=targetLocation.clone().add(stalking?targetLocation.getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
-                actor.teleport(moved);return;
+                if(safeMovementSpot(moved))actor.teleport(moved);else stopTask(phantom);return;
             }
             if(stalking){
                 if(isTargetWatching(target,actor)){retreatWhileWatched(actorKey,actor,targetLocation);return;}
@@ -136,7 +136,7 @@ public final class PhantomActorService {
         double distance=delta.length();
         if(distance<1.0E-6)return true;
         RayTraceResult hit=from.getWorld().rayTraceBlocks(eye,delta.multiply(1.0/distance),
-                distance,FluidCollisionMode.NEVER,true);
+                distance,FluidCollisionMode.ALWAYS,true);
         return hit==null||hit.getHitBlock()==null;
     }
 
@@ -177,14 +177,38 @@ public final class PhantomActorService {
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();watchedRetreats.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
-    private static boolean moveToward(ArmorStand actor,Location destination,double maxStep){
+    private boolean moveToward(ArmorStand actor,Location destination,double maxStep){
         Location current=actor.getLocation();
-        if(current.getWorld()!=destination.getWorld())return actor.teleport(destination);
+        if(current.getWorld()!=destination.getWorld())return safeMovementSpot(destination)&&actor.teleport(destination);
         PhantomMovement.Step step=PhantomMovement.step(current.getX(),current.getY(),current.getZ(),
             destination.getX(),destination.getY(),destination.getZ(),maxStep);
         Location next=current.clone();next.setX(step.x());next.setY(step.y());next.setZ(step.z());
-        return !pathBlocked(current,next)&&actor.teleport(next);
+        double dx=next.getX()-current.getX(), dz=next.getZ()-current.getZ();
+        if(Math.hypot(dx,dz)>1.0E-6)next.setYaw(PhantomMovement.yawToward(dx,dz));
+        return safeMovementSpot(next)&&!pathBlocked(current,next)&&actor.teleport(next);
     }
+    private static boolean safeMovementSpot(Location location){
+        if(location.getWorld()==null)return false;
+        World world=location.getWorld();
+        if(location.getY()<world.getMinHeight()||location.getY()>=world.getMaxHeight()-1
+                ||!world.getWorldBorder().isInside(location)||!location.getChunk().isLoaded())return false;
+        org.bukkit.block.Block feet=location.getBlock();
+        org.bukkit.block.Block head=feet.getRelative(0,1,0);
+        org.bukkit.block.Block floor=feet.getRelative(0,-1,0);
+        Material floorType=floor.getType();
+        return feet.isPassable()&&head.isPassable()&&!feet.isLiquid()&&!head.isLiquid()
+                &&floorType.isSolid()&&!floor.isLiquid()&&!isHazard(floorType)
+                &&!isHazard(feet.getType())&&!isHazard(head.getType());
+    }
+
+    private static boolean isHazard(Material material){
+        return switch(material){
+            case LAVA,FIRE,SOUL_FIRE,MAGMA_BLOCK,CAMPFIRE,SOUL_CAMPFIRE,CACTUS,
+                    SWEET_BERRY_BUSH,POWDER_SNOW -> true;
+            default -> false;
+        };
+    }
+
     private static boolean pathBlocked(Location from,Location to){
         Vector delta=to.toVector().subtract(from.toVector());double distance=delta.length();
         if(distance<1.0E-6)return false;
