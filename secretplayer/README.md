@@ -33,7 +33,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Hazard blocks (lava, fire, magma, campfires, cactus, berry bushes, and powder snow) are rejected at the feet/head/floor position. Movement ray traces now treat fluids as obstructions.
 - Unsafe or obstructed steps are skipped; cross-world follow only teleports when its destination passes the same safety checks. This is a conservative local movement guard, not full pathfinding or entity collision simulation.
 
-## Smooth turning (1.5.0)\n- Movement-facing and target-looking rotations now advance toward their desired yaw/pitch with bounded angular changes instead of snapping instantly.\n- Yaw uses the shortest turn across the -180/180 degree boundary; pitch is independently rate-limited.\n- This improves proxy presentation but does not add true player walking animation, skins, or pathfinding.\n\n## Requirements
+## Smooth turning (1.5.0)
+- Movement-facing and target-looking rotations now advance toward their desired yaw/pitch with bounded angular changes instead of snapping instantly.
+- Yaw uses the shortest turn across the -180/180 degree boundary; pitch is independently rate-limited.
+- This improves proxy presentation but does not add true player walking animation, skins, or pathfinding.
+
+## Requirements
 - Paper 1.21.4
 - Java 21
 - ProtocolLib 5.4.0 for fake Tab entries
