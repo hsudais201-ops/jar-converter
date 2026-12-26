@@ -22,6 +22,8 @@ autopilot:
   grouped-player-threshold: 1
   # Prefer an isolated eligible target; fall back to all eligible players if none are alone.
   prefer-isolated-targets: true
+  # Vertical distance below the local surface that counts as underground.
+  underground-depth-blocks: 8
 tab-list:
   enabled: true
   display-name-prefix: ""
