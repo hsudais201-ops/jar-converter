@@ -15,7 +15,7 @@ public final class AllCommand extends Command {
 
     public AllCommand(SecretPlayerPlugin plugin) {
         super("all", "Apply an action to every SecretPlayer phantom",
-                "/all <follow|stalk|stare|peek|hold|stop|goto>", List.of());
+                "/all <follow|stalk|stare|peek|hold|scene|stop|goto>", List.of());
         this.plugin = plugin;
     }
 
@@ -31,7 +31,7 @@ public final class AllCommand extends Command {
             return true;
         }
         if (args.length == 0) {
-            sender.sendMessage("§eUsage: /all <follow|stalk|stare|peek|hold|stop|goto> [arguments]");
+            sender.sendMessage("§eUsage: /all <follow|stalk|stare|peek|hold|scene|stop|goto> [arguments]");
             return true;
         }
 
@@ -68,6 +68,23 @@ public final class AllCommand extends Command {
                     return true;
                 }
                 sender.sendMessage("§a" + phantoms.size() + " phantom(s) now " + action + " " + target.getName() + ".");
+            }
+            case "scene" -> {
+                if (!(sender instanceof Player target) || args.length != 2) {
+                    sender.sendMessage("§cUsage: /all scene <" + String.join("|", PhantomScene.builtIns().keySet()) + "> (in-game only)");
+                    return true;
+                }
+                PhantomScene scene = PhantomScene.builtIns().get(args[1].toLowerCase(Locale.ROOT));
+                if (scene == null) {
+                    sender.sendMessage("§cUnknown scene. Available: " + String.join(", ", PhantomScene.builtIns().keySet()));
+                    return true;
+                }
+                int started = 0;
+                for (String phantom : phantoms) {
+                    if (plugin.actors().playScene(phantom, target, scene)) started++;
+                }
+                sender.sendMessage("§aStarted scene '" + scene.id() + "' for " + started + " of "
+                        + phantoms.size() + " phantom(s), targeting " + target.getName() + ".");
             }
             case "hold" -> {
                 if (!(sender instanceof Player player) || args.length != 2) {
@@ -109,7 +126,7 @@ public final class AllCommand extends Command {
                     sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
                 }
             }
-            default -> sender.sendMessage("§cSupported actions: follow, stalk, stare, peek, hold, goto, stop.");
+            default -> sender.sendMessage("§cSupported actions: follow, stalk, stare, peek, hold, scene, goto, stop.");
         }
         return true;
     }
@@ -120,6 +137,9 @@ public final class AllCommand extends Command {
         if (args.length == 1) return matching(List.of("follow", "stalk", "stare", "peek", "hold", "goto", "stop"), args[0]);
         if (args.length == 2 && List.of("follow", "stalk", "stare", "peek").contains(args[0].toLowerCase(Locale.ROOT))) {
             return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("scene")) {
+            return matching(PhantomScene.builtIns().keySet().stream().toList(), args[1]);
         }
         if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
             return matching(java.util.Arrays.stream(Material.values()).filter(Material::isItem)
