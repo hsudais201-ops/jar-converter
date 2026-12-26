@@ -41,10 +41,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Built-in visitor scene (scene foundation)
 - Run `/<phantom> scene visitor` in-game to start the built-in visitor sequence.
-- It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, displays the line `I was here.` as a temporary floating nameplate, then removes its world proxy. The fake Tab identity remains registered.
-- Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence.
+- It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
+- Sign placement is deliberately conservative: only exact air blocks with air above, solid support below, loaded chunks, and world-border clearance are considered. Existing blocks are never replaced. A Bukkit `BlockPlaceEvent` is fired so compatible protection plugins can deny placement; the plugin rechecks the target block before placing.
+- Plugin-owned signs carry a persistent marker. Unedited signs are removed after five minutes, when the behaviour is stopped, or during plugin shutdown. Marked signs are also cleaned on startup for already-loaded chunks and whenever their chunk loads after a restart. If a player edits the sign text, SecretPlayer relinquishes ownership and leaves the edited sign untouched.
+- Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence. Stopping also removes an unedited sign owned by that phantom.
 - Scene definitions are immutable and validate action order, timing bounds, and note text. The first scene is a foundation, not the full scene editor/catalog.
-- **The note is currently floating text, not a placed sign block.** Scene actions do not place, break, or modify world blocks. A physical sign system with safe placement and rollback remains future work.
+- This is a temporary clue, not a permanent build system. Protection plugins must honor Bukkit's `BlockPlaceEvent` for this simulated placement; test compatibility on a copied world before live deployment.
 
 ## Requirements
 - Paper 1.21.4
