@@ -5,8 +5,9 @@ import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 
-import java.util.Arrays;
 import java.util.Locale;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Dynamic per-phantom command, e.g. /sleepyhed follow Steve. */
 public final class PhantomActionCommand extends Command {
@@ -18,6 +19,28 @@ public final class PhantomActionCommand extends Command {
                 "/" + phantom + " <follow|stalk|goto|hold|stop>", java.util.List.of());
         this.plugin = plugin;
         this.phantom = phantom;
+    }
+
+
+    @Override
+    public List<String> tabComplete(CommandSender sender, String alias, String[] args) {
+        if (!sender.hasPermission("secretplayer.admin")) return List.of();
+        if (args.length == 1) return matching(List.of("follow", "stalk", "goto", "hold", "stop"), args[0]);
+        if (args.length == 2 && (args[0].equalsIgnoreCase("follow") || args[0].equalsIgnoreCase("stalk"))) {
+            return matching(plugin.getServer().getOnlinePlayers().stream().map(Player::getName).toList(), args[1]);
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("hold")) {
+            return matching(java.util.Arrays.stream(Material.values()).filter(Material::isItem)
+                    .map(material -> material.name().toLowerCase(Locale.ROOT)).toList(), args[1]);
+        }
+        return List.of();
+    }
+
+    private static List<String> matching(List<String> values, String prefix) {
+        String lower = prefix.toLowerCase(Locale.ROOT);
+        List<String> matches = new ArrayList<>();
+        for (String value : values) if (value.toLowerCase(Locale.ROOT).startsWith(lower)) matches.add(value);
+        return matches;
     }
 
     @Override
