@@ -31,6 +31,32 @@ class PlayerActivityPolicyTest {
     }
 
     @Test
+    void sleepingAndRestingPreferQuietScenes() {
+        assertEquals(List.of("watcher", "doorstep"),
+                PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.SLEEPING));
+        assertEquals(List.of("watcher", "doorstep"),
+                PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.RESTING));
+    }
+
+    @Test
+    void eatingPrefersSubtleScenes() {
+        assertEquals(List.of("visitor", "watcher"),
+                PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.EATING));
+    }
+
+    @Test
+    void openingContainersPrefersKnockingScenes() {
+        assertEquals(List.of("knocker", "visitor_twice"),
+                PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.USING_CONTAINER));
+    }
+
+    @Test
+    void travellingUsesDistantObservationScenes() {
+        assertEquals(List.of("watcher", "visitor"),
+                PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.TRAVELLING));
+    }
+
+    @Test
     void nullActivityFallsBackToIdleAndSelectionIsInRange() {
         assertEquals(PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.IDLE),
                 PlayerActivityPolicy.preferredScenes(null));
