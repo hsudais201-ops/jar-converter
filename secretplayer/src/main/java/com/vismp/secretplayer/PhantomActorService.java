@@ -77,8 +77,7 @@ public final class PhantomActorService {
         if(away.lengthSquared()<1.0E-6)away=targetLocation.getDirection().setY(0).multiply(-1);
         if(away.lengthSquared()<1.0E-6)away=new Vector(0,0,1);
         Location retreat=actor.getLocation().clone().add(away.normalize().multiply(2.0));
-        moveToward(actor,retreat,0.55);
-        watchedRetreats.put(actorKey,remaining-1);
+        if(moveToward(actor,retreat,0.55))watchedRetreats.put(actorKey,remaining-1);
     }
 
     public boolean stare(String phantom,Player target){
@@ -110,13 +109,13 @@ public final class PhantomActorService {
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();watchedRetreats.clear();stalkTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
-    private static void moveToward(ArmorStand actor,Location destination,double maxStep){
+    private static boolean moveToward(ArmorStand actor,Location destination,double maxStep){
         Location current=actor.getLocation();
-        if(current.getWorld()!=destination.getWorld()){actor.teleport(destination);return;}
+        if(current.getWorld()!=destination.getWorld())return actor.teleport(destination);
         PhantomMovement.Step step=PhantomMovement.step(current.getX(),current.getY(),current.getZ(),
             destination.getX(),destination.getY(),destination.getZ(),maxStep);
         Location next=current.clone();next.setX(step.x());next.setY(step.y());next.setZ(step.z());
-        if(!pathBlocked(current,next))actor.teleport(next);
+        return !pathBlocked(current,next)&&actor.teleport(next);
     }
     private static boolean pathBlocked(Location from,Location to){
         Vector delta=to.toVector().subtract(from.toVector());double distance=delta.length();
