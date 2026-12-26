@@ -29,6 +29,26 @@ final class PhantomBehaviourPolicy {
         return alignment >= minimumAlignment;
     }
 
+    static double preferredStalkDistance(boolean targetMoving, boolean recentlyDiscovered) {
+        if (targetMoving && recentlyDiscovered) return 3.45;
+        if (targetMoving) return 3.2;
+        if (recentlyDiscovered) return 3.0;
+        return 2.65;
+    }
+
+    static double[] orbitPoint(double targetX, double targetZ, double lastSeenX, double lastSeenZ,
+                               int side, double radius) {
+        if (!finite(targetX, targetZ, lastSeenX, lastSeenZ, radius) || radius <= 0 || (side != -1 && side != 1)) {
+            throw new IllegalArgumentException("Orbit coordinates, side, and radius must be valid.");
+        }
+        double dx = lastSeenX - targetX;
+        double dz = lastSeenZ - targetZ;
+        double length = Math.hypot(dx, dz);
+        if (length < 1.0E-9) { dx = 0; dz = 1; length = 1; }
+        double nx = dx / length, nz = dz / length;
+        return new double[] { targetX + (-nz * side) * radius, targetZ + (nx * side) * radius };
+    }
+
     private static boolean finite(double... values) {
         for (double value : values) if (!Double.isFinite(value)) return false;
         return true;
