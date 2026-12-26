@@ -6,7 +6,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Implemented
 - Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
-- Opt-in Autopilot event scheduler: when enabled, periodically selects an online, living non-spectator player, chooses one random built-in scene, and runs it with up to the configured phantom maximum. Each targeted player receives an independent cooldown. It does not run while disabled and defaults to off.
+- Opt-in Autopilot event scheduler: when enabled, periodically selects an online, living non-spectator player, chooses an activity-matched built-in scene, and runs it with up to the configured phantom maximum. Each targeted player receives an independent cooldown. It does not run while disabled and defaults to off.
 - Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, scene, stop; global `/all` controls; public `/calm`.
 - Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
@@ -43,9 +43,9 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 ## Automatic horror events (Autopilot)
 - `/fake auto on` starts the scheduler; `/fake auto off` stops it. Autopilot is disabled by default and remains disabled on a fresh install unless enabled by an administrator.
 - The scheduler waits a random interval between `autopilot.min-interval-seconds` (default 600) and `autopilot.max-interval-seconds` (default 1200), then selects an online, living, non-spectator player who is not on cooldown.
-- It chooses one random built-in scene and runs that same scene for up to `autopilot.max` registered phantoms. The default maximum is 3. Each selected player has a separate cooldown (`autopilot.player-cooldown-seconds`, default 900).
+- It matches the scene pool to recent activity (exploring, mining, building, resting, or idle) and runs the same selected scene for up to `autopilot.max` registered phantoms. By default, each player avoids their two most recently used scenes when alternatives exist (`autopilot.recent-scene-history`). The default maximum is 3. Each selected player has a separate cooldown (`autopilot.player-cooldown-seconds`, default 900).
 - All timing values are seconds. Values are bounded internally to prevent invalid or extreme schedules. If no eligible player or phantom is available, the scheduler retries after 30 seconds.
-- Cooldowns are in-memory and reset on plugin restart or when the player disconnects/dies. Activity observations are also in-memory and cleared on disconnect or death; stale observations become idle after `autopilot.activity-memory-seconds` (default 180). Movement sampling is throttled by `autopilot.movement-sample-seconds` (default 5) to avoid processing every movement packet. Mining, placing blocks, entering a bed, and meaningful block-to-block movement are observed. The scheduler does not create custom scenes or use AI.
+- Cooldowns and recent-scene history are in-memory and reset on plugin restart or when the player disconnects/dies. Activity observations are also in-memory and cleared on disconnect or death; stale observations become idle after `autopilot.activity-memory-seconds` (default 180). Movement sampling is throttled by `autopilot.movement-sample-seconds` (default 5) to avoid processing every movement packet. Mining, placing blocks, entering a bed, and meaningful block-to-block movement are observed. Recent-scene avoidance falls back to another built-in scene if all activity-matched choices were recently used. The scheduler does not create custom scenes or use AI.
 
 ## Built-in visitor scene (scene foundation)
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|random>` in-game to start a built-in sequence.
@@ -101,4 +101,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto` stores settings only. Test on a copied world before live deployment.
+Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
