@@ -136,7 +136,7 @@ public final class PhantomActorService {
         double distance=delta.length();
         if(distance<1.0E-6)return true;
         RayTraceResult hit=from.getWorld().rayTraceBlocks(eye,delta.multiply(1.0/distance),
-                distance,FluidCollisionMode.ALWAYS,true);
+                distance,FluidCollisionMode.NEVER,true);
         return hit==null||hit.getHitBlock()==null;
     }
 
@@ -214,7 +214,7 @@ public final class PhantomActorService {
         if(distance<1.0E-6)return false;
         Vector direction=delta.multiply(1.0/distance);World world=from.getWorld();
         for(double height:new double[]{0.45,1.45}){
-            RayTraceResult hit=world.rayTraceBlocks(from.clone().add(0,height,0),direction,distance,FluidCollisionMode.NEVER,true);
+            RayTraceResult hit=world.rayTraceBlocks(from.clone().add(0,height,0),direction,distance,FluidCollisionMode.ALWAYS,true);
             if(hit!=null&&hit.getHitBlock()!=null)return true;
         }
         return false;
