@@ -1,0 +1,12 @@
+# SecretPlayer — Not everyone on the list is real.
+# Stage 1 creates Tab-list identities only. Physical phantom behavior is added in later stages.
+phantoms:
+  max: 10
+  names: []
+  ever-joined: []
+autopilot:
+  enabled: false
+  max: 3
+tab-list:
+  enabled: true
+  display-name-prefix: ""
