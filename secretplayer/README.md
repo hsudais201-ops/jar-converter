@@ -9,11 +9,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Dynamic per-phantom commands: follow, stalk, stare, goto, hold, stop; global `/all` controls; public `/calm`.
 - Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
 
-## Stalk awareness (1.4.5)
+## Stalk awareness (1.4.6)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
 - When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
 - Stalking resumes when the player looks away.
 - Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; cover-seeking and peek animations are not implemented.
+- Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
 ## Requirements
@@ -25,11 +26,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.4.5.jar`
+Output: `target/SecretPlayer-1.4.6.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.4.5.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.4.6.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
