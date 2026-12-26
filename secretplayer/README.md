@@ -14,7 +14,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
 - When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
 - Stalking resumes when the player looks away.
-- Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is not implemented.
+- Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is now available during watched stalking, using bounded local cover candidates.
 - Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
