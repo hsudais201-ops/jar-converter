@@ -2,6 +2,8 @@ package com.vismp.secretplayer;
 
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
+import org.bukkit.HeightMap;
+import org.bukkit.Location;
 import org.bukkit.entity.Player;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -85,7 +87,8 @@ public final class HorrorEventService {
         Collections.shuffle(phantoms, random);
         int phantomCount = Math.min(plugin.autopilotMax(), phantoms.size());
         PlayerActivityPolicy.Activity activity = plugin.activityTracker().activityOf(target, now);
-        String sceneId = PlayerIsolationPolicy.chooseSceneId(isolation, activity,
+        PlayerEnvironmentPolicy.Environment environment = environmentOf(target);
+        String sceneId = PlayerEnvironmentPolicy.chooseSceneId(environment, isolation, activity,
                 recentScenes.getOrDefault(target.getUniqueId(), List.of()), random);
         PhantomScene scene = PhantomScene.builtIns().get(sceneId);
         int started = 0;
@@ -98,10 +101,29 @@ public final class HorrorEventService {
             nextAllowedAt.put(target.getUniqueId(), now + cooldownSeconds * 1_000L);
             plugin.getLogger().fine("Autopilot matched " + activity.name().toLowerCase(java.util.Locale.ROOT)
                     + " activity and " + isolation.name().toLowerCase(java.util.Locale.ROOT)
-                    + " context (" + nearbyPlayers + " nearby player(s)) with scene '" + scene.id()
+                    + " context (" + nearbyPlayers + " nearby player(s)), "
+                    + environment.name().toLowerCase(java.util.Locale.ROOT)
+                    + " environment with scene '" + scene.id()
                     + "' for " + target.getName() + " using " + started + " phantom(s).");
         }
         nextEventAtMillis = now + nextDelayMillis();
+    }
+
+    private PlayerEnvironmentPolicy.Environment environmentOf(Player target) {
+        Location location = target.getLocation();
+        int blockX = location.getBlockX();
+        int blockZ = location.getBlockZ();
+        int chunkX = blockX >> 4;
+        int chunkZ = blockZ >> 4;
+        if (!target.getWorld().isChunkLoaded(chunkX, chunkZ)) {
+            return PlayerEnvironmentPolicy.Environment.UNKNOWN;
+        }
+
+        int surfaceY = target.getWorld().getHighestBlockYAt(
+                blockX, blockZ, HeightMap.MOTION_BLOCKING_NO_LEAVES);
+        int surfaceGap = surfaceY - location.getBlockY();
+        int undergroundDepth = boundedConfig("autopilot.underground-depth-blocks", 8, 4, 32);
+        return PlayerEnvironmentPolicy.classify(true, surfaceGap, undergroundDepth);
     }
 
     private int nearbyPlayerCount(Player target, int radius) {
