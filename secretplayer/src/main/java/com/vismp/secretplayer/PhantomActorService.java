@@ -16,6 +16,7 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 
 /**
  * Safe, visible world proxy for a phantom identity.
@@ -25,6 +26,7 @@ public final class PhantomActorService {
     private final JavaPlugin plugin;
     private final Map<String, ArmorStand> actors = new HashMap<>();
     private final Map<String, BukkitTask> tasks = new HashMap<>();
+    private final StalkTargetRegistry stalkTargets = new StalkTargetRegistry();
 
     public PhantomActorService(JavaPlugin plugin) {
         this.plugin = plugin;
@@ -37,6 +39,7 @@ public final class PhantomActorService {
                 : new Vector(1.5, 0, 0));
         ArmorStand actor = ensureActor(phantom, initial);
         if (actor.getWorld() != target.getWorld()) actor.teleport(initial);
+        if (stalking) stalkTargets.track(phantom, target.getUniqueId());
 
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!target.isOnline() || !actor.isValid()) {
@@ -86,6 +89,13 @@ public final class PhantomActorService {
         return true;
     }
 
+    /** Stops only stalk behaviours currently targeting this player. */
+    public int calm(Player target) {
+        Set<String> stalkers = stalkTargets.matching(target.getUniqueId());
+        for (String phantom : stalkers) stopTask(phantom);
+        return stalkers.size();
+    }
+
     public boolean goTo(String phantom, World world, double x, double y, double z) {
         Location destination = new Location(world, x, y, z);
         if (y < world.getMinHeight() || y >= world.getMaxHeight()
@@ -120,6 +130,7 @@ public final class PhantomActorService {
     public void shutdown() {
         for (BukkitTask task : tasks.values()) task.cancel();
         tasks.clear();
+        stalkTargets.clearAll();
         for (ArmorStand actor : actors.values()) if (actor.isValid()) actor.remove();
         actors.clear();
     }
@@ -150,8 +161,10 @@ public final class PhantomActorService {
     }
 
     private void stopTask(String phantom) {
-        BukkitTask task = tasks.remove(key(phantom));
+        String key = key(phantom);
+        BukkitTask task = tasks.remove(key);
         if (task != null) task.cancel();
+        stalkTargets.clear(key);
     }
 
     private static String key(String value) {
