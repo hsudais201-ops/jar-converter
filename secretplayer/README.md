@@ -12,10 +12,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Stalk awareness (1.4.8)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
-- When detected, the phantom backs away in up to three bounded steps, then freezes while watched.
-- Stalking resumes when the player looks away.
+- When detected, the phantom records the location where it was seen, hides, and seeks nearby cover. When the player looks away, it uses the remembered sighting point to circle to the opposite side before resuming its normal stalk. The orbit side is stable per phantom; movement is bounded and obstruction-checked.
+- Stalking resumes after the short orbit completes or a safe orbit route is unavailable. If no cover is found while watched, the original bounded retreat remains the fallback.
 - Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is now available during watched stalking, using bounded local cover candidates.
-- Stalk movement now maintains a 2.1–3.6 block distance band even when the target is standing still. If too close, the phantom backs away; if too far, it approaches its behind-target point using bounded, obstruction-checked steps.
+- Stalk movement now varies its preferred distance inside the established 2.1–3.6 block band: it stays closer when the target is stationary, widens the gap while the target moves, and keeps more distance immediately after being discovered. Corrections use bounded, obstruction-checked steps.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
 ## Reactive stalking and reveal behaviour (1.5.0)
@@ -130,4 +130,4 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, persistent cover-seeking, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
+Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
