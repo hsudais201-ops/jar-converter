@@ -76,6 +76,16 @@ class PhantomSceneTest {
     }
 
     @Test
+    void randomBuiltInAlwaysReturnsOneOfTheRegisteredScenes() {
+        var scenes = PhantomScene.builtIns();
+        for (int i = 0; i < 500; i++) {
+            PhantomScene selected = PhantomScene.randomBuiltIn();
+            assertNotNull(selected);
+            assertSame(scenes.get(selected.id()), selected);
+        }
+    }
+
+    @Test
     void builtInCatalogIsImmutable() {
         assertThrows(UnsupportedOperationException.class,
                 () -> PhantomScene.builtIns().put("other", PhantomScene.builtIns().get("visitor")));
