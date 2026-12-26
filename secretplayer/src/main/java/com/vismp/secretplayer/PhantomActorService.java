@@ -10,6 +10,8 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
+import org.bukkit.block.data.Bisected;
+import org.bukkit.block.data.type.Door;
 import org.bukkit.block.TileState;
 import org.bukkit.block.sign.Side;
 import org.bukkit.entity.ArmorStand;
@@ -205,9 +207,16 @@ public final class PhantomActorService {
                     face(actor, target.getLocation());
                 }
                 case KNOCK -> {
-                    target.playSound(target.getLocation(), Sound.BLOCK_WOODEN_DOOR_CLOSE, 0.8f, 0.75f);
+                    Block door = findNearbyDoor(target.getLocation(), 4);
+                    Location soundAt = door == null
+                            ? target.getLocation()
+                            : door.getLocation().add(0.5, 0.5, 0.5);
+                    Sound knockSound = door != null && door.getType() == Material.IRON_DOOR
+                            ? Sound.BLOCK_IRON_DOOR_CLOSE
+                            : Sound.BLOCK_WOODEN_DOOR_CLOSE;
+                    target.playSound(soundAt, knockSound, 0.8f, 0.75f);
                     ArmorStand actor = actors.get(key(phantom));
-                    if (actor != null && actor.isValid()) face(actor, target.getLocation());
+                    if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
                 case WAIT -> { /* Deliberate silence. */ }
                 case LEAVE_SIGN -> {
@@ -232,6 +241,31 @@ public final class PhantomActorService {
             }
         }, step.delayTicks());
         sceneTasks.put(key(phantom), task);
+    }
+
+    /** Finds the closest lower half of a nearby door without loading chunks or changing block state. */
+    private static Block findNearbyDoor(Location center, int radius) {
+        World world = center.getWorld();
+        if (world == null) return null;
+        Block best = null;
+        double bestDistance = Double.MAX_VALUE;
+        int baseX = center.getBlockX(), baseY = center.getBlockY(), baseZ = center.getBlockZ();
+        for (int x = -radius; x <= radius; x++) {
+            for (int y = -2; y <= 2; y++) {
+                for (int z = -radius; z <= radius; z++) {
+                    Block candidate = world.getBlockAt(baseX + x, baseY + y, baseZ + z);
+                    if (!candidate.getChunk().isLoaded() || !(candidate.getBlockData() instanceof Door door)
+                            || door.getHalf() != Bisected.Half.BOTTOM) continue;
+                    double distance = candidate.getLocation().add(0.5, 0.5, 0.5)
+                            .distanceSquared(center);
+                    if (distance < bestDistance) {
+                        best = candidate;
+                        bestDistance = distance;
+                    }
+                }
+            }
+        }
+        return best;
     }
 
     /** Removes stale plugin-owned scene signs from a chunk as it loads. Edited signs are left untouched. */
