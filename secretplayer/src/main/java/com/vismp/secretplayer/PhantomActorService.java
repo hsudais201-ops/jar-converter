@@ -150,7 +150,14 @@ public final class PhantomActorService {
         },1L,5L);
         tasks.put(key(phantom),task);return true;
     }
-    public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}\n\n    /** Stops every persistent behaviour assigned to a player who died or disconnected. */\n    public int stopTarget(java.util.UUID targetId){\n        Set<String> assigned=activeTargets.matching(targetId);\n        for(String phantom:assigned)stopTask(phantom);\n        return assigned.size();\n    }
+    public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}
+
+    /** Stops every persistent behaviour assigned to a player who died or disconnected. */
+    public int stopTarget(java.util.UUID targetId){
+        Set<String> assigned=activeTargets.matching(targetId);
+        for(String phantom:assigned)stopTask(phantom);
+        return assigned.size();
+    }
     public boolean goTo(String phantom,World world,double x,double y,double z){
         Location dest=new Location(world,x,y,z);
         if(y<world.getMinHeight()||y>=world.getMaxHeight()||!world.getWorldBorder().isInside(dest))return false;
