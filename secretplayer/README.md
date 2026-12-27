@@ -144,7 +144,7 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.8.0.jar`
+Output: `target/SecretPlayer-1.8.1.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
