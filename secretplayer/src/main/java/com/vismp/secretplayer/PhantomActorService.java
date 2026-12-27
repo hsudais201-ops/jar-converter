@@ -628,7 +628,8 @@ public final class PhantomActorService {
                 stopTask(phantom);
                 return;
             }
-            switch (step.action()) {
+            boolean sceneEffectsAllowed = !target.hasPermission("secretplayer.scene-effects-opt-out");
+        switch (step.action()) {
                 case APPROACH_TARGET -> {
                     Location targetLocation=target.getLocation();
                     Vector direction=targetLocation.getDirection().clone().setY(0).normalize();
@@ -649,13 +650,17 @@ public final class PhantomActorService {
                     face(actor, target.getLocation());
                 }
                 case FOOTSTEP -> {
+                    if (!sceneEffectsAllowed) break;
                     Location behind=target.getLocation().clone();
                     Vector direction=behind.getDirection().setY(0);
                     if(direction.lengthSquared()>1.0E-6)behind.subtract(direction.normalize().multiply(2.0));
                     target.playSound(behind,Sound.BLOCK_GRASS_STEP,0.45f,0.75f);
                 }
-                case WHISPER -> target.playSound(target.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.45f, 0.65f);
+                case WHISPER -> {
+                    if (sceneEffectsAllowed) target.playSound(target.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.45f, 0.65f);
+                }
                 case GLASS_TAP -> {
+                    if (!sceneEffectsAllowed) break;
                     Location soundAt = target.getLocation().clone().add(
                             target.getLocation().getDirection().getX() * -2.0, 1.0,
                             target.getLocation().getDirection().getZ() * -2.0);
@@ -664,6 +669,7 @@ public final class PhantomActorService {
                     if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
                 case DOOR_CREAK -> {
+                    if (!sceneEffectsAllowed) break;
                     Block door = findNearbyDoor(target.getLocation(), 4);
                     Location soundAt = door == null
                             ? target.getLocation()
@@ -676,6 +682,7 @@ public final class PhantomActorService {
                     if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
                 case BLINDNESS_PULSE -> {
+                    if (!sceneEffectsAllowed) break;
                     int ticks = SceneEffectPolicy.boundedBlindnessTicks(
                             plugin.getConfig().getInt("scenes.blindness-pulse-ticks",
                                     SceneEffectPolicy.DEFAULT_BLINDNESS_TICKS));
@@ -683,13 +690,22 @@ public final class PhantomActorService {
                             org.bukkit.potion.PotionEffectType.BLINDNESS, ticks, 0, false, false, true));
                     target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 0.45f, 0.75f);
                 }
-                case AMBIENT_SOUND -> target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
-                case PARTICLE_BURST -> target.getWorld().spawnParticle(Particle.ASH,
-                        target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
-                case SHOW_TITLE -> target.showTitle(net.kyori.adventure.title.Title.title(
-                        Component.text(step.text()), Component.empty()));
-                case SHOW_ACTION_BAR -> target.sendActionBar(Component.text(step.text()));
+                case AMBIENT_SOUND -> {
+                    if (sceneEffectsAllowed) target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
+                }
+                case PARTICLE_BURST -> {
+                    if (sceneEffectsAllowed) target.getWorld().spawnParticle(Particle.ASH,
+                            target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
+                }
+                case SHOW_TITLE -> {
+                    if (sceneEffectsAllowed) target.showTitle(net.kyori.adventure.title.Title.title(
+                            Component.text(step.text()), Component.empty()));
+                }
+                case SHOW_ACTION_BAR -> {
+                    if (sceneEffectsAllowed) target.sendActionBar(Component.text(step.text()));
+                }
                 case KNOCK -> {
+                    if (!sceneEffectsAllowed) break;
                     Block door = findNearbyDoor(target.getLocation(), 4);
                     Location soundAt = door == null
                             ? target.getLocation()
