@@ -140,6 +140,23 @@ class PhantomSceneTest {
     }
 
     @Test
+    void vanishCannotAppearBeforeTheFinalAction() {
+        assertThrows(IllegalArgumentException.class, () -> new PhantomScene("early_vanish",
+                List.of(
+                        new PhantomScene.Step(PhantomScene.Action.VANISH, 0, null),
+                        new PhantomScene.Step(PhantomScene.Action.WAIT, 1, null),
+                        new PhantomScene.Step(PhantomScene.Action.VANISH, 0, null))));
+    }
+
+    @Test
+    void sceneTextRejectsLineBreaksAndControlCharacters() {
+        assertThrows(IllegalArgumentException.class,
+                () -> new PhantomScene.Step(PhantomScene.Action.LEAVE_SIGN, 0, "first\nsecond"));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PhantomScene.Step(PhantomScene.Action.SHOW_TITLE, 0, "first\tsecond"));
+    }
+
+    @Test
     void signStepRequiresNonBlankText() {
         assertThrows(IllegalArgumentException.class,
                 () -> new PhantomScene.Step(PhantomScene.Action.LEAVE_SIGN, 0, " "));
