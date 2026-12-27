@@ -84,3 +84,14 @@ autopilot:
 tab-list:
   enabled: true
   display-name-prefix: ""
+
+# Fake player-info entries are optional and require ProtocolLib.
+tab-list:
+  enabled: true
+  # Text prepended to phantom names in the Tab list.
+  display-name-prefix: ""
+  # Optional signed Minecraft skin property; leave both values empty for default skin.
+  # The texture value is Base64-encoded profile texture JSON.
+  skin:
+    texture-value: ""
+    signature: ""
