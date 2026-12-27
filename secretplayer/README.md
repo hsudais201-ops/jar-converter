@@ -8,7 +8,7 @@
 ## Player profile foundation (1.8.8)
 - Phantom identities now use a validated profile model with deterministic UUIDs derived from the case-insensitive registered name.
 - ProtocolLib Tab entries consume this shared profile, establishing a consistent identity source for future player-entity rendering.
-- This is profile metadata only: it does not yet spawn a real client-side player entity or provide player skins/animations. The in-world proxy remains an ArmorStand.
+- This is profile metadata only: it does not yet spawn a real client-side player entity or provide player animation. The optional skin texture applies to the Tab profile; the in-world proxy remains an ArmorStand.
 
 **Not everyone on the list is real.**
 
@@ -177,7 +177,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the 1.6.0 feature summary, compatibility, and verification status. Follow [TESTING.md](TESTING.md) before deploying to a live server.
 
-## Tab-list profile skin metadata (1.9.4)
+## Tab-list profile skin metadata (1.9.6)
 
 SecretPlayer can attach an optional Minecraft skin texture property to its client-side Tab-list profile. This requires ProtocolLib 5.4.0 and does not change the ArmorStand world proxy.
 
@@ -197,11 +197,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.9.4.jar`
+Output: `target/SecretPlayer-1.9.6.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.9.4.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.9.6.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
