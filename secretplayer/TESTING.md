@@ -109,3 +109,11 @@ Grant `secretplayer.scene-effects-opt-out` to a test player and run each sound/v
 - Configure a scene with VANISH before its final action; confirm it is rejected on reload.
 - Configure scene text containing a newline or tab; confirm it is rejected without affecting other valid scenes.
 - Use a mixed-case custom scene ID with a weight; confirm its configured weight is applied after the ID is normalized.
+
+
+### Runtime and dynamic-command lifecycle (1.9.2)
+- Attempt /phantom goto and /all goto into an unloaded chunk; confirm no chunk loads or generates and the command reports that the destination was rejected.
+- Attempt goto into a wall, liquid, hazard, outside the world border, and outside build height; confirm the phantom stays in its previous position and the command reports failure.
+- Run follow, stalk, stare, peek, and a scene, then disconnect, die, or change worlds with the target; confirm the actor disappears and no delayed peek/scene action runs afterward.
+- Remove a phantom, then add the same name again; confirm its bare command works exactly once and no stale fallback command remains.
+- Disable/re-enable SecretPlayer on a test server; confirm /all and per-phantom commands belong to the active plugin instance and no duplicate namespaced command remains.
