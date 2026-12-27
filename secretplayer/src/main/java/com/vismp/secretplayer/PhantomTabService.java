@@ -7,11 +7,13 @@ import com.comphenix.protocol.wrappers.EnumWrappers;
 import com.comphenix.protocol.wrappers.PlayerInfoData;
 import com.comphenix.protocol.wrappers.WrappedChatComponent;
 import com.comphenix.protocol.wrappers.WrappedGameProfile;
+import com.comphenix.protocol.wrappers.WrappedSignedProperty;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -19,10 +21,20 @@ import java.util.logging.Level;
 public final class PhantomTabService {
     private final SecretPlayerPlugin plugin;
     private final ProtocolManager protocol;
+    private final Optional<PhantomSkin> skin;
+    private final String displayNamePrefix;
 
     public PhantomTabService(SecretPlayerPlugin plugin, ProtocolManager protocol) {
         this.plugin = plugin;
         this.protocol = protocol;
+        this.displayNamePrefix = plugin.getConfig().getString("tab-list.display-name-prefix", "");
+        this.skin = PhantomSkin.fromConfig(
+                plugin.getConfig().getString("tab-list.skin.texture-value"),
+                plugin.getConfig().getString("tab-list.skin.signature")
+        );
+        if (plugin.getConfig().contains("tab-list.skin.texture-value") && skin.isEmpty()) {
+            plugin.getLogger().warning("Ignoring invalid tab-list skin texture data; expected Base64 texture JSON and an optional Base64 signature.");
+        }
     }
 
     public void showToAll(String name) {
@@ -34,9 +46,11 @@ public final class PhantomTabService {
             PhantomProfile phantom = PhantomProfile.forName(name);
             UUID uuid = phantom.uniqueId();
             WrappedGameProfile profile = new WrappedGameProfile(uuid, phantom.name());
+            skin.ifPresent(texture -> profile.getProperties().put("textures",
+                    new WrappedSignedProperty("textures", texture.value(), texture.signature())));
             PlayerInfoData data = new PlayerInfoData(
                     uuid, 0, true, EnumWrappers.NativeGameMode.SURVIVAL,
-                    profile, WrappedChatComponent.fromText(name), false, 0, null
+                    profile, WrappedChatComponent.fromText(displayNamePrefix + name), false, 0, null
             );
             PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO);
             packet.getPlayerInfoActions().write(0, EnumSet.of(
