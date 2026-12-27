@@ -19,6 +19,9 @@ phantom:
   # Delay before a concealed alternate hiding position is selected (seconds).
   abandon-min-seconds: 8
   abandon-max-seconds: 16
+scenes:
+  # Temporary plugin-owned clue signs are removed after this many seconds (30–3600).
+  sign-lifetime-seconds: 300
 phantoms:
   max: 10
   names: []
