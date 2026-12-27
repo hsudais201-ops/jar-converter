@@ -832,7 +832,7 @@ public final class PhantomActorService {
         actor.getEquipment().setItemInMainHand(new ItemStack(material));return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
+    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
