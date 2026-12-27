@@ -1,4 +1,15 @@
-# SecretPlayer 1.9.3 — Release Test Checklist
+# SecretPlayer 1.9.4 — Release Test Checklist
+
+Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries.
+
+## 0. Phantom profile metadata
+- [ ] Leave `tab-list.skin.texture-value` and `signature` empty; confirm startup has no invalid-skin warning and Tab entries still appear.
+- [ ] Set a known Base64 skin texture value and matching signature; confirm the Tab profile uses the configured skin property.
+- [ ] Set malformed Base64 or a non-texture JSON payload; confirm it is ignored and the plugin continues operating.
+- [ ] Set `tab-list.display-name-prefix`; confirm only the Tab display name receives the prefix, while the registered phantom command/name remains unchanged.
+- [ ] Confirm this affects profile metadata only; the world ArmorStand proxy is not a skinned player model.
+
+# SecretPlayer 1.9.4 — Release Test Checklist
 
 Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries. Do not start on the production world.
 
