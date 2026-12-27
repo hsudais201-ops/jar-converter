@@ -1,4 +1,4 @@
-# SecretPlayer 1.9.0 — Release Test Checklist
+# SecretPlayer 1.9.3 — Release Test Checklist
 
 Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries. Do not start on the production world.
 
@@ -117,3 +117,10 @@ Grant `secretplayer.scene-effects-opt-out` to a test player and run each sound/v
 - Run follow, stalk, stare, peek, and a scene, then disconnect, die, or change worlds with the target; confirm the actor disappears and no delayed peek/scene action runs afterward.
 - Remove a phantom, then add the same name again; confirm its bare command works exactly once and no stale fallback command remains.
 - Disable/re-enable SecretPlayer on a test server; confirm /all and per-phantom commands belong to the active plugin instance and no duplicate namespaced command remains.
+
+
+### Runtime guard regressions (1.9.3)
+- Start follow/stalk and stare, then disconnect, kill, or change worlds with the target; confirm the proxy is removed even if a scheduled task observes the invalid state before the lifecycle event cleanup.
+- Force a cross-world relocation failure in a disposable test setup; confirm the stale proxy is removed instead of remaining stranded.
+- Start an active follow/stalk/scene, then issue hold or stare where no safe spawn exists; confirm the command is rejected and the existing behaviour continues.
+- Verify a valid hold/stare command still replaces the previous behaviour and starts normally.
