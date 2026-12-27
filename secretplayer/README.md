@@ -117,7 +117,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Night is classified from Minecraft world time 13,000 (inclusive) to 23,000 (exclusive); other times are classified as day. Thunder takes precedence over rain.
 - The check reads the target world's current weather and time only. It does not change weather, time, blocks, or chunks. `autopilot.world-conditions-aware` documents the feature and defaults to true.
 
-## Built-in horror scene catalog
+## Custom horror scene catalog\n- Add definitions under `scenes.custom` in `config.yml`. Each custom scene has a lowercase ID, 1–16 steps, and must end with `VANISH`. Up to 24 scenes and 128 total steps are accepted; invalid entries are skipped with a server warning, not allowed to crash startup. Custom scenes cannot replace built-in IDs.\n- Supported actions are `APPROACH_TARGET`, `KNOCK`, `WHISPER`, `FOOTSTEP`, `WAIT`, `LEAVE_SIGN`, and `VANISH`. Use `delay-ticks` for timing (20 ticks = 1 second); only `LEAVE_SIGN` accepts `text`, limited to 80 characters.\n- Use `/fake scenes` to list the merged catalog and `/fake scenes reload` after editing the file. Custom scenes are available to `/<phantom> scene <name>` and `/all scene <name>`. Autopilot may select a custom scene using `autopilot.custom-scene-chance-percent` (default 15%, bounded to 0–50).\n\n## Built-in horror scene catalog
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
 - A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
@@ -173,7 +173,7 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /calm
 
 ## Not implemented
-Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, a configurable scene editor/catalog beyond these eight built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
+Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, an in-game visual scene editor and the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
 
 ## Multi-phantom stalking coordination
 - When multiple registered phantoms stalk the same player, the service assigns each one a deterministic lateral lane around the target instead of sending every proxy to the same point directly behind the player.
