@@ -87,6 +87,22 @@ class PhantomClientEntityRegistryTest {
     }
 
     @Test
+    void allocatesIntegerMinimumOnceThenFailsWithoutWrapping() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry(Integer.MIN_VALUE);
+        assertEquals(Integer.MIN_VALUE, registry.track(viewerA, phantomA));
+        assertThrows(IllegalStateException.class, () -> registry.track(viewerA, phantomB));
+        assertTrue(registry.entityId(viewerA, phantomA).isPresent());
+        assertTrue(registry.entityId(viewerA, phantomB).isEmpty());
+    }
+
+    @Test
+    void rejectsInvalidInitialAllocatorValues() {
+        assertThrows(IllegalArgumentException.class, () -> new PhantomClientEntityRegistry(0));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PhantomClientEntityRegistry((long) Integer.MIN_VALUE - 1));
+    }
+
+    @Test
     void rejectsNullIdentityParts() {
         PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
         assertThrows(NullPointerException.class, () -> registry.track(null, phantomA));
