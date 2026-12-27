@@ -15,6 +15,8 @@ class PhantomChoreographyPolicyTest {
                 PhantomScene.Action.GLASS_TAP, 1));
         assertEquals(30, PhantomChoreographyPolicy.additionalDelayTicks(
                 PhantomScene.Action.BLINDNESS_PULSE, 1));
+        assertEquals(30, PhantomChoreographyPolicy.additionalDelayTicks(
+                PhantomScene.Action.BLINDNESS_PULSE, 1));
         assertEquals(50, PhantomChoreographyPolicy.additionalDelayTicks(
                 PhantomScene.Action.LEAVE_SIGN, 2));
         assertEquals(15, PhantomChoreographyPolicy.additionalDelayTicks(
