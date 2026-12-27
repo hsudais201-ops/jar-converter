@@ -179,7 +179,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public PlayerActivityTracker activityTracker() { return activityTracker; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
     public int autopilotMax() { return autopilotMax; }
-    public Map<String, PhantomScene> customScenes() { return customScenes; }
+    public Map<String, PhantomScene> customScenes() { return customScenes; }\n    public PhantomScene randomScene() {\n        var available = new java.util.ArrayList<>(scenes().values());\n        return available.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(available.size()));\n    }
     public Map<String, PhantomScene> scenes() {
         Map<String, PhantomScene> scenes = new java.util.LinkedHashMap<>(PhantomScene.builtIns());
         scenes.putAll(customScenes);
