@@ -57,6 +57,7 @@ public final class PhantomActorService {
     private final Map<String,PhantomCoordinationPolicy.Assignment> coordinationAssignments=new HashMap<>();
     private record FocusedEncounter(String phantomKey,long expiresAtNanos) { }
     private final Map<java.util.UUID,FocusedEncounter> focusedEncounters=new HashMap<>();
+    private final Map<java.util.UUID,Map<Integer,Long>> sharedEncounterMemory=new HashMap<>();
     private final Map<String,Integer> sceneRanks=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
@@ -106,6 +107,7 @@ public final class PhantomActorService {
             if(stalking)recordPlayerSearchDirection(actorKey,targetLocation.getDirection());
             if(actor.getWorld()!=target.getWorld()){
                 focusedEncounters.remove(target.getUniqueId());
+                sharedEncounterMemory.remove(target.getUniqueId());
                 watchedRetreats.remove(actorKey);
                 lookAwayUpdates.remove(actorKey);
                 previousTargetLocations.remove(actorKey);
@@ -150,6 +152,13 @@ public final class PhantomActorService {
                             System.nanoTime()+2_500_000_000L));
                     if(!lastSeenActorLocations.containsKey(actorKey)){
                         lastSeenActorLocations.put(actorKey,actor.getLocation().clone());
+                        Vector exposedVector=actor.getLocation().toVector().subtract(targetLocation.toVector()).setY(0);
+                        if(exposedVector.lengthSquared()>1.0E-6){
+                            Map<Integer,Long> shared=sharedEncounterMemory.computeIfAbsent(target.getUniqueId(),id->new java.util.LinkedHashMap<>());
+                            SharedEncounterMemoryPolicy.remember(shared,
+                                    EncounterMemoryPolicy.directionSector(exposedVector.getX(),exposedVector.getZ()),
+                                    System.nanoTime(),45_000_000_000L,8);
+                        }
                         rememberCompromisedCover(actorKey,actor.getLocation());
                         Location previousCover=coverDestinations.get(actorKey);
                         if(previousCover!=null)rememberCompromisedCover(actorKey,previousCover);
@@ -221,15 +230,15 @@ public final class PhantomActorService {
                             actorKey,PhantomCoordinationPolicy.single());
                     PhantomCoordinationPolicy.Assignment focusRole=coordinationAssignments.getOrDefault(
                             focus.phantomKey(),PhantomCoordinationPolicy.single());
-                    int side=PhantomDeceptionPolicy.flankSide(role.rank(),focusRole.rank(),role.count());
-                    if(distraction!=null&&distraction.isValid()&&side!=0){
-                        Vector focusVector=distraction.getLocation().toVector()
-                                .subtract(targetLocation.toVector()).setY(0);
-                        if(focusVector.lengthSquared()>1.0E-6){
-                            focusVector.normalize();
-                            Vector lateral=new Vector(-focusVector.getZ(),0,focusVector.getX()).multiply(side);
-                            double radius=PhantomDeceptionPolicy.flankDistance(role.rank(),focusRole.rank());
-                            Location flank=targetLocation.clone().add(lateral.multiply(radius));
+                    if(distraction!=null&&distraction.isValid()&&role.count()>1){
+                        Map<Integer,Long> shared=sharedEncounterMemory.computeIfAbsent(
+                                target.getUniqueId(),id->new java.util.LinkedHashMap<>());
+                        int approachSector=SharedEncounterMemoryPolicy.chooseSector(shared,System.nanoTime(),
+                                45_000_000_000L,actorKey.hashCode(),role.rank());
+                        double angle=Math.toRadians(approachSector*45.0);
+                        Vector lateral=new Vector(Math.cos(angle),0,Math.sin(angle));
+                        double radius=PhantomDeceptionPolicy.flankDistance(role.rank(),focusRole.rank());
+                        Location flank=targetLocation.clone().add(lateral.multiply(radius));
                             flank.setY(targetLocation.getY());
                             setActorVisible(actor,true);
                             if(actor.getLocation().distanceSquared(flank)>0.20){
@@ -783,6 +792,7 @@ public final class PhantomActorService {
     /** Stops every persistent behaviour assigned to a player who died or disconnected. */
     public int stopTarget(java.util.UUID targetId){
         focusedEncounters.remove(targetId);
+        sharedEncounterMemory.remove(targetId);
         Set<String> assigned=activeTargets.matching(targetId);
         for(String phantom:assigned)stopTask(phantom);
         return assigned.size();
@@ -806,7 +816,7 @@ public final class PhantomActorService {
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
         for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
-        focusedEncounters.clear();
+        focusedEncounters.clear();sharedEncounterMemory.clear();
         stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
