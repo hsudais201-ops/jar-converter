@@ -41,9 +41,9 @@ class PluginMetadataTest {
     void releaseVersionMatchesMavenCoordinateAndJarName() throws IOException {
         String descriptor = resource("plugin.yml");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertTrue(descriptor.contains("version: 1.9.2"));
-        assertTrue(pom.contains("<version>1.9.2</version>"));
-        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.2</finalName>"));
+        assertTrue(descriptor.contains("version: 1.9.3"));
+        assertTrue(pom.contains("<version>1.9.3</version>"));
+        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.3</finalName>"));
     }
 
     @Test
