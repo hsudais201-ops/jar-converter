@@ -61,6 +61,14 @@ class PluginMetadataTest {
     }
 
     @Test
+    void defaultConfigLeavesOptionalTabSkinUnset() throws IOException {
+        String config = resource("config.yml");
+        assertTrue(config.contains("display-name-prefix: \"\""));
+        assertTrue(config.contains("texture-value: \"\""));
+        assertTrue(config.contains("signature: \"\""));
+    }
+
+    @Test
     void defaultConfigKeepsAutopilotOptInAndClueLifetimeBounded() throws IOException {
         String config = resource("config.yml");
         assertTrue(config.contains("enabled: false"));
