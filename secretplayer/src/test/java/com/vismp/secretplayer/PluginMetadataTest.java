@@ -35,6 +35,14 @@ class PluginMetadataTest {
     }
 
     @Test
+    void defaultConfigDefinesSafePhantomAppearanceLoadout() throws IOException {
+        String config = resource("config.yml");
+        assertTrue(config.contains("helmet: LEATHER_HELMET"));
+        assertTrue(config.contains("chestplate: LEATHER_CHESTPLATE"));
+        assertTrue(config.contains("main-hand: AIR"));
+    }
+
+    @Test
     void defaultConfigKeepsAutopilotOptInAndClueLifetimeBounded() throws IOException {
         String config = resource("config.yml");
         assertTrue(config.contains("enabled: false"));
