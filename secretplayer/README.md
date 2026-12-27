@@ -173,6 +173,17 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the 1.6.0 feature summary, compatibility, and verification status. Follow [TESTING.md](TESTING.md) before deploying to a live server.
 
+## Tab-list profile skin metadata (1.9.4)
+
+SecretPlayer can attach an optional Minecraft skin texture property to its client-side Tab-list profile. This requires ProtocolLib 5.4.0 and does not change the ArmorStand world proxy.
+
+In `config.yml`, set:
+- `tab-list.skin.texture-value`: the Base64-encoded `textures` property value from a Minecraft session profile.
+- `tab-list.skin.signature`: the matching Base64 signature. Keep it empty only when using an unsigned profile property.
+- `tab-list.display-name-prefix`: optional text prepended to the Tab-list display name.
+
+Malformed Base64, invalid texture JSON, or an invalid signature is ignored with a warning. Empty defaults preserve existing behavior. Do not paste account credentials or access tokens into this configuration.
+
 ## Requirements
 - Paper 1.21.4
 - Java 21
