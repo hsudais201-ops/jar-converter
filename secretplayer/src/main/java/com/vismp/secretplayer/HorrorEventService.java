@@ -119,9 +119,8 @@ public final class HorrorEventService {
         int customChance = boundedConfig("autopilot.custom-scene-chance-percent", 15, 0, 50);
         if (!plugin.scenes().isEmpty() && !plugin.customScenes().isEmpty()
                 && random.nextInt(100) < customChance) {
-            List<PhantomScene> custom = new ArrayList<>(plugin.customScenes().values());
-            scene = custom.get(random.nextInt(custom.size()));
-            sceneId = scene.id();
+            scene = SceneWeightPolicy.choose(plugin.customScenes(), plugin.customSceneWeights(), recent, random);
+            if (scene != null) sceneId = scene.id();
         }
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
