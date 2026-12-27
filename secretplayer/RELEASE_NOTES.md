@@ -1,4 +1,4 @@
-# SecretPlayer 1.8.1
+# SecretPlayer 1.8.2
 
 **Tagline:** Not everyone on the list is real.
 
@@ -18,7 +18,7 @@
 - Expanded obstacle detours: tries twelve short-angle side-step candidates around blocked direct paths, ordered toward the destination, while preserving loaded-chunk, floor, headroom, hazard, border, and collision checks.
 - New `window_tap` scene and `GLASS_TAP` custom action: a quiet glass-hit sound cue behind the target, with group choreography staggering.
 - Fixed escaped newline sequences in the default YAML configuration so comments and settings parse as intended.
-- Expanded scene actions: title, action bar, particle burst, and ambient sound.
+- Expanded scene actions: title, action bar, particle burst, ambient sound, and a bounded short blindness pulse.\n- New `blackout` scene combines a brief screen effect, heartbeat cue, and title without touching player inventory or blocks.
 - Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
 - Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
