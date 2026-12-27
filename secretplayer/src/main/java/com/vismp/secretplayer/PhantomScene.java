@@ -22,7 +22,8 @@ public record PhantomScene(String id, List<Step> steps) {
         SHOW_TITLE,
         SHOW_ACTION_BAR,
         PARTICLE_BURST,
-        AMBIENT_SOUND
+        AMBIENT_SOUND,
+        BLINDNESS_PULSE
     }
 
     public record Step(Action action, int delayTicks, String text) {
