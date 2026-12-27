@@ -36,6 +36,9 @@ public record PhantomScene(String id, List<Step> steps) {
             if (text != null && text.length() > 80) {
                 throw new IllegalArgumentException("scene text cannot exceed 80 characters");
             }
+            if (text != null && text.chars().anyMatch(Character::isISOControl)) {
+                throw new IllegalArgumentException("scene text cannot contain control characters or line breaks");
+            }
             if (requiresText(action) && (text == null || text.isBlank())) {
                 throw new IllegalArgumentException(action + " requires text");
             }
@@ -58,6 +61,11 @@ public record PhantomScene(String id, List<Step> steps) {
         }
         if (steps.get(steps.size() - 1).action() != Action.VANISH) {
             throw new IllegalArgumentException("scene must end with VANISH");
+        }
+        for (int i = 0; i < steps.size() - 1; i++) {
+            if (steps.get(i).action() == Action.VANISH) {
+                throw new IllegalArgumentException("VANISH is only valid as the final scene action");
+            }
         }
     }
 
