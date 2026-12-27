@@ -131,6 +131,9 @@ public final class AllCommand extends Command {
                         if (plugin.actors().goTo(phantom, player.getWorld(), x, y, z)) moved++;
                     }
                     sender.sendMessage("§aMoved " + moved + " of " + phantoms.size() + " phantom(s) to the selected coordinates.");
+                    if (moved < phantoms.size()) {
+                        sender.sendMessage("§eSome destinations were unsafe or in unloaded chunks; those phantoms were not moved.");
+                    }
                 } catch (NumberFormatException exception) {
                     sender.sendMessage("§cCoordinates must be finite numbers inside the world's height.");
                 }
