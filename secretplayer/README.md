@@ -7,6 +7,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Additional built-in scene
 - `late_arrival` approaches the target, waits silently for 5 seconds, knocks, waits again, leaves the clue `TOO LATE.`, and vanishes. It is available through the normal `/fake` scene command and tab completion because the command catalog is generated from the built-in scene definitions.
+- `whisper` approaches quietly, pauses, plays a distant phantom ambient sound only to the target, waits again, and vanishes. In multi-phantom scenes, the sound cue is staggered by group rank.
 
 - Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
@@ -115,7 +116,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Night is classified from Minecraft world time 13,000 (inclusive) to 23,000 (exclusive); other times are classified as day. Thunder takes precedence over rain.
 - The check reads the target world's current weather and time only. It does not change weather, time, blocks, or chunks. `autopilot.world-conditions-aware` documents the feature and defaults to true.
 
-## Built-in visitor scene (scene foundation)
+## Built-in horror scene catalog
 - Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
 - A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
@@ -124,7 +125,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Plugin-owned signs carry a persistent marker. Unedited signs are removed after the configurable `scenes.sign-lifetime-seconds` interval (default 300 seconds), when the behaviour is stopped, or during plugin shutdown. Marked signs are also cleaned on startup for already-loaded chunks and whenever their chunk loads after a restart. If a player edits the sign text, SecretPlayer relinquishes ownership and leaves the edited sign untouched.
 - Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence. Stopping also removes an unedited sign owned by that phantom.
 - Scene definitions are immutable and validate action order, timing bounds, and note text. The first scene is a foundation, not the full scene editor/catalog.
-- This is a temporary clue, not a permanent build system. Protection plugins must honor Bukkit's `BlockPlaceEvent` for this simulated placement; test compatibility on a copied world before live deployment.
+- This is a temporary clue, not a permanent build system. The `scenes.sign-lifetime-seconds` setting controls sign lifetime (default 300 seconds, bounded to 30–3600). Protection plugins must honor Bukkit's `BlockPlaceEvent` for this simulated placement; test compatibility on a copied world before live deployment.
 
 ## Requirements
 - Paper 1.21.4
