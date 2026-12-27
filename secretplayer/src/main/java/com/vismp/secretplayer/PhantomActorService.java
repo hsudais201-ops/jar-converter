@@ -47,6 +47,8 @@ public final class PhantomActorService {
     private final Map<String,Integer> orbitSides=new HashMap<>();
     private final Map<String,Integer> stalkPauseUpdates=new HashMap<>();
     private final Map<String,Integer> distantWatchUpdates=new HashMap<>();
+    private final Map<String,Integer> encounterAbandonUpdates=new HashMap<>();
+    private final Map<String,Integer> discoveryCounts=new HashMap<>();
     private final Map<String,Integer> stalkUpdateSamples=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
@@ -85,6 +87,9 @@ public final class PhantomActorService {
                 previousTargetLocations.remove(actorKey);
                 lastSeenActorLocations.remove(actorKey);
                 stalkPauseUpdates.remove(actorKey);
+                distantWatchUpdates.remove(actorKey);
+                encounterAbandonUpdates.remove(actorKey);
+                discoveryCounts.remove(actorKey);
                 stalkUpdateSamples.put(actorKey,0);
                 coverDestinations.remove(actorKey);
                 setActorVisible(actor,true);
@@ -93,6 +98,20 @@ public final class PhantomActorService {
             }
             if(stalking){
                 boolean watched=isTargetWatching(target,actor);
+                int abandoning=encounterAbandonUpdates.getOrDefault(actorKey,0);
+                if(abandoning>0){
+                    setActorVisible(actor,false);
+                    if(!watched){
+                        abandoning--;
+                        if(abandoning<=0){
+                            if(relocateAfterAbandonment(actorKey,actor,target)){
+                                encounterAbandonUpdates.remove(actorKey);
+                                lookAwayUpdates.put(actorKey,boundedConfig("phantom.look-away-reveal-updates",2,1,6));
+                            }else encounterAbandonUpdates.put(actorKey,1);
+                        }else encounterAbandonUpdates.put(actorKey,abandoning);
+                    }
+                    return;
+                }
                 int revealUpdates = boundedConfig("phantom.look-away-reveal-updates", 2, 1, 6);
                 int lookAway = watched ? 0 : Math.min(revealUpdates,
                         lookAwayUpdates.getOrDefault(actorKey, revealUpdates) + 1);
@@ -101,8 +120,25 @@ public final class PhantomActorService {
                 if(watched){
                     if(!lastSeenActorLocations.containsKey(actorKey)){
                         lastSeenActorLocations.put(actorKey,actor.getLocation().clone());
+                        int discoveries=discoveryCounts.getOrDefault(actorKey,0)+1;
+                        discoveryCounts.put(actorKey,discoveries);
                         int previousSide=orbitSides.getOrDefault(actorKey,(key(phantom).hashCode()&1)==0?1:-1);
                         orbitSides.put(actorKey,-previousSide);
+                        int threshold=boundedConfig("phantom.abandon-after-discoveries",3,2,8);
+                        if(plugin.getConfig().getBoolean("phantom.encounter-abandonment-enabled",true)
+                                &&discoveries>=threshold){
+                            long seed=stalkPauseSeeds.getOrDefault(actorKey,0L);
+                            int minSeconds=boundedConfig("phantom.abandon-min-seconds",8,3,60);
+                            int maxSeconds=boundedConfig("phantom.abandon-max-seconds",16,minSeconds,120);
+                            int delay=EncounterResetPolicy.abandonmentUpdates(seed,discoveries,
+                                    minSeconds,maxSeconds);
+                            encounterAbandonUpdates.put(actorKey,delay);
+                            discoveryCounts.put(actorKey,0);
+                            lastSeenActorLocations.remove(actorKey);
+                            coverDestinations.remove(actorKey);
+                            setActorVisible(actor,false);
+                            return;
+                        }
                     }
                     if(!seekCover(actorKey,actor,target))retreatWhileWatched(actorKey,actor,targetLocation);
                     return;
@@ -244,6 +280,45 @@ public final class PhantomActorService {
             coverDestinations.remove(actorKey);
             return false;
         }
+        return true;
+    }
+
+    /**
+     * Repositions a phantom after an abandonment delay. Only already-loaded, safe,
+     * concealed local candidates are considered; no chunk is loaded or block changed.
+     */
+    private boolean relocateAfterAbandonment(String actorKey,ArmorStand actor,Player target){
+        Location targetEye=target.getEyeLocation();
+        Location origin=actor.getLocation();
+        java.util.List<PhantomCoverPolicy.Candidate> candidates=new java.util.ArrayList<>();
+        double[] radii={5.0,6.5,8.0};
+        for(double radius:radii){
+            for(int direction=0;direction<8;direction++){
+                double angle=(Math.PI*2.0*direction)/8.0;
+                Location candidate=target.getLocation().clone().add(Math.cos(angle)*radius,0,
+                        Math.sin(angle)*radius);
+                candidate.setY(target.getLocation().getY());
+                World world=candidate.getWorld();
+                boolean loaded=world!=null&&world.isChunkLoaded(candidate.getBlockX()>>4,candidate.getBlockZ()>>4);
+                boolean safe=loaded&&safeMovementSpot(candidate);
+                boolean concealed=safe&&lineChunksLoaded(candidate.clone().add(0,1.4,0),targetEye)
+                        &&!clearView(candidate,targetEye);
+                double distance=concealed?Math.sqrt(candidate.distanceSquared(target.getLocation())):Double.NaN;
+                String position=coverPositionKey(candidate);
+                boolean recent=recentCoverPositions.getOrDefault(actorKey,new java.util.LinkedHashSet<>()).contains(position);
+                candidates.add(new PhantomCoverPolicy.Candidate(candidate.getX(),candidate.getZ(),
+                        distance,safe,concealed,recent));
+            }
+        }
+        PhantomCoverPolicy.Candidate selected=PhantomCoverPolicy.choose(candidates);
+        if(selected==null)return false;
+        Location destination=target.getLocation().clone();
+        destination.setX(selected.x());destination.setZ(selected.z());
+        if(!safeMovementSpot(destination))return false;
+        if(!actor.teleport(destination))return false;
+        face(actor,target.getLocation());
+        coverDestinations.remove(actorKey);
+        rememberCoverPosition(actorKey,destination);
         return true;
     }
 
@@ -585,7 +660,7 @@ public final class PhantomActorService {
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
         for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
-        stalkPauseSeeds.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        stalkPauseSeeds.clear();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -671,7 +746,8 @@ public final class PhantomActorService {
         cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
-        watchedRetreats.remove(k);lookAwayUpdates.remove(k);distantWatchUpdates.remove(k);previousTargetLocations.remove(k);
+        watchedRetreats.remove(k);lookAwayUpdates.remove(k);distantWatchUpdates.remove(k);
+        encounterAbandonUpdates.remove(k);discoveryCounts.remove(k);previousTargetLocations.remove(k);
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
