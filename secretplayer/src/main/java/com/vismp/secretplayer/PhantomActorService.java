@@ -663,6 +663,13 @@ public final class PhantomActorService {
                     ArmorStand actor = actors.get(key(phantom));
                     if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
+                case BLINDNESS_PULSE -> {
+                    int ticks = Math.max(1, Math.min(40,
+                            plugin.getConfig().getInt("scenes.blindness-pulse-ticks", 12)));
+                    target.addPotionEffect(new org.bukkit.potion.PotionEffect(
+                            org.bukkit.potion.PotionEffectType.BLINDNESS, ticks, 0, false, false, true));
+                    target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 0.45f, 0.75f);
+                }
                 case AMBIENT_SOUND -> target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
                 case PARTICLE_BURST -> target.getWorld().spawnParticle(Particle.ASH,
                         target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
