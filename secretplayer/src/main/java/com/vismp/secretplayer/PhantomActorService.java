@@ -6,7 +6,8 @@ import org.bukkit.Chunk;
 import org.bukkit.NamespacedKey;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
-import org.bukkit.Material;\nimport org.bukkit.Particle;
+import org.bukkit.Material;
+import org.bukkit.Particle;
 import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.block.Sign;
@@ -653,6 +654,12 @@ public final class PhantomActorService {
                     target.playSound(behind,Sound.BLOCK_GRASS_STEP,0.45f,0.75f);
                 }
                 case WHISPER -> target.playSound(target.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.45f, 0.65f);
+                case AMBIENT_SOUND -> target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
+                case PARTICLE_BURST -> target.getWorld().spawnParticle(Particle.ASH,
+                        target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
+                case SHOW_TITLE -> target.showTitle(net.kyori.adventure.title.Title.title(
+                        Component.text(step.text()), Component.empty()));
+                case SHOW_ACTION_BAR -> target.sendActionBar(Component.text(step.text()));
                 case AMBIENT_SOUND -> target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
                 case PARTICLE_BURST -> target.getWorld().spawnParticle(Particle.ASH,
                         target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
