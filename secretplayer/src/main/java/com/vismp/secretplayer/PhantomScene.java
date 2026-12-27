@@ -13,6 +13,7 @@ public record PhantomScene(String id, List<Step> steps) {
     public enum Action {
         APPROACH_TARGET,
         KNOCK,
+        WHISPER,
         WAIT,
         LEAVE_SIGN,
         VANISH
@@ -103,13 +104,21 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.LEAVE_SIGN, 0, "TOO LATE."),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene whisper = new PhantomScene("whisper", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.WHISPER, 0, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.VANISH, 20, null)
+        ));
         return Map.of(
                 visitor.id(), visitor,
                 knocker.id(), knocker,
                 watcher.id(), watcher,
                 doorstep.id(), doorstep,
                 visitorTwice.id(), visitorTwice,
-                lateArrival.id(), lateArrival
+                lateArrival.id(), lateArrival,
+                whisper.id(), whisper
         );
     }
 }
