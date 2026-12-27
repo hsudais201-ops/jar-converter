@@ -7,6 +7,10 @@ import java.util.Set;
 final class TargetLifecyclePolicy {
     private TargetLifecyclePolicy() { }
 
+    static boolean shouldRemoveProxy(boolean targetOnline, boolean actorValid) {
+        return !targetOnline || !actorValid;
+    }
+
     static Set<String> collectAssigned(Set<String> persistentBehaviours, Set<String> sceneBehaviours) {
         LinkedHashSet<String> assigned = new LinkedHashSet<>();
         if (persistentBehaviours != null) assigned.addAll(persistentBehaviours);
