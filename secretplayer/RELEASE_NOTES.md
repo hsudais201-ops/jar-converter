@@ -1,3 +1,17 @@
+# SecretPlayer 1.8.9
+
+## Reliability and bug fixes
+- Fixed target lifecycle cleanup so death/disconnect stops both follow/stalk behaviours and scheduled scene sequences.
+- Fixed temporary clue ownership checks: edits to any front- or back-side sign line now preserve the sign instead of deleting it.
+- Hardened optional ProtocolLib initialization and packet operations against runtime and linkage errors.
+- Corrected startup version reporting, aligned Maven coordinates with plugin metadata, and added release-version consistency tests.
+- Enforced the configured phantom limit when loading persisted names.
+
+## Regression coverage
+- Added target-assignment union tests, full sign-edit preservation tests, persisted registry-limit tests, and metadata-version consistency tests.
+
+---
+
 # SecretPlayer 1.8.8
 
 ## Included
