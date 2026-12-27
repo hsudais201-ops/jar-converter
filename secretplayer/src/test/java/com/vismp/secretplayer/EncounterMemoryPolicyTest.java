@@ -65,7 +65,14 @@ class EncounterMemoryPolicyTest {
 
     @Test void approachPrefersSectorsThePlayerHasNotRecentlyChecked() {
         LinkedHashSet<Integer> history = new LinkedHashSet<>();
-        for (int sector = 0; sector < 8; sector++) history.add(sector);
+        history.add(1);
+        history.add(3);
+        history.add(0);
+        history.add(2);
+        history.add(4);
+        history.add(5);
+        history.add(6);
+        history.add(7);
         double baseBearing = 0.0;
         double chosen = EncounterMemoryPolicy.chooseApproachOffset(baseBearing, 1, history, 88L, 2);
         double finalBearing = baseBearing + chosen + 90.0;
