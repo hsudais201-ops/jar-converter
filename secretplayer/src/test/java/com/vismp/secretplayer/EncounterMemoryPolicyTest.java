@@ -43,6 +43,50 @@ class EncounterMemoryPolicyTest {
         assertTrue(angles.size() > 1);
     }
 
+    @Test void searchDirectionHistoryIsBoundedAndRefreshesRecency() {
+        LinkedHashSet<Integer> history = new LinkedHashSet<>();
+        EncounterMemoryPolicy.rememberSearchDirection(history, 1, 3);
+        EncounterMemoryPolicy.rememberSearchDirection(history, 2, 3);
+        EncounterMemoryPolicy.rememberSearchDirection(history, 3, 3);
+        EncounterMemoryPolicy.rememberSearchDirection(history, 1, 3);
+        EncounterMemoryPolicy.rememberSearchDirection(history, 4, 3);
+        assertEquals(3, history.size());
+        assertFalse(history.contains(2));
+        assertTrue(history.contains(1));
+        assertTrue(history.contains(4));
+    }
+
+    @Test void directionVectorMapsToEightSectors() {
+        assertEquals(0, EncounterMemoryPolicy.directionSector(1, 0));
+        assertEquals(2, EncounterMemoryPolicy.directionSector(0, 1));
+        assertEquals(4, EncounterMemoryPolicy.directionSector(-1, 0));
+        assertEquals(6, EncounterMemoryPolicy.directionSector(0, -1));
+    }
+
+    @Test void approachPrefersSectorsThePlayerHasNotRecentlyChecked() {
+        LinkedHashSet<Integer> history = new LinkedHashSet<>();
+        for (int sector = 0; sector < 8; sector++) history.add(sector);
+        double baseBearing = 0.0;
+        double chosen = EncounterMemoryPolicy.chooseApproachOffset(baseBearing, 1, history, 88L, 2);
+        double finalBearing = baseBearing + chosen + 90.0;
+        int selectedSector = Math.floorMod((int) Math.round(finalBearing / 45.0), 8);
+        int selectedRecency = 0;
+        for (int sector : history) {
+            if (sector == selectedSector) break;
+            selectedRecency++;
+        }
+        assertEquals(0, selectedRecency, "the oldest investigated sector is the least recently checked");
+    }
+
+    @Test void approachSelectionIsDeterministicForSameSearchHistory() {
+        LinkedHashSet<Integer> history = new LinkedHashSet<>();
+        history.add(2);
+        history.add(3);
+        history.add(4);
+        double first = EncounterMemoryPolicy.chooseApproachOffset(42.0, -1, history, 900L, 4);
+        assertEquals(first, EncounterMemoryPolicy.chooseApproachOffset(42.0, -1, history, 900L, 4));
+    }
+
     @Test void rejectsInvalidMemoryInputs() {
         assertThrows(IllegalArgumentException.class,
                 () -> EncounterMemoryPolicy.remember(null, "a", 2));
