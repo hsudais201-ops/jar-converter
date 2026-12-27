@@ -69,20 +69,20 @@ public final class PhantomActorService {
 
     public boolean follow(String phantom,Player target,boolean stalking){
         stopTask(phantom);
+        activeTargets.track(phantom,target.getUniqueId());
+        PhantomCoordinationPolicy.Assignment coordination=stalking
+                ?PhantomCoordinationPolicy.assign(activeTargets.matching(target.getUniqueId()),phantom)
+                :PhantomCoordinationPolicy.single();
+        coordinationAssignments.put(key(phantom),coordination);
         Location initial=target.getLocation().clone();
         Vector initialDirection=stalking?target.getLocation().getDirection().clone().multiply(-2.8):new Vector(1.5,0,0);
         if(stalking){
             Vector lateral=new Vector(-initialDirection.getZ(),0,initialDirection.getX());
-            if(lateral.lengthSquared()>1.0E-6)initialDirection.add(lateral.normalize().multiply(
-                    PhantomCoordinationPolicy.lateralOffset(0,1)));
+            if(lateral.lengthSquared()>1.0E-6)initialDirection.add(lateral.normalize().multiply(coordination.lateralOffset()));
         }
         initial.add(initialDirection);
         ArmorStand actor=ensureActor(phantom,initial);
         actor.teleport(initial);
-        activeTargets.track(phantom,target.getUniqueId());
-        PhantomCoordinationPolicy.Assignment coordination=PhantomCoordinationPolicy.assign(
-                activeTargets.matching(target.getUniqueId()),phantom);
-        coordinationAssignments.put(key(phantom),coordination);
         if(stalking) {
             stalkTargets.track(phantom,target.getUniqueId());
             String stalkKey=key(phantom);
@@ -256,7 +256,7 @@ public final class PhantomActorService {
                 Location followPoint=targetLocation.clone().add(1.5,0,0);
                 if(actor.getLocation().distanceSquared(followPoint)>2.25)moveToward(actor,followPoint,0.65);
             }
-        },1L,10L);
+        },1L+coordination.staggerTicks(),10L);
         tasks.put(key(phantom),task);return true;
     }
 
