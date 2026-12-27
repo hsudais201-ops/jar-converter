@@ -1,3 +1,14 @@
+# SecretPlayer 1.9.4
+
+## Phantom profile groundwork
+- Added optional Mojang-compatible skin texture properties to client-side phantom Tab profiles through ProtocolLib. Configure the Base64 texture JSON and its signature under `tab-list.skin`; empty values preserve the default profile.
+- Validate texture payloads and optional signatures before attempting to attach them, so malformed configuration is ignored instead of breaking Tab packet delivery.
+- Apply the configured `tab-list.display-name-prefix` to phantom Tab display names.
+- Added regression tests for valid/invalid texture payloads, signatures, and default configuration.
+- Important: this changes Tab profile metadata only. It does not create a player-shaped world entity, render a skin on the ArmorStand proxy, or implement player animation.
+
+---
+
 # SecretPlayer 1.9.3
 
 ## Runtime guard fixes
