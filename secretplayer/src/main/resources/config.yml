@@ -1,6 +1,14 @@
 # SecretPlayer — Not everyone on the list is real.
 # Phantom identities persist across restarts; world proxies are temporary and cleaned up on shutdown.
 phantom:
+  # Armor-stand proxy appearance. Use matching Bukkit armor material names or AIR.
+  appearance:
+    helmet: LEATHER_HELMET
+    chestplate: LEATHER_CHESTPLATE
+    leggings: LEATHER_LEGGINGS
+    boots: LEATHER_BOOTS
+    # Optional item in the right hand; AIR leaves it empty.
+    main-hand: AIR
   # Consecutive 10-tick look-away samples required before a watched stalker reappears.
   look-away-reveal-updates: 2
   # Proactively retreat when a nearby target is moving toward the stalker.
