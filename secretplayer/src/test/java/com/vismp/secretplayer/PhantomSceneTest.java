@@ -148,6 +148,27 @@ class PhantomSceneTest {
     }
 
     @Test
+    void expandedAtmosphereActionsAcceptOnlyTheirRequiredText() {
+        assertDoesNotThrow(() -> new PhantomScene.Step(PhantomScene.Action.SHOW_TITLE, 0, "DON'T TURN"));
+        assertDoesNotThrow(() -> new PhantomScene.Step(PhantomScene.Action.SHOW_ACTION_BAR, 0, "Behind you."));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PhantomScene.Step(PhantomScene.Action.SHOW_TITLE, 0, null));
+        assertThrows(IllegalArgumentException.class,
+                () -> new PhantomScene.Step(PhantomScene.Action.PARTICLE_BURST, 0, "unexpected"));
+    }
+
+    @Test
+    void distantEchoSceneCombinesParticleSoundAndActionBar() {
+        PhantomScene scene = PhantomScene.builtIns().get("distant_echo");
+        assertNotNull(scene);
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.PARTICLE_BURST));
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.AMBIENT_SOUND));
+        assertEquals("I HEARD YOU.", scene.steps().stream()
+                .filter(step -> step.action() == PhantomScene.Action.SHOW_ACTION_BAR)
+                .findFirst().orElseThrow().text());
+    }
+
+    @Test
     void sceneDefinitionIsDefensivelyCopied() {
         var steps = new java.util.ArrayList<PhantomScene.Step>();
         steps.add(new PhantomScene.Step(PhantomScene.Action.VANISH, 0, null));
