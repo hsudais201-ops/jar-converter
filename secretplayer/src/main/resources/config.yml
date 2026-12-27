@@ -21,7 +21,20 @@ phantom:
   abandon-max-seconds: 16
 scenes:
   # Temporary plugin-owned clue signs are removed after this many seconds (30–3600).
-  sign-lifetime-seconds: 300\n  # Add up to 24 custom scenes; each has at most 16 steps.\n  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.\n  # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).\n  custom:\n    distant_call:\n      steps:\n        - action: APPROACH_TARGET\n        - action: WAIT\n          delay-ticks: 40\n        - action: WHISPER\n        - action: WAIT\n          delay-ticks: 20\n        - action: VANISH
+  sign-lifetime-seconds: 300
+  # Add up to 24 custom scenes; each has at most 16 steps.
+  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.
+  # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).
+  custom:
+    distant_call:
+      steps:
+        - action: APPROACH_TARGET
+        - action: WAIT
+          delay-ticks: 40
+        - action: WHISPER
+        - action: WAIT
+          delay-ticks: 20
+        - action: VANISH
 phantoms:
   max: 10
   names: []
@@ -52,7 +65,9 @@ autopilot:
   underground-depth-blocks: 8
   # Weather and time awareness use the target world's current state; no world changes are made.
   world-conditions-aware: true
-  gaze-awareness-radius-blocks: 12\n  # Chance to choose one validated custom scene instead of the context-matched built-in (0–50).\n  custom-scene-chance-percent: 15
+  gaze-awareness-radius-blocks: 12
+  # Chance to choose one validated custom scene instead of the context-matched built-in (0–50).
+  custom-scene-chance-percent: 15
   familiarity-decay-minutes: 10
 tab-list:
   enabled: true
