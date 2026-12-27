@@ -62,10 +62,6 @@ public record PhantomScene(String id, List<Step> steps) {
         return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;
     }
 
-    private static boolean requiresText(Action action) {
-        return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;
-    }
-
     /** Selects one built-in scene uniformly at random. */
     public static PhantomScene randomBuiltIn() {
         List<PhantomScene> scenes = List.copyOf(builtIns().values());
