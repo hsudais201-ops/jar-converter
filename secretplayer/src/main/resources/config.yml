@@ -35,7 +35,7 @@ scenes:
   # Short screen blackout pulse used by the blackout scene (1–40 ticks; default 12).
   blindness-pulse-ticks: 12
   # Add up to 24 custom scenes; each has at most 16 steps.
-  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, GLASS_TAP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.
+  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, GLASS_TAP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, BLINDNESS_PULSE, VANISH.
   # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).
   custom:
     distant_call:
