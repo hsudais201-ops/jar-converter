@@ -21,6 +21,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Pause settings: `phantom.stalk-pause-chance-percent` defaults to 14, `phantom.moving-pause-chance-percent` defaults to 5, and `phantom.max-stalk-pause-updates` defaults to 3. Each update is 10 ticks (0.5 seconds); all values are bounded internally.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
+## Stalking personalities and distant watching
+- Each phantom receives a stable, deterministic stalking profile derived from its registered identity. Profiles vary preferred following distance, pause tendency, and how often they stop to watch from farther away.
+- When the target is not looking, a stalking phantom may hold position and face the target from a bounded 4–8 block distance band rather than continuously closing distance. The hold lasts a short, profile-specific number of 10-tick updates.
+- Distant-watch decisions are deterministic for a given encounter seed and sample number, making the pure policy testable. The profile does not change every tick or depend on external AI.
+- Existing close-range correction, line-of-sight retreat, cover seeking, orbiting, and chunk-safety checks remain in place. The feature does not load chunks, alter blocks, or perform pathfinding.
+
 ## Reactive stalking and reveal behaviour (1.5.0)
 - A stalking phantom now hides immediately when directly watched, but waits for consecutive look-away samples before reappearing. A renewed look resets the reveal window, preventing rapid flicker at the edge of the look cone.
 - The stalker samples the target's horizontal movement. If the target is moving toward the phantom while within the configured proactive distance, the phantom retreats by a bounded, obstruction-checked step before the player reaches it. Existing distance-band correction and watched retreat remain active.
