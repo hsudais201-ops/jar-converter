@@ -5,7 +5,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Implemented
 
-- **Bounded local A* navigation (1.8.6):** when direct movement and short detours are blocked, phantoms run a deterministic search over an 8-block local radius with a 160-node expansion budget. Diagonal corner cutting is rejected. Candidate feet/head/floor, hazards, border, loaded chunks, and movement edges are checked before each short movement step. The planner never loads chunks, changes blocks, or teleports through obstacles; if no safe route is found, movement pauses.
+- **Height-aware bounded A* navigation (1.8.7):** when direct movement and short detours are blocked, phantoms search a deterministic 3D grid over an 8-block horizontal radius, a 2-block vertical range, and at most 200 expanded nodes. The planner can route around obstacles and plan one-block rises/drops. Diagonal corner cutting is rejected. Every waypoint is checked for loaded chunks, safe floor/headroom, hazards, border, and collision; upward steps require head-height clearance. It never loads chunks or changes blocks, and safely pauses when no route is found.
 
 ## Additional built-in scene
 - `late_arrival` approaches the target, waits silently for 5 seconds, knocks, waits again, leaves the clue `TOO LATE.`, and vanishes. It is available through the normal `/fake` scene command and tab completion because the command catalog is generated from the built-in scene definitions.
@@ -16,7 +16,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
 - Opt-in Autopilot event scheduler: when enabled, periodically selects an online, living non-spectator player, adapts its built-in scene to activity and nearby-player context, and runs it with up to the configured phantom maximum. Each targeted player receives an independent cooldown. It does not run while disabled and defaults to off.
 - Dynamic per-phantom commands: follow, stalk, stare, peek, goto, hold, scene, stop; global `/all` controls; public `/calm`.
-- Follow/stalk movement uses bounded steps and ray-traces two approximate body heights. Detected solid-block obstruction pauses a step; this is not full navigation/pathfinding.
+- Follow/stalk movement uses bounded steps, direct ray checks, short detours, and a bounded height-aware A* fallback. It is local navigation, not full-world pathfinding.
 
 ## Stalk awareness (1.4.8)
 - During stalk mode, the plugin checks whether the target looks toward the phantom within a 30-degree cone and has line of sight.
