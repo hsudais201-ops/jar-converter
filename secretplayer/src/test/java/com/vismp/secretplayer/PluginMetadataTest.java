@@ -41,17 +41,17 @@ class PluginMetadataTest {
     void releaseVersionMatchesMavenCoordinateAndJarName() throws IOException {
         String descriptor = resource("plugin.yml");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertTrue(descriptor.contains("version: 1.9.6"));
-        assertTrue(pom.contains("<version>1.9.6</version>"));
-        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.6</finalName>"));
+        assertTrue(descriptor.contains("version: 1.9.7"));
+        assertTrue(pom.contains("<version>1.9.7</version>"));
+        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.7</finalName>"));
     }
 
     @Test
     void readmeBuildAndInstallInstructionsMatchReleaseArtifact() throws IOException {
         String readme = Files.readString(Path.of("README.md"));
-        assertTrue(readme.contains("target/SecretPlayer-1.9.6.jar"));
-        assertTrue(readme.contains("SecretPlayer-1.9.6.jar"));
-        assertFalse(readme.contains("SecretPlayer-1.9.4.jar"),
+        assertTrue(readme.contains("target/SecretPlayer-1.9.7.jar"));
+        assertTrue(readme.contains("SecretPlayer-1.9.7.jar"));
+        assertFalse(readme.contains("SecretPlayer-1.9.6.jar"),
                 "README must not direct users to install an obsolete release artifact");
     }
 
