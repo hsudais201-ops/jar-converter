@@ -819,7 +819,13 @@ public final class PhantomActorService {
         if (!(state instanceof Sign sign)) return;
         String expected = sign.getPersistentDataContainer().get(sceneSignKey, PersistentDataType.STRING);
         if (expected == null) return;
-        if (sign.getSide(Side.FRONT).getLine(0).equals(expected)) {
+        List<String> frontLines = new java.util.ArrayList<>(4);
+        List<String> backLines = new java.util.ArrayList<>(4);
+        for (int line = 0; line < 4; line++) {
+            frontLines.add(sign.getSide(Side.FRONT).getLine(line));
+            backLines.add(sign.getSide(Side.BACK).getLine(line));
+        }
+        if (SceneSignOwnershipPolicy.isUnedited(expected, frontLines, backLines)) {
             sign.getBlock().setType(Material.AIR, false);
         } else {
             sign.getPersistentDataContainer().remove(sceneSignKey);
@@ -853,8 +859,9 @@ public final class PhantomActorService {
     public int stopTarget(java.util.UUID targetId){
         focusedEncounters.remove(targetId);
         sharedEncounterMemory.remove(targetId);
-        Set<String> assigned=activeTargets.matching(targetId);
-        for(String phantom:assigned)stopTask(phantom);
+        Set<String> assigned = TargetLifecyclePolicy.collectAssigned(
+                activeTargets.matching(targetId), sceneTargets.matching(targetId));
+        for (String phantom : assigned) stopTask(phantom);
         return assigned.size();
     }
     public boolean goTo(String phantom,World world,double x,double y,double z){
