@@ -29,6 +29,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private boolean autopilotEnabled;
     private int autopilotMax;
     private Map<String, PhantomScene> customScenes = Map.of();
+    private Map<String, Integer> customSceneWeights = Map.of();
 
     @Override
     public void onEnable() {
@@ -180,6 +181,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
     public int autopilotMax() { return autopilotMax; }
     public Map<String, PhantomScene> customScenes() { return customScenes; }
+    public Map<String, Integer> customSceneWeights() { return customSceneWeights; }
     public PhantomScene randomScene() {
         var available = new java.util.ArrayList<>(scenes().values());
         return available.get(java.util.concurrent.ThreadLocalRandom.current().nextInt(available.size()));
@@ -203,6 +205,8 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             }
         }
         customScenes = CustomSceneCatalog.parse(definitions, message -> getLogger().warning(message));
+        customSceneWeights = CustomSceneCatalog.parseWeights(definitions, customScenes.keySet(),
+                message -> getLogger().warning(message));
         getLogger().info("Loaded " + customScenes.size() + " custom scene(s).");
     }
 
