@@ -31,7 +31,7 @@ scenes:
   # Temporary plugin-owned clue signs are removed after this many seconds (30–3600).
   sign-lifetime-seconds: 300
   # Add up to 24 custom scenes; each has at most 16 steps.
-  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.
+  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, GLASS_TAP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.
   # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).
   custom:
     distant_call:
