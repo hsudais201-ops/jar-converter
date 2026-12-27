@@ -124,8 +124,8 @@ public final class PhantomActionCommand extends Command {
                     return true;
                 }
                 PhantomScene scene = args[1].equalsIgnoreCase("random")
-                        ? PhantomScene.randomBuiltIn()
-                        : PhantomScene.builtIns().get(args[1].toLowerCase(Locale.ROOT));
+                        ? plugin.randomScene()
+                        : plugin.scenes().get(args[1].toLowerCase(Locale.ROOT));
                 if (scene == null) {
                     sender.sendMessage("§cUnknown scene. Available: " + String.join(", ", plugin.scenes().keySet()));
                     return true;
