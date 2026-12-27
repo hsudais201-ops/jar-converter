@@ -663,6 +663,18 @@ public final class PhantomActorService {
                     ArmorStand actor = actors.get(key(phantom));
                     if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
+                case DOOR_CREAK -> {
+                    Block door = findNearbyDoor(target.getLocation(), 4);
+                    Location soundAt = door == null
+                            ? target.getLocation()
+                            : door.getLocation().add(0.5, 0.5, 0.5);
+                    Sound creak = door != null && door.getType() == Material.IRON_DOOR
+                            ? Sound.BLOCK_IRON_DOOR_OPEN
+                            : Sound.BLOCK_WOODEN_DOOR_OPEN;
+                    target.playSound(soundAt, creak, 0.55f, 0.65f);
+                    ArmorStand actor = actors.get(key(phantom));
+                    if (actor != null && actor.isValid()) face(actor, soundAt);
+                }
                 case BLINDNESS_PULSE -> {
                     int ticks = SceneEffectPolicy.boundedBlindnessTicks(
                             plugin.getConfig().getInt("scenes.blindness-pulse-ticks",
