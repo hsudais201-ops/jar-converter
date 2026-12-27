@@ -14,6 +14,7 @@
 - Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
 - Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, weighted Autopilot selection, and recent-scene avoidance.
 - Autopilot safety controls: exact disabled-world list and per-player opt-out permission.
+- Configurable phantom mannequin equipment and subtle animated idle motion, with safe task cleanup.
 - Bounded obstacle detours for phantom movement: attempts short side-steps around blocked direct paths while preserving loaded-chunk, floor, headroom, hazard, border, and collision checks.
 - New `window_tap` scene and `GLASS_TAP` custom action: a quiet glass-hit sound cue behind the target, with group choreography staggering.
 - Fixed escaped newline sequences in the default YAML configuration so comments and settings parse as intended.
