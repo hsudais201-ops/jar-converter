@@ -69,3 +69,6 @@ Test Autopilot safety controls: add a world name to `autopilot.disabled-worlds` 
 
 
 Obstacle-navigation regression: create a short corridor with a corner or a single-block obstruction in a loaded area, then issue a stalking/approach scene. Confirm the phantom tries a short side-step instead of remaining permanently stuck, never crosses solid blocks, never enters hazards or unloaded chunks, and resumes direct movement when the route clears. Test narrow corridors where no safe detour exists; the phantom must stop safely rather than force movement.
+
+
+Test appearance configuration: change each armor slot to a valid matching material, restart the plugin, and confirm the mannequin updates. Set a slot to `AIR`; verify the slot is empty. Put a chestplate material in the helmet slot and an unknown material in another slot; verify neither crashes startup nor creates invalid equipment. Confirm equipment cannot be dropped.
