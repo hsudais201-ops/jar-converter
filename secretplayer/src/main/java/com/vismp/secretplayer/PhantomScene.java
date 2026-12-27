@@ -17,7 +17,11 @@ public record PhantomScene(String id, List<Step> steps) {
         FOOTSTEP,
         WAIT,
         LEAVE_SIGN,
-        VANISH
+        VANISH,
+        SHOW_TITLE,
+        SHOW_ACTION_BAR,
+        PARTICLE_BURST,
+        AMBIENT_SOUND
     }
 
     public record Step(Action action, int delayTicks, String text) {
@@ -29,11 +33,11 @@ public record PhantomScene(String id, List<Step> steps) {
             if (text != null && text.length() > 80) {
                 throw new IllegalArgumentException("scene text cannot exceed 80 characters");
             }
-            if (action == Action.LEAVE_SIGN && (text == null || text.isBlank())) {
-                throw new IllegalArgumentException("LEAVE_SIGN requires sign text");
+            if (requiresText(action) && (text == null || text.isBlank())) {
+                throw new IllegalArgumentException(action + " requires text");
             }
-            if (action != Action.LEAVE_SIGN && text != null) {
-                throw new IllegalArgumentException("text is only valid for LEAVE_SIGN");
+            if (!requiresText(action) && text != null) {
+                throw new IllegalArgumentException("text is not valid for " + action);
             }
         }
     }
@@ -54,7 +58,15 @@ public record PhantomScene(String id, List<Step> steps) {
         }
     }
 
-    private static boolean requiresText(Action action) {\n        return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;\n    }\n\n    /** Selects one built-in scene uniformly at random. */
+    private static boolean requiresText(Action action) {
+        return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;
+    }
+
+    private static boolean requiresText(Action action) {
+        return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;
+    }
+
+    /** Selects one built-in scene uniformly at random. */
     public static PhantomScene randomBuiltIn() {
         List<PhantomScene> scenes = List.copyOf(builtIns().values());
         return scenes.get(ThreadLocalRandom.current().nextInt(scenes.size()));
@@ -122,6 +134,15 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.KNOCK, 0, null),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene distantEcho = new PhantomScene("distant_echo", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.PARTICLE_BURST, 0, null),
+                new Step(Action.AMBIENT_SOUND, 10, null),
+                new Step(Action.SHOW_ACTION_BAR, 0, "I HEARD YOU."),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.VANISH, 20, null)
+        ));
         return Map.of(
                 visitor.id(), visitor,
                 knocker.id(), knocker,
@@ -130,7 +151,8 @@ public record PhantomScene(String id, List<Step> steps) {
                 visitorTwice.id(), visitorTwice,
                 lateArrival.id(), lateArrival,
                 whisper.id(), whisper,
-                footsteps.id(), footsteps
+                footsteps.id(), footsteps,
+                distantEcho.id(), distantEcho
         );
     }
 }
