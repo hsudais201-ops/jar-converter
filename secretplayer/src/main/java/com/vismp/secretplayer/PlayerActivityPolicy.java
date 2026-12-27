@@ -18,7 +18,8 @@ public final class PlayerActivityPolicy {
             case TRAVELLING -> List.of("watcher", "visitor");
             case MINING -> List.of("knocker", "visitor_twice");
             case BUILDING -> List.of("doorstep", "visitor");
-            case SLEEPING, RESTING -> List.of("watcher", "doorstep");
+            case SLEEPING -> List.of("watcher", "late_arrival", "doorstep");
+            case RESTING -> List.of("watcher", "doorstep");
             case EATING -> List.of("visitor", "watcher");
             case USING_CONTAINER -> List.of("knocker", "visitor_twice");
             case IDLE -> List.of("visitor", "watcher", "knocker");
