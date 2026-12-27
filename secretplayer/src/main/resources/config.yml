@@ -11,6 +11,8 @@ phantom:
   moving-pause-chance-percent: 5
   # Maximum pause duration in 10-tick samples (1 sample = 0.5 seconds).
   max-stalk-pause-updates: 3
+  # Distance-band watching uses a stable personality per phantom (4–8 blocks from target).
+  distant-watch-enabled: true
 phantoms:
   max: 10
   names: []
