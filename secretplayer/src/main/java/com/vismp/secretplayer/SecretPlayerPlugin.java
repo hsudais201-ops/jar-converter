@@ -39,6 +39,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         loadState();
+        cleanupStaleDynamicCommands();
         loadCustomScenes();
         actors = new PhantomActorService(this);
         horrorEvents = new HorrorEventService(this);
@@ -58,7 +59,6 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
                 getLogger().warning("Removed persisted phantom '" + phantom + "' because its name is protected.");
             }
         }
-        cleanupStaleDynamicCommands();
         if (!registerDynamicCommand(new AllCommand(this))) {
             getLogger().severe("Could not register /all; group phantom commands will be unavailable.");
         }
