@@ -1,4 +1,4 @@
-# SecretPlayer 1.5.0 — Release Test Checklist
+# SecretPlayer 1.8.9 — Release Test Checklist
 
 Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries. Do not start on the production world.
 
@@ -50,6 +50,8 @@ Confirm scenes end, clue signs disappear after the configured lifetime, and stop
 - [ ] Run `/fake auto off`; confirm no further automatic events start.
 - [ ] Test rain, thunder, day, night, underground, sleeping, mining, and grouped players.
 - [ ] Disconnect and kill the target during stalking and during a scene; confirm tasks stop and temporary signs are cleaned safely.
+- [ ] During a scene, disconnect or kill the target between scheduled actions; confirm no later sound, title, blindness pulse, or clue placement occurs.
+- [ ] Edit each line on both sides of a temporary clue sign; confirm any edited sign is preserved when its lifetime expires or the phantom is stopped.
 - [ ] Change worlds, stop the plugin, and restart; confirm no phantom tasks or orphaned unedited signs remain.
 
 ## 7. Protection plugins and Bedrock
