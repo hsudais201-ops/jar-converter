@@ -1,3 +1,7 @@
+## Configuration cleanup (1.9.6)
+- Removed a duplicate root-level `tab-list` YAML section so the Tab integration settings and optional skin settings live in one unambiguous section.
+- Added a regression test to prevent duplicate root declarations from returning.
+
 # SecretPlayer
 **Not everyone on the list is real.**
 
