@@ -16,6 +16,7 @@ public record PhantomScene(String id, List<Step> steps) {
         WHISPER,
         FOOTSTEP,
         GLASS_TAP,
+        DOOR_CREAK,
         WAIT,
         LEAVE_SIGN,
         VANISH,
@@ -139,6 +140,15 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.WAIT, 30, null),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene handleTurn = new PhantomScene("handle_turn", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 30, null),
+                new Step(Action.DOOR_CREAK, 0, null),
+                new Step(Action.WAIT, 20, null),
+                new Step(Action.KNOCK, 0, null),
+                new Step(Action.WAIT, 20, null),
+                new Step(Action.VANISH, 20, null)
+        ));
         PhantomScene blackout = new PhantomScene("blackout", List.of(
                 new Step(Action.APPROACH_TARGET, 0, null),
                 new Step(Action.WAIT, 20, null),
@@ -168,7 +178,8 @@ public record PhantomScene(String id, List<Step> steps) {
                 Map.entry(footsteps.id(), footsteps),
                 Map.entry(distantEcho.id(), distantEcho),
                 Map.entry(windowTap.id(), windowTap),
-                Map.entry(blackout.id(), blackout)
+                Map.entry(blackout.id(), blackout),
+                Map.entry(handleTurn.id(), handleTurn)
         );
     }
 }
