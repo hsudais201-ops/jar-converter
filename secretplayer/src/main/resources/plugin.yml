@@ -1,5 +1,5 @@
 name: SecretPlayer
-version: 1.8.5
+version: 1.8.6
 main: com.vismp.secretplayer.SecretPlayerPlugin
 api-version: '1.21.4'
 authors: [Flame Labs]
