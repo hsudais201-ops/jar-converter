@@ -628,7 +628,8 @@ public final class PhantomActorService {
                 stopTask(phantom);
                 return;
             }
-            boolean sceneEffectsAllowed = !target.hasPermission("secretplayer.scene-effects-opt-out");
+            boolean sceneEffectsAllowed = SceneEffectPolicy.allowsSceneEffects(
+                target.hasPermission("secretplayer.scene-effects-opt-out"));
         switch (step.action()) {
                 case APPROACH_TARGET -> {
                     Location targetLocation=target.getLocation();
