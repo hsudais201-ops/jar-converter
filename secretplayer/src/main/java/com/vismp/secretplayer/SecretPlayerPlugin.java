@@ -4,6 +4,8 @@ import com.comphenix.protocol.ProtocolLibrary;
 import com.comphenix.protocol.ProtocolManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.PluginCommand;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandMap;
 import org.bukkit.configuration.file.FileConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -27,6 +29,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomActorService actors;
     private HorrorEventService horrorEvents;
     private PlayerActivityTracker activityTracker;
+    private final Map<String, Command> dynamicCommands = new java.util.LinkedHashMap<>();
     private boolean autopilotEnabled;
     private int autopilotMax;
     private Map<String, PhantomScene> customScenes = Map.of();
@@ -55,9 +58,18 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
                 getLogger().warning("Removed persisted phantom '" + phantom + "' because its name is protected.");
             }
         }
+        cleanupStaleDynamicCommands();
+        if (!registerDynamicCommand(new AllCommand(this))) {
+            getLogger().severe("Could not register /all; group phantom commands will be unavailable.");
+        }
+        for (String phantom : Set.copyOf(registry.names())) {
+            if (!registerPhantomCommand(phantom)) {
+                registry.remove(phantom);
+                getLogger().warning("Removed persisted phantom '" + phantom
+                        + "' because its command could not be registered.");
+            }
+        }
         saveState();
-        registerDynamicCommand(new AllCommand(this));
-        for (String phantom : registry.names()) registerPhantomCommand(phantom);
 
         PluginCommand fake = getCommand("fake");
         if (fake == null) {
@@ -105,6 +117,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        unregisterAllDynamicCommands();
         if (tabService != null && registry != null) {
             for (String name : registry.names()) tabService.hideFromAll(name);
         }
@@ -124,6 +137,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         registry.recordJoined(joinedName);
         if (registry.remove(joinedName)) {
             if (tabService != null) tabService.hideFromAll(joinedName);
+            unregisterDynamicCommand(joinedName);
             if (actors != null) actors.remove(joinedName);
             Bukkit.broadcastMessage("§e" + joinedName + " left the game");
         }
@@ -140,8 +154,12 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         for (Player player : Bukkit.getOnlinePlayers()) online.add(player.getName());
         PhantomRegistry.AddResult result = registry.add(name, online, commandLabels());
         if (result == PhantomRegistry.AddResult.ADDED) {
+            if (!registerPhantomCommand(name)) {
+                registry.remove(name);
+                saveState();
+                return PhantomRegistry.AddResult.COMMAND_COLLISION;
+            }
             saveState();
-            registerPhantomCommand(name);
             if (tabService != null) tabService.showToAll(name);
             Bukkit.broadcastMessage("§e" + name + " joined the game");
         }
@@ -151,6 +169,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public boolean removePhantom(String name) {
         if (!registry.contains(name)) return false;
         if (tabService != null) tabService.hideFromAll(name);
+        unregisterDynamicCommand(name);
         registry.remove(name);
         if (actors != null) actors.remove(name);
         saveState();
@@ -161,6 +180,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void removeAllPhantoms() {
         for (String name : registry.names()) {
             if (tabService != null) tabService.hideFromAll(name);
+            unregisterDynamicCommand(name);
             if (actors != null) actors.remove(name);
             Bukkit.broadcastMessage("§e" + name + " left the game");
         }
@@ -262,19 +282,60 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         saveConfig();
     }
 
-    private void registerPhantomCommand(String name) {
-        registerDynamicCommand(new PhantomActionCommand(this, name));
+    private boolean registerPhantomCommand(String name) {
+        return registerDynamicCommand(new PhantomActionCommand(this, name));
     }
 
-    private void registerDynamicCommand(org.bukkit.command.Command command) {
-        try {
-            Object commandMap = getServer().getClass().getMethod("getCommandMap").invoke(getServer());
-            Class<?> commandMapType = Class.forName("org.bukkit.command.CommandMap");
-            Method register = commandMapType.getMethod("register", String.class, org.bukkit.command.Command.class);
-            register.invoke(commandMap, "secretplayer", command);
-        } catch (ReflectiveOperationException | RuntimeException exception) {
-            getLogger().warning("Could not register /" + command.getName() + " command: " + exception.getMessage());
+    private boolean registerDynamicCommand(Command command) {
+        String key = command.getName().toLowerCase(Locale.ROOT);
+        unregisterDynamicCommand(key);
+        CommandMap commandMap = Bukkit.getCommandMap();
+        boolean primaryLabelRegistered = commandMap.register("secretplayer", command);
+        if (!primaryLabelRegistered) {
+            commandMap.getKnownCommands().entrySet().removeIf(entry -> entry.getValue() == command);
+            command.unregister(commandMap);
+            getLogger().warning("Could not claim /" + command.getName()
+                    + "; the label is already registered by another command.");
+            return false;
         }
+        dynamicCommands.put(key, command);
+        return true;
+    }
+
+    private void unregisterDynamicCommand(String name) {
+        if (name == null) return;
+        Command command = dynamicCommands.remove(name.toLowerCase(Locale.ROOT));
+        if (command == null) return;
+        CommandMap commandMap = Bukkit.getCommandMap();
+        commandMap.getKnownCommands().entrySet().removeIf(entry -> entry.getValue() == command);
+        command.unregister(commandMap);
+    }
+
+    private void unregisterAllDynamicCommands() {
+        for (String name : Set.copyOf(dynamicCommands.keySet())) {
+            unregisterDynamicCommand(name);
+        }
+    }
+
+    /**
+     * Clean commands left behind by older plugin reloads. Dynamic command labels
+     * are not declared in plugin.yml, so the plugin owns their command-map entries.
+     */
+    private void cleanupStaleDynamicCommands() {
+        CommandMap commandMap = Bukkit.getCommandMap();
+        Set<Command> stale = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+        for (Command command : commandMap.getKnownCommands().values()) {
+            String className = command.getClass().getName();
+            if (className.equals("com.vismp.secretplayer.AllCommand")
+                    || className.equals("com.vismp.secretplayer.PhantomActionCommand")) {
+                stale.add(command);
+            }
+        }
+        for (Command command : stale) {
+            commandMap.getKnownCommands().entrySet().removeIf(entry -> entry.getValue() == command);
+            command.unregister(commandMap);
+        }
+        dynamicCommands.clear();
     }
 
     private Set<String> commandLabels() {
