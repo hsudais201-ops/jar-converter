@@ -1,4 +1,4 @@
-# SecretPlayer 1.5.0
+# SecretPlayer 1.6.0
 
 **Tagline:** Not everyone on the list is real.
 
@@ -11,7 +11,7 @@
 ## Included
 - Persistent phantom identities and ProtocolLib-backed fake Tab entries.
 - Opt-in automatic horror events with activity, environment, weather, time, isolation, and familiarity-aware scene selection.
-- Eight built-in scenes: `visitor`, `knocker`, `watcher`, `doorstep`, `visitor_twice`, `late_arrival`, `whisper`, and `footsteps`.
+- Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.\n- Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, and optional Autopilot selection.\n- Expanded scene actions: title, action bar, particle burst, and ambient sound.
 - Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
 - Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
@@ -25,7 +25,7 @@
 - Behaviour is deterministic policy and geometry, not machine learning or autonomous AI.
 
 ## Verification
-- Latest recorded GitHub Actions run: 179 automated tests passed, 0 failures, 0 errors, 0 skipped.
+- Latest recorded GitHub Actions run: 185 automated tests passed, 0 failures, 0 errors, 0 skipped.
 - Java 21 Maven `clean verify`: successful.
 - Artifact inspection confirmed the JAR contains `plugin.yml`, `config.yml`, the shared encounter memory policy, and the scene/runtime classes.
 - Live Paper 1.21.4 multiplayer testing has not yet been performed. Test on a copied world before deploying to a live server, especially if protection plugins are installed.
