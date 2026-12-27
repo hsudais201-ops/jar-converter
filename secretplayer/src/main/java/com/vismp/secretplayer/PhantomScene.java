@@ -95,12 +95,21 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.LEAVE_SIGN, 0, "Still here."),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene lateArrival = new PhantomScene("late_arrival", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 100, null),
+                new Step(Action.KNOCK, 0, null),
+                new Step(Action.WAIT, 60, null),
+                new Step(Action.LEAVE_SIGN, 0, "TOO LATE."),
+                new Step(Action.VANISH, 20, null)
+        ));
         return Map.of(
                 visitor.id(), visitor,
                 knocker.id(), knocker,
                 watcher.id(), watcher,
                 doorstep.id(), doorstep,
-                visitorTwice.id(), visitorTwice
+                visitorTwice.id(), visitorTwice,
+                lateArrival.id(), lateArrival
         );
     }
 }
