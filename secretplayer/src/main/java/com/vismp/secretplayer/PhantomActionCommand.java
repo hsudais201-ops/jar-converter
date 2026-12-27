@@ -75,10 +75,15 @@ public final class PhantomActionCommand extends Command {
                         sender.sendMessage("§cNo safe cover-peek position is available for " + phantom + ".");
                         return true;
                     }
-                } else if (args[0].equalsIgnoreCase("stare")) {
-                    plugin.actors().stare(phantom, target);
                 } else {
-                    plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
+                    boolean started = args[0].equalsIgnoreCase("stare")
+                            ? plugin.actors().stare(phantom, target)
+                            : plugin.actors().follow(phantom, target, args[0].equalsIgnoreCase("stalk"));
+                    if (!started) {
+                        sender.sendMessage("§cNo safe, already-loaded spawn position is available for "
+                                + phantom + ".");
+                        return true;
+                    }
                 }
                 sender.sendMessage("§a" + phantom + " is now " + args[0].toLowerCase(Locale.ROOT)
                         + "ing " + target.getName() + ".");
@@ -115,7 +120,10 @@ public final class PhantomActionCommand extends Command {
                     sender.sendMessage("§cUnknown item: " + args[1]);
                     return true;
                 }
-                plugin.actors().hold(phantom, material, executor.getLocation());
+                if (!plugin.actors().hold(phantom, material, executor.getLocation())) {
+                    sender.sendMessage("§cNo safe, already-loaded spawn position is available for " + phantom + ".");
+                    return true;
+                }
                 sender.sendMessage("§a" + phantom + " is now holding " + material.name().toLowerCase(Locale.ROOT) + ".");
             }
             case "scene" -> {
