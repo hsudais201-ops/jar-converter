@@ -20,3 +20,6 @@ permissions:
   secretplayer.autopilot-opt-out:
     description: Exclude yourself from automatic SecretPlayer horror events.
     default: false
+  secretplayer.scene-effects-opt-out:
+    description: Disable SecretPlayer scene sounds, visual cues, titles, and short screen effects for yourself.
+    default: false
