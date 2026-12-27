@@ -1,6 +1,13 @@
 # SecretPlayer
 **Not everyone on the list is real.**
 
+## Player profile foundation (1.8.8)
+- Phantom identities now use a validated profile model with deterministic UUIDs derived from the case-insensitive registered name.
+- ProtocolLib Tab entries consume this shared profile, establishing a consistent identity source for future player-entity rendering.
+- This is profile metadata only: it does not yet spawn a real client-side player entity or provide player skins/animations. The in-world proxy remains an ArmorStand.
+
+**Not everyone on the list is real.**
+
 Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
 
 ## Implemented
