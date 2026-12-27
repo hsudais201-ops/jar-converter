@@ -85,8 +85,14 @@ public final class PhantomActionCommand extends Command {
                         return true;
                     }
                 }
-                sender.sendMessage("§a" + phantom + " is now " + args[0].toLowerCase(Locale.ROOT)
-                        + "ing " + target.getName() + ".");
+                String verb = switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "follow" -> "following";
+                    case "stalk" -> "stalking";
+                    case "stare" -> "staring";
+                    case "peek" -> "peeking";
+                    default -> args[0].toLowerCase(Locale.ROOT);
+                };
+                sender.sendMessage("§a" + phantom + " is now " + verb + " " + target.getName() + ".");
             }
             case "goto" -> {
                 if (!(sender instanceof Player executor) || args.length != 4) {
