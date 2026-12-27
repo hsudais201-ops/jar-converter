@@ -207,3 +207,8 @@ Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue
 - Scene actions are staggered by roster rank: approaches, knocks, whisper and footstep cues, clue placement, and vanish timing each receive a small additional delay. Silence/wait steps retain their authored duration. Delays are bounded to the scene step limit.
 - Ranks are assigned deterministically from phantom identity, so repeated runs with the same roster produce consistent turn order. A single phantom keeps the original timing and centered approach.
 - Scene roster and rank state are cleared when a scene ends, a phantom is stopped/removed, or the plugin shuts down. This is scripted turn-taking, not adaptive AI or full navigation.
+
+
+### Phantom appearance
+
+The world proxy uses an invisible-to-real-player-list armor-stand actor with a configurable mannequin outfit. Set `phantom.appearance.helmet`, `chestplate`, `leggings`, and `boots` to matching Bukkit armor material names (or `AIR` to hide that slot). Leather armor is automatically tinted near-black. `phantom.appearance.main-hand` accepts an item material name or `AIR`. Invalid or wrong-slot materials are ignored safely. Equipment is non-droppable, and a subtle idle pose is applied. This is an armor-stand proxy, not a true player NPC or player skin.
