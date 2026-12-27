@@ -78,4 +78,26 @@ public final class CustomSceneCatalog {
         }
         return Map.copyOf(accepted);
     }
+    public static Map<String, Integer> parseWeights(Map<String, Object> definitions,
+                                                     java.util.Set<String> acceptedIds,
+                                                     Consumer<String> warning) {
+        Map<String, Integer> weights = new LinkedHashMap<>();
+        for (String id : acceptedIds) {
+            Object rawDefinition = definitions.get(id);
+            int weight = 1;
+            if (rawDefinition instanceof Map<?, ?> definition && definition.containsKey("weight")) {
+                Object rawWeight = definition.get("weight");
+                if (rawWeight instanceof Number number
+                        && number.doubleValue() == number.intValue()
+                        && number.intValue() >= 1 && number.intValue() <= 100) {
+                    weight = number.intValue();
+                } else {
+                    warning.accept("Custom scene '" + id + "' has an invalid weight; using 1 (valid range 1-100).");
+                }
+            }
+            weights.put(id, weight);
+        }
+        return Map.copyOf(weights);
+    }
+
 }
