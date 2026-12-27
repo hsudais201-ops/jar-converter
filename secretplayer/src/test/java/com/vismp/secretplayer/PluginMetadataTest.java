@@ -35,6 +35,12 @@ class PluginMetadataTest {
     }
 
     @Test
+    void defaultConfigEnablesSubtleIdleAnimation() throws IOException {
+        String config = resource("config.yml");
+        assertTrue(config.contains("idle-animation: true"));
+    }
+
+    @Test
     void defaultConfigDefinesSafePhantomAppearanceLoadout() throws IOException {
         String config = resource("config.yml");
         assertTrue(config.contains("helmet: LEATHER_HELMET"));
