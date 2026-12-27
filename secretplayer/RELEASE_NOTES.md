@@ -1,3 +1,16 @@
+# SecretPlayer 1.9.5
+
+## Skin profile validation hardening
+- Validate decoded texture payload size before processing (maximum 16 KiB).
+- Require a SKIN texture URL on the official `textures.minecraft.net` host with a hexadecimal texture hash.
+- Validate optional signature Base64 and cap decoded signature size at 8 KiB.
+- Ignore malformed, external-host, missing-skin, and oversized profile properties rather than passing them to ProtocolLib.
+- Added regression coverage for valid payloads, invalid hosts/hashes, missing SKIN URLs, malformed signatures, and size limits.
+- Signature data is syntax-checked only; this plugin does not cryptographically verify Mojang signatures.
+- This remains Tab-list profile metadata only, not a rendered player entity.
+
+---
+
 # SecretPlayer 1.9.4
 
 ## Phantom profile groundwork
