@@ -34,6 +34,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Dynamic /all and per-phantom commands are tracked and unregistered when a phantom is removed or the plugin is disabled. Startup also clears stale commands left by older plugin reloads before checking reserved labels.
 - If a dynamic phantom command cannot claim its bare command label, the phantom identity is rolled back instead of being saved without a usable command.
 
+## Runtime guard fixes (1.9.3)
+- Follow/stare tasks now remove their proxy if the target or actor becomes invalid between Bukkit lifecycle events; cross-world relocation checks the teleport result and removes the proxy if relocation fails.
+- Hold and stare validate a safe spawn before cancelling the phantom's existing behaviour, so a rejected command no longer interrupts a working action.
+
 ## Implemented
 
 - **Height-aware bounded A* navigation (1.8.7):** when direct movement and short detours are blocked, phantoms search a deterministic 3D grid over an 8-block horizontal radius, a 2-block vertical range, and at most 200 expanded nodes. The planner can route around obstacles and plan one-block rises/drops. Diagonal corner cutting is rejected. Every waypoint is checked for loaded chunks, safe floor/headroom, hazards, border, and collision; upward steps require head-height clearance. It never loads chunks or changes blocks, and safely pauses when no route is found.
