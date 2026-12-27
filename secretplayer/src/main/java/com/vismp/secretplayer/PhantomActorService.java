@@ -55,6 +55,8 @@ public final class PhantomActorService {
     private final Map<String,java.util.LinkedHashSet<Integer>> recentSearchDirections=new HashMap<>();
     private final Map<String,Integer> lastSearchSector=new HashMap<>();
     private final Map<String,PhantomCoordinationPolicy.Assignment> coordinationAssignments=new HashMap<>();
+    private record FocusedEncounter(String phantomKey,long expiresAtNanos) { }
+    private final Map<java.util.UUID,FocusedEncounter> focusedEncounters=new HashMap<>();
     private final Map<String,Integer> sceneRanks=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
@@ -143,6 +145,8 @@ public final class PhantomActorService {
                 lookAwayUpdates.put(actorKey, lookAway);
                 setActorVisible(actor, PhantomBehaviourPolicy.shouldBeVisible(watched, lookAway, revealUpdates));
                 if(watched){
+                    focusedEncounters.put(target.getUniqueId(),new FocusedEncounter(actorKey,
+                            System.nanoTime()+2_500_000_000L));
                     if(!lastSeenActorLocations.containsKey(actorKey)){
                         lastSeenActorLocations.put(actorKey,actor.getLocation().clone());
                         rememberCompromisedCover(actorKey,actor.getLocation());
@@ -208,6 +212,31 @@ public final class PhantomActorService {
                     }
                     face(actor,targetLocation);
                     return;
+                }
+                FocusedEncounter focus=activeFocus(target.getUniqueId());
+                if(focus!=null&&!focus.phantomKey().equals(actorKey)){
+                    ArmorStand distraction=actors.get(focus.phantomKey());
+                    PhantomCoordinationPolicy.Assignment role=coordinationAssignments.getOrDefault(
+                            actorKey,PhantomCoordinationPolicy.single());
+                    PhantomCoordinationPolicy.Assignment focusRole=coordinationAssignments.getOrDefault(
+                            focus.phantomKey(),PhantomCoordinationPolicy.single());
+                    int side=PhantomDeceptionPolicy.flankSide(role.rank(),focusRole.rank(),role.count());
+                    if(distraction!=null&&distraction.isValid()&&side!=0){
+                        Vector focusVector=distraction.getLocation().toVector()
+                                .subtract(targetLocation.toVector()).setY(0);
+                        if(focusVector.lengthSquared()>1.0E-6){
+                            focusVector.normalize();
+                            Vector lateral=new Vector(-focusVector.getZ(),0,focusVector.getX()).multiply(side);
+                            double radius=PhantomDeceptionPolicy.flankDistance(role.rank(),focusRole.rank());
+                            Location flank=targetLocation.clone().add(lateral.multiply(radius));
+                            flank.setY(targetLocation.getY());
+                            setActorVisible(actor,true);
+                            if(actor.getLocation().distanceSquared(flank)>0.20){
+                                moveToward(actor,flank,0.45);
+                            }else face(actor,targetLocation);
+                            return;
+                        }
+                    }
                 }
                 if(tryOrbitAfterDiscovery(actorKey,actor,target))return;
                 watchedRetreats.remove(actorKey);
@@ -742,6 +771,7 @@ public final class PhantomActorService {
 
     /** Stops every persistent behaviour assigned to a player who died or disconnected. */
     public int stopTarget(java.util.UUID targetId){
+        focusedEncounters.remove(targetId);
         Set<String> assigned=activeTargets.matching(targetId);
         for(String phantom:assigned)stopTask(phantom);
         return assigned.size();
@@ -852,6 +882,7 @@ public final class PhantomActorService {
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
         watchedRetreats.remove(k);lookAwayUpdates.remove(k);distantWatchUpdates.remove(k);
+        focusedEncounters.entrySet().removeIf(e->e.getValue().phantomKey().equals(k));
         compromisedCoverPositions.remove(k);orbitAngleOffsets.remove(k);
         recentSearchDirections.remove(k);lastSearchSector.remove(k);
         encounterAbandonUpdates.remove(k);discoveryCounts.remove(k);previousTargetLocations.remove(k);
