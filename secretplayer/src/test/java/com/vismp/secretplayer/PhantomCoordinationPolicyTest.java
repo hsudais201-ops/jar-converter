@@ -29,6 +29,16 @@ class PhantomCoordinationPolicyTest {
         assertEquals(16, third.staggerTicks());
     }
 
+    @Test void remainingPhantomsReceiveRebalancedLanesAfterMemberLeaves() {
+        var remainingLeft = PhantomCoordinationPolicy.assign(List.of("Alpha", "Charlie"), "alpha");
+        var remainingRight = PhantomCoordinationPolicy.assign(List.of("Alpha", "Charlie"), "charlie");
+        assertEquals(2, remainingLeft.count());
+        assertEquals(0, remainingLeft.rank());
+        assertEquals(1, remainingRight.rank());
+        assertEquals(-1.2, remainingLeft.lateralOffset(), 0.0001);
+        assertEquals(1.2, remainingRight.lateralOffset(), 0.0001);
+    }
+
     @Test void singleOrUnknownPhantomUsesNeutralAssignment() {
         assertEquals(PhantomCoordinationPolicy.single(),
                 PhantomCoordinationPolicy.assign(List.of("a"), "a"));
