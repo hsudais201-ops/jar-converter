@@ -24,7 +24,7 @@ class PluginMetadataTest {
         assertTrue(descriptor.contains("name: SecretPlayer"));
         assertTrue(descriptor.contains("main: com.vismp.secretplayer.SecretPlayerPlugin"));
         assertTrue(descriptor.contains("api-version: '1.21.4'"));
-        assertTrue(descriptor.contains("softdepend: [ProtocolLib, VisSMP]"));
+        assertTrue(descriptor.contains("softdepend: [ProtocolLib]"));
     }
 
     @Test
@@ -41,9 +41,9 @@ class PluginMetadataTest {
     void releaseVersionMatchesMavenCoordinateAndJarName() throws IOException {
         String descriptor = resource("plugin.yml");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertTrue(descriptor.contains("version: 1.9.0"));
-        assertTrue(pom.contains("<version>1.9.0</version>"));
-        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.0</finalName>"));
+        assertTrue(descriptor.contains("version: 1.9.1"));
+        assertTrue(pom.contains("<version>1.9.1</version>"));
+        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.1</finalName>"));
     }
 
     @Test
