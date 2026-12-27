@@ -139,6 +139,15 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.WAIT, 30, null),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene blackout = new PhantomScene("blackout", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 20, null),
+                new Step(Action.AMBIENT_SOUND, 0, null),
+                new Step(Action.BLINDNESS_PULSE, 5, null),
+                new Step(Action.SHOW_TITLE, 0, "LOOK BEHIND YOU"),
+                new Step(Action.WAIT, 20, null),
+                new Step(Action.VANISH, 20, null)
+        ));
         PhantomScene distantEcho = new PhantomScene("distant_echo", List.of(
                 new Step(Action.APPROACH_TARGET, 0, null),
                 new Step(Action.WAIT, 30, null),
@@ -158,7 +167,8 @@ public record PhantomScene(String id, List<Step> steps) {
                 whisper.id(), whisper,
                 footsteps.id(), footsteps,
                 distantEcho.id(), distantEcho,
-                windowTap.id(), windowTap
+                windowTap.id(), windowTap,
+                blackout.id(), blackout
         );
     }
 }
