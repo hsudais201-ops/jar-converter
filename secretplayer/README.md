@@ -28,6 +28,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Scene sequences cannot contain an early VANISH followed by more actions, and scene text cannot contain line breaks/control characters.
 - The plugin no longer declares an unused VisSMP soft dependency; no VisSMP API integration is currently shipped.
 
+## Runtime and command lifecycle fixes (1.9.2)
+- /phantom goto and /all goto now reject unsafe destinations and unloaded chunks. The command does not force-load or generate chunks, and only reports a move after the teleport succeeds.
+- Active phantom bodies are removed when their target disconnects, dies, or changes worlds; the temporary peek action is now included in target cleanup.
+- Dynamic /all and per-phantom commands are tracked and unregistered when a phantom is removed or the plugin is disabled. Startup also clears stale commands left by older plugin reloads before checking reserved labels.
+- If a dynamic phantom command cannot claim its bare command label, the phantom identity is rolled back instead of being saved without a usable command.
+
 ## Implemented
 
 - **Height-aware bounded A* navigation (1.8.7):** when direct movement and short detours are blocked, phantoms search a deterministic 3D grid over an 8-block horizontal radius, a 2-block vertical range, and at most 200 expanded nodes. The planner can route around obstacles and plan one-block rises/drops. Diagonal corner cutting is rejected. Every waypoint is checked for loaded chunks, safe floor/headroom, hazards, border, and collision; upward steps require head-height clearance. It never loads chunks or changes blocks, and safely pauses when no route is found.
@@ -172,11 +178,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.9.0.jar`
+Output: `target/SecretPlayer-1.9.2.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.9.0.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.9.2.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
