@@ -664,8 +664,9 @@ public final class PhantomActorService {
                     if (actor != null && actor.isValid()) face(actor, soundAt);
                 }
                 case BLINDNESS_PULSE -> {
-                    int ticks = Math.max(1, Math.min(40,
-                            plugin.getConfig().getInt("scenes.blindness-pulse-ticks", 12)));
+                    int ticks = SceneEffectPolicy.boundedBlindnessTicks(
+                            plugin.getConfig().getInt("scenes.blindness-pulse-ticks",
+                                    SceneEffectPolicy.DEFAULT_BLINDNESS_TICKS));
                     target.addPotionEffect(new org.bukkit.potion.PotionEffect(
                             org.bukkit.potion.PotionEffectType.BLINDNESS, ticks, 0, false, false, true));
                     target.playSound(target.getLocation(), Sound.ENTITY_WARDEN_HEARTBEAT, 0.45f, 0.75f);
