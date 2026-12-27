@@ -61,3 +61,5 @@ Record the server build, Java version, installed plugins, console errors, and ex
 
 
 For custom-scene validation, add the sample `distant_call` under `scenes.custom`, run `/fake scenes reload`, then execute it with `/<phantom> scene distant_call` and `/all scene distant_call`. Verify invalid actions, missing final `VANISH`, oversized delays/text, and aggregate limits are logged and skipped without disabling the plugin.
+
+Verify weighted custom-scene selection: set one scene to `weight: 100` and another to `weight: 1`, then run Autopilot repeatedly. Confirm recently used custom scenes are avoided when an alternative exists and that all-recent scenes remain eligible as a fallback.
