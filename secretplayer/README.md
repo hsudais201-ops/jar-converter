@@ -123,10 +123,10 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Use `/fake scenes` to list the merged catalog and `/fake scenes reload` after editing the file. Custom scenes are available to `/<phantom> scene <name>` and `/all scene <name>`. Autopilot may select a custom scene using `autopilot.custom-scene-chance-percent` (default 15%, bounded to 0–50).
 
 ## Built-in horror scene catalog
-- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|random>` in-game to start a built-in sequence.
+- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
 - A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
-- The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. The `late_arrival` scene approaches, waits silently for five seconds, knocks, waits again, leaves `TOO LATE.`, and vanishes. The `whisper` scene approaches quietly, pauses, plays a distant phantom ambient sound to the target, then vanishes. The whisper cue is also staggered between actors during group scenes. The `footsteps` scene plays two quiet grass-step sounds behind the target, followed by a knock and disappearance. The `watcher` scene approaches, waits for 60 ticks, and vanishes without leaving a clue. The `doorstep` scene knocks, waits, leaves `You heard me.`, then vanishes. The `visitor_twice` scene knocks twice with pauses, leaves `Still here.`, then vanishes. All eight scene names and `random` are tab-completed for individual phantom commands and `/all scene`. Using `scene random` chooses one built-in scene for that command; `/all scene random` uses the same randomly selected scene for all registered phantoms.
+- The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. The `late_arrival` scene approaches, waits silently for five seconds, knocks, waits again, leaves `TOO LATE.`, and vanishes. The `whisper` scene approaches quietly, pauses, plays a distant phantom ambient sound to the target, then vanishes. The whisper cue is also staggered between actors during group scenes. The `footsteps` scene plays two quiet grass-step sounds behind the target, followed by a knock and disappearance. The `distant_echo` scene adds a target-only ash particle burst, a cave ambience cue, and the action-bar message `I HEARD YOU.` before vanishing. The `watcher` scene approaches, waits for 60 ticks, and vanishes without leaving a clue. The `doorstep` scene knocks, waits, leaves `You heard me.`, then vanishes. The `visitor_twice` scene knocks twice with pauses, leaves `Still here.`, then vanishes. All nine scene names and `random` are tab-completed for individual phantom commands and `/all scene`. Using `scene random` chooses one built-in scene for that command; `/all scene random` uses the same randomly selected scene for all registered phantoms.
 - Sign placement is deliberately conservative: only exact air blocks with air above, solid support below, loaded chunks, and world-border clearance are considered. Existing blocks are never replaced. A Bukkit `BlockPlaceEvent` is fired so compatible protection plugins can deny placement; the plugin rechecks the target block before placing.
 - Plugin-owned signs carry a persistent marker. Unedited signs are removed after the configurable `scenes.sign-lifetime-seconds` interval (default 300 seconds), when the behaviour is stopped, or during plugin shutdown. Marked signs are also cleaned on startup for already-loaded chunks and whenever their chunk loads after a restart. If a player edits the sign text, SecretPlayer relinquishes ownership and leaves the edited sign untouched.
 - Scene tasks are cancellable: `/<phantom> stop`, removing the phantom, plugin shutdown, or the target disconnecting/dying cancels the sequence. Stopping also removes an unedited sign owned by that phantom.
@@ -165,14 +165,14 @@ Output: `target/SecretPlayer-1.5.0.jar`
     /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
-    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|random>
+    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
     /all stare <player>
     /all peek <player>
     /all hold <item>
-    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|random>
+    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>
     /all goto <x> <y> <z>
     /all stop
     /calm
