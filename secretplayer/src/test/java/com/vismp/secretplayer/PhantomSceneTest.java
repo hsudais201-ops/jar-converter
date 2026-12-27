@@ -176,4 +176,12 @@ class PhantomSceneTest {
         steps.clear();
         assertEquals(1, scene.steps().size());
     }
+
+    @Test
+    void windowTapSceneContainsQuietGlassCue() {
+        PhantomScene scene = PhantomScene.builtIns().get("window_tap");
+        assertNotNull(scene);
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.GLASS_TAP));
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(scene.steps().size() - 1).action());
+    }
 }
