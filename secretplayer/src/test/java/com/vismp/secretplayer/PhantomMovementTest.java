@@ -88,6 +88,32 @@ class PhantomMovementTest {
                 () -> PhantomMovement.step(Double.NaN, 0, 0, 1, 1, 1, 0.5));
     }
 
+    @Test
+    void detourCandidatesStayWithinStepAndPreserveHeight() {
+        var choices = PhantomMovement.detourSteps(0, 64, 0, 10, 0, 0.5);
+        assertEquals(4, choices.size());
+        for (var choice : choices) {
+            assertEquals(64, choice.y(), 0.0001);
+            assertEquals(0.5, Math.hypot(choice.x(), choice.z()), 0.0001);
+        }
+        assertTrue(Math.hypot(10 - choices.get(0).x(), choices.get(0).z())
+                < Math.hypot(10, 0));
+    }
+
+    @Test
+    void detourCandidatesAreEmptyForVerticalOrCoincidentDestination() {
+        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
+        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
+    }
+
+    @Test
+    void rejectsInvalidDetourInputs() {
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomMovement.detourSteps(0, 0, 0, 1, 1, 0));
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomMovement.detourSteps(Double.NaN, 0, 0, 1, 1, 0.5));
+    }
+
     private static double distance(double ax, double ay, double az, double bx, double by, double bz) {
         double dx = bx - ax;
         double dy = by - ay;
