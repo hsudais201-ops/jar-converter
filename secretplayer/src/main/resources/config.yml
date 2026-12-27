@@ -9,6 +9,8 @@ phantom:
     boots: LEATHER_BOOTS
     # Optional item in the right hand; AIR leaves it empty.
     main-hand: AIR
+    # Subtle head and arm movement, updated every 5 ticks.
+    idle-animation: true
   # Consecutive 10-tick look-away samples required before a watched stalker reappears.
   look-away-reveal-updates: 2
   # Proactively retreat when a nearby target is moving toward the stalker.
