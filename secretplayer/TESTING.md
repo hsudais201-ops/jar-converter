@@ -91,3 +91,5 @@ Toggle `phantom.appearance.idle-animation` off and on and confirm the subtle hea
 - Confirm the heartbeat and title are delivered to the target only.
 - Confirm inventory, blocks, and player location are unchanged by the effect.
 - Test with an existing longer blindness effect and verify Bukkit effect replacement behavior is acceptable for the server's plugin stack before enabling this scene in public events.
+
+Test `handle_turn`: run it beside a wooden door and an iron door. Confirm the target hears the appropriate door-opening sound at the nearest door, the phantom faces that sound, and the actual door state never changes. Test with no nearby door to verify the fallback sound remains target-only.
