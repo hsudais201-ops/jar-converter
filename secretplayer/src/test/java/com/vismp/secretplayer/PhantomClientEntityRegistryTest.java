@@ -106,6 +106,34 @@ class PhantomClientEntityRegistryTest {
     }
 
     @Test
+    void untrackPhantomRemovesItFromEveryViewerWithoutTouchingOtherPhantoms() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int viewerAId = registry.track(viewerA, phantomA);
+        int viewerBId = registry.track(viewerB, phantomA);
+        int unrelatedId = registry.track(viewerB, phantomB);
+
+        assertEquals(java.util.Map.of(viewerA, viewerAId, viewerB, viewerBId),
+                registry.untrackPhantom(phantomA));
+        assertTrue(registry.entityId(viewerA, phantomA).isEmpty());
+        assertTrue(registry.entityId(viewerB, phantomA).isEmpty());
+        assertEquals(unrelatedId, registry.entityId(viewerB, phantomB).orElseThrow());
+        assertEquals(1, registry.viewerCount());
+        assertEquals(1, registry.trackedCount(viewerB));
+    }
+
+    @Test
+    void untrackPhantomReturnsImmutableSnapshotAndIsIdempotent() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        registry.track(viewerA, phantomA);
+
+        var removed = registry.untrackPhantom(phantomA);
+        assertThrows(UnsupportedOperationException.class,
+                () -> removed.put(viewerB, -99));
+        assertTrue(registry.untrackPhantom(phantomA).isEmpty());
+        assertEquals(0, registry.viewerCount());
+    }
+
+    @Test
     void rejectsNullIdentityParts() {
         PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
         assertThrows(NullPointerException.class, () -> registry.track(null, phantomA));
