@@ -33,7 +33,7 @@ class WorldConditionsPolicyTest {
 
     @Test
     void weatherAndNightPreferencesAreCombinedWithoutDuplicates() {
-        assertEquals(List.of("knocker", "visitor_twice", "watcher", "visitor"),
+        assertEquals(List.of("knocker", "visitor_twice", "watcher", "visitor", "late_arrival"),
                 WorldConditionsPolicy.preferredScenes(WorldConditionsPolicy.Weather.THUNDER,
                         WorldConditionsPolicy.TimeOfDay.NIGHT));
         assertEquals(List.of("watcher", "doorstep", "visitor"),
