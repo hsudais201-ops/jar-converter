@@ -11,7 +11,9 @@
 ## Included
 - Persistent phantom identities and ProtocolLib-backed fake Tab entries.
 - Opt-in automatic horror events with activity, environment, weather, time, isolation, and familiarity-aware scene selection.
-- Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.\n- Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, and optional Autopilot selection.\n- Expanded scene actions: title, action bar, particle burst, and ambient sound.
+- Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
+- Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, and optional Autopilot selection.
+- Expanded scene actions: title, action bar, particle burst, and ambient sound.
 - Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
 - Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
