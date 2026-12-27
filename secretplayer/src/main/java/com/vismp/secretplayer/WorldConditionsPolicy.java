@@ -28,7 +28,7 @@ public final class WorldConditionsPolicy {
         LinkedHashSet<String> scenes = new LinkedHashSet<>();
         if (weather == Weather.THUNDER) scenes.addAll(List.of("knocker", "visitor_twice", "watcher"));
         else if (weather == Weather.RAIN) scenes.addAll(List.of("watcher", "doorstep"));
-        if (time == TimeOfDay.NIGHT) scenes.addAll(List.of("watcher", "visitor_twice", "visitor", "late_arrival"));
+        if (time == TimeOfDay.NIGHT) scenes.addAll(List.of("watcher", "visitor_twice", "visitor", "late_arrival", "whisper"));
         else if (time == TimeOfDay.DAY) scenes.addAll(List.of("visitor", "doorstep"));
         return List.copyOf(scenes);
     }
