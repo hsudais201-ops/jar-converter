@@ -660,12 +660,6 @@ public final class PhantomActorService {
                 case SHOW_TITLE -> target.showTitle(net.kyori.adventure.title.Title.title(
                         Component.text(step.text()), Component.empty()));
                 case SHOW_ACTION_BAR -> target.sendActionBar(Component.text(step.text()));
-                case AMBIENT_SOUND -> target.playSound(target.getLocation(), Sound.AMBIENT_CAVE, 0.35f, 0.65f);
-                case PARTICLE_BURST -> target.getWorld().spawnParticle(Particle.ASH,
-                        target.getLocation().clone().add(0, 1.0, 0), 10, 0.35, 0.35, 0.35, 0.01, target);
-                case SHOW_TITLE -> target.showTitle(net.kyori.adventure.title.Title.title(
-                        Component.text(step.text()), Component.empty()));
-                case SHOW_ACTION_BAR -> target.sendActionBar(Component.text(step.text()));
                 case KNOCK -> {
                     Block door = findNearbyDoor(target.getLocation(), 4);
                     Location soundAt = door == null
