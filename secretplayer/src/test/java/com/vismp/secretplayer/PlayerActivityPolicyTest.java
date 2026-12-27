@@ -51,8 +51,16 @@ class PlayerActivityPolicyTest {
     }
 
     @Test
+    void exploringAndTravellingCanReceiveFootstepsScene() {
+        assertTrue(PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.EXPLORING)
+                .contains("footsteps"));
+        assertTrue(PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.TRAVELLING)
+                .contains("footsteps"));
+    }
+
+    @Test
     void travellingUsesDistantObservationScenes() {
-        assertEquals(List.of("watcher", "visitor"),
+        assertEquals(List.of("watcher", "visitor", "footsteps"),
                 PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.TRAVELLING));
     }
 
