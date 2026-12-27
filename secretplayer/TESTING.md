@@ -1,0 +1,60 @@
+# SecretPlayer 1.5.0 — Release Test Checklist
+
+Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries. Do not start on the production world.
+
+## 1. Startup and dependencies
+- [ ] Start the server with SecretPlayer and ProtocolLib installed.
+- [ ] Confirm `/plugins` lists SecretPlayer and the console has no SecretPlayer errors.
+- [ ] Restart once and confirm phantom identity data persists.
+- [ ] Repeat without ProtocolLib: the plugin should still enable, with a warning that fake Tab entries are unavailable.
+
+## 2. Identity and commands
+- [ ] Run `/fake add TestShade`; confirm it appears in `/fake list` and the Tab list when ProtocolLib is present.
+- [ ] Try a real player name and a command-colliding name; both should be rejected.
+- [ ] Run `/fake remove TestShade`; confirm its Tab entry is removed.
+- [ ] Confirm non-operators cannot use admin commands.
+- [ ] Try `/calm` while a phantom is stalking you; only stalkers targeting you should stop.
+
+## 3. Built-in scenes
+Run each command individually:
+- [ ] `/testshade scene visitor`
+- [ ] `/testshade scene knocker`
+- [ ] `/testshade scene watcher`
+- [ ] `/testshade scene doorstep`
+- [ ] `/testshade scene visitor_twice`
+- [ ] `/testshade scene late_arrival`
+- [ ] `/testshade scene whisper`
+- [ ] `/testshade scene footsteps`
+- [ ] `/testshade scene random`
+
+Confirm scenes end, clue signs disappear after the configured lifetime, and stopping/removing the phantom cancels its scene. Check that edited clue signs are not deleted.
+
+## 4. Stalking and movement
+- [ ] Run `/testshade stalk <player>`; turn to look directly at the proxy, then look away.
+- [ ] Confirm the proxy hides while watched and reappears after the configured look-away samples.
+- [ ] Confirm it seeks cover and varies its approach after repeated discoveries.
+- [ ] Test around walls, liquids, hazards, world borders, and chunk boundaries.
+- [ ] Confirm blocked movement does not force teleportation or load new chunks.
+- [ ] Test follow, stare, peek, hold, goto, and stop separately.
+
+## 5. Multiple phantoms
+- [ ] Register at least three phantoms and run `/all stalk <player>`.
+- [ ] Confirm they use separate lanes and do not all stack in one position.
+- [ ] Watch one phantom and confirm the others reposition to different approach sectors.
+- [ ] Stop one phantom and confirm remaining actors rebalance their lanes.
+- [ ] Run `/all scene late_arrival` and `/all scene whisper`; confirm actions are staggered.
+
+## 6. Autopilot and lifecycle
+- [ ] Confirm Autopilot is OFF on a fresh install.
+- [ ] Run `/fake auto on`; confirm status reports ON and events occur according to configured intervals.
+- [ ] Run `/fake auto off`; confirm no further automatic events start.
+- [ ] Test rain, thunder, day, night, underground, sleeping, mining, and grouped players.
+- [ ] Disconnect and kill the target during stalking and during a scene; confirm tasks stop and temporary signs are cleaned safely.
+- [ ] Change worlds, stop the plugin, and restart; confirm no phantom tasks or orphaned unedited signs remain.
+
+## 7. Protection plugins and Bedrock
+- [ ] Test sign placement with the actual protection plugins used on the server; confirm cancelled placement events are respected.
+- [ ] If using Geyser/Floodgate, verify Bedrock clients see Tab entries, sounds, and signs as expected.
+
+## Report
+Record the server build, Java version, installed plugins, console errors, and exact steps for any failure. Automated CI tests do not replace this live-server checklist.
