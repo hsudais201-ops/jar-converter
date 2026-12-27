@@ -968,7 +968,7 @@ public final class PhantomActorService {
         if (previous != null) previous.cancel();
         final int[] phase = {0};
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
-            if (!stand.isValid() || !stand.isSpawned()) {
+            if (!stand.isValid()) {
                 BukkitTask current = idleAnimations.remove(actorKey);
                 if (current != null) current.cancel();
                 return;
