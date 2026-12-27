@@ -53,5 +53,6 @@ class PluginMetadataTest {
         String config = resource("config.yml");
         assertTrue(config.contains("enabled: false"));
         assertTrue(config.contains("sign-lifetime-seconds: 300"));
+        assertTrue(config.contains("blindness-pulse-ticks: 12"));
     }
 }
