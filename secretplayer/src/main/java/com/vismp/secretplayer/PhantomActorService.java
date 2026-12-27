@@ -94,8 +94,16 @@ public final class PhantomActorService {
             if(lateral.lengthSquared()>1.0E-6)initialDirection.add(lateral.normalize().multiply(coordination.lateralOffset()));
         }
         initial.add(initialDirection);
-        ArmorStand actor=ensureActor(phantom,initial);
-        actor.teleport(initial);
+        Location safeInitial = safeSpawnNear(target, initial);
+        if (safeInitial == null) {
+            stopTask(phantom);
+            return false;
+        }
+        ArmorStand actor = ensureActor(phantom, safeInitial);
+        if (!actor.teleport(safeInitial)) {
+            remove(phantom);
+            return false;
+        }
         if(stalking) {
             String stalkKey=key(phantom);
             stalkPauseSeeds.put(stalkKey,target.getUniqueId().getMostSignificantBits()
@@ -544,7 +552,7 @@ public final class PhantomActorService {
         Location chosen=origin.clone();
         chosen.setX(selected.x());
         chosen.setZ(selected.z());
-        final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,origin):existing;
+        final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,chosen):existing;
         if(!actor.teleport(chosen))return false;
         rememberPeekPosition(phantom,chosen);
         face(actor,target.getLocation());
@@ -593,9 +601,18 @@ public final class PhantomActorService {
     }
 
     public boolean stare(String phantom,Player target){
+        if (target == null || !target.isOnline()) return false;
         stopTask(phantom);
-        Location spawn=target.getLocation().clone().subtract(target.getLocation().getDirection().clone().multiply(4.0));
-        ArmorStand actor=ensureActor(phantom,spawn);actor.teleport(spawn);face(actor,target.getLocation());
+        Location preferred = target.getLocation().clone().subtract(
+                target.getLocation().getDirection().clone().multiply(4.0));
+        Location spawn = safeSpawnNear(target, preferred);
+        if (spawn == null) return false;
+        ArmorStand actor = ensureActor(phantom, spawn);
+        if (!actor.teleport(spawn)) {
+            remove(phantom);
+            return false;
+        }
+        face(actor,target.getLocation());
         activeTargets.track(phantom,target.getUniqueId());
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             if(!target.isOnline()||!actor.isValid()||actor.getWorld()!=target.getWorld()){stopTask(phantom);return;}
@@ -872,9 +889,23 @@ public final class PhantomActorService {
         stopTask(phantom);ensureActor(phantom,dest).teleport(dest);return true;
     }
     public boolean hold(String phantom,Material material,Location spawnAt){
-        if(material==null||!material.isItem())return false;
-        stopTask(phantom);ArmorStand actor=ensureActor(phantom,spawnAt);actor.teleport(spawnAt);
-        actor.getEquipment().setItemInMainHand(new ItemStack(material));return true;
+        if (material == null || !material.isItem() || spawnAt == null
+                || spawnAt.getWorld() == null) return false;
+        stopTask(phantom);
+        Player nearestTarget = spawnAt.getWorld().getPlayers().stream()
+                .min(java.util.Comparator.comparingDouble(p -> p.getLocation().distanceSquared(spawnAt)))
+                .orElse(null);
+        Location spawn = nearestTarget == null
+                ? (safeMovementSpot(spawnAt) ? spawnAt.clone() : null)
+                : safeSpawnNear(nearestTarget, spawnAt);
+        if (spawn == null) return false;
+        ArmorStand actor = ensureActor(phantom, spawn);
+        if (!actor.teleport(spawn)) {
+            remove(phantom);
+            return false;
+        }
+        actor.getEquipment().setItemInMainHand(new ItemStack(material));
+        return true;
     }
     public void stop(String phantom){stopTask(phantom);}
     public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
@@ -950,6 +981,20 @@ public final class PhantomActorService {
         }
         return false;
     }
+    private Location safeSpawnNear(Player target, Location preferred) {
+        if (target == null || !target.isOnline() || preferred == null
+                || preferred.getWorld() != target.getWorld()) return null;
+        if (safeMovementSpot(preferred)) return preferred.clone();
+
+        Location base = target.getLocation().clone();
+        base.setY(Math.floor(base.getY()) + 0.01);
+        for (PhantomSpawnPolicy.Offset offset : PhantomSpawnPolicy.fallbackOffsets()) {
+            Location candidate = base.clone().add(offset.x(), 0, offset.z());
+            if (safeMovementSpot(candidate)) return candidate;
+        }
+        return null;
+    }
+
     private static boolean safeMovementSpot(Location location){
         if(location.getWorld()==null)return false;
         World world=location.getWorld();
