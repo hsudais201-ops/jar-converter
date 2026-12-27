@@ -54,7 +54,9 @@ final class PhantomMovement {
         double length = Math.hypot(dx, dz);
         if (length < 1.0E-9) return java.util.List.of();
         double ux = dx / length, uz = dz / length;
-        double[] angles = {Math.PI / 8, -Math.PI / 8, Math.PI / 4, -Math.PI / 4,\n                3 * Math.PI / 8, -3 * Math.PI / 8, Math.PI / 2, -Math.PI / 2,\n                5 * Math.PI / 8, -5 * Math.PI / 8, 3 * Math.PI / 4, -3 * Math.PI / 4};
+        double[] angles = {Math.PI / 8, -Math.PI / 8, Math.PI / 4, -Math.PI / 4,
+                3 * Math.PI / 8, -3 * Math.PI / 8, Math.PI / 2, -Math.PI / 2,
+                5 * Math.PI / 8, -5 * Math.PI / 8, 3 * Math.PI / 4, -3 * Math.PI / 4};
         java.util.List<Step> choices = new java.util.ArrayList<>();
         for (double angle : angles) {
             double rx = ux * Math.cos(angle) - uz * Math.sin(angle);
