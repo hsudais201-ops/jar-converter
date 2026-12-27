@@ -112,7 +112,7 @@ public final class PhantomActorService {
         }
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             String actorKey=key(phantom);
-            if(!target.isOnline()||!actor.isValid()){stopTask(phantom);return;}
+            if(!target.isOnline()||!actor.isValid()){remove(phantom);return;}
             Location targetLocation=target.getLocation();
             Location previousTargetLocation=previousTargetLocations.put(actorKey, targetLocation.clone());
             if(stalking)recordPlayerSearchDirection(actorKey,targetLocation.getDirection());
@@ -135,7 +135,7 @@ public final class PhantomActorService {
                 coverDestinations.remove(actorKey);
                 setActorVisible(actor,true);
                 Location moved=targetLocation.clone().add(stalking?targetLocation.getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
-                if(safeMovementSpot(moved))actor.teleport(moved);else stopTask(phantom);return;
+                if(safeMovementSpot(moved))actor.teleport(moved);else remove(phantom);return;
             }
             if(stalking){
                 boolean watched=isTargetWatching(target,actor);
@@ -611,11 +611,11 @@ public final class PhantomActorService {
 
     public boolean stare(String phantom,Player target){
         if (target == null || !target.isOnline()) return false;
-        stopTask(phantom);
         Location preferred = target.getLocation().clone().subtract(
                 target.getLocation().getDirection().clone().multiply(4.0));
         Location spawn = safeSpawnNear(target, preferred);
         if (spawn == null) return false;
+        stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, spawn);
         if (!actor.teleport(spawn)) {
             remove(phantom);
@@ -624,7 +624,7 @@ public final class PhantomActorService {
         face(actor,target.getLocation());
         activeTargets.track(phantom,target.getUniqueId());
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
-            if(!target.isOnline()||!actor.isValid()||actor.getWorld()!=target.getWorld()){stopTask(phantom);return;}
+            if(!target.isOnline()||!actor.isValid()||actor.getWorld()!=target.getWorld()){remove(phantom);return;}
             face(actor,target.getLocation());
         },1L,5L);
         tasks.put(key(phantom),task);return true;
@@ -918,7 +918,6 @@ public final class PhantomActorService {
     public boolean hold(String phantom,Material material,Location spawnAt){
         if (material == null || !material.isItem() || spawnAt == null
                 || spawnAt.getWorld() == null) return false;
-        stopTask(phantom);
         Player nearestTarget = spawnAt.getWorld().getPlayers().stream()
                 .min(java.util.Comparator.comparingDouble(p -> p.getLocation().distanceSquared(spawnAt)))
                 .orElse(null);
@@ -926,6 +925,7 @@ public final class PhantomActorService {
                 ? (safeMovementSpot(spawnAt) ? spawnAt.clone() : null)
                 : safeSpawnNear(nearestTarget, spawnAt);
         if (spawn == null) return false;
+        stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, spawn);
         if (!actor.teleport(spawn)) {
             remove(phantom);
