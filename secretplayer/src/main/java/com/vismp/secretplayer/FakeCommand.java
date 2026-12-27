@@ -95,7 +95,7 @@ public final class FakeCommand implements CommandExecutor, TabCompleter {
         switch (args[1].toLowerCase(Locale.ROOT)) {
             case "on" -> {
                 plugin.setAutopilotEnabled(true);
-                sender.sendMessage("§aAutopilot enabled (behavior engine is not part of Stage 1).");
+                sender.sendMessage("§aAutopilot enabled. Automatic horror events are now active.");
             }
             case "off" -> {
                 plugin.setAutopilotEnabled(false);
