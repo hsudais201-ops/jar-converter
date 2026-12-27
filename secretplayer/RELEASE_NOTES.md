@@ -1,0 +1,31 @@
+# SecretPlayer 1.5.0
+
+**Tagline:** Not everyone on the list is real.
+
+## Compatibility
+- Paper 1.21.4
+- Java 21
+- ProtocolLib 5.4.0 for fake Tab-list entries (optional; without it, phantom Tab entries are unavailable)
+- VisSMP integration remains optional.
+
+## Included
+- Persistent phantom identities and ProtocolLib-backed fake Tab entries.
+- Opt-in automatic horror events with activity, environment, weather, time, isolation, and familiarity-aware scene selection.
+- Eight built-in scenes: `visitor`, `knocker`, `watcher`, `doorstep`, `visitor_twice`, `late_arrival`, `whisper`, and `footsteps`.
+- Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
+- Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
+- Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
+- Configurable temporary clue-sign lifetime through `scenes.sign-lifetime-seconds` (default 300 seconds; internally bounded to 30–3600).
+- Target lifecycle cleanup for disconnect, death, world change, actor stop, removal, and plugin shutdown.
+
+## Safety notes
+- Automatic movement does not load chunks and does not modify terrain.
+- Temporary clue signs are the only intentional block placement; they are guarded by a Bukkit placement event, marked as plugin-owned, removed after their configured lifetime, and left alone if edited.
+- Phantom proxies are ArmorStands, not real player NPCs. They do not have player skins, full Minecraft player animation, or full pathfinding.
+- Behaviour is deterministic policy and geometry, not machine learning or autonomous AI.
+
+## Verification
+- Latest recorded GitHub Actions run: 179 automated tests passed, 0 failures, 0 errors, 0 skipped.
+- Java 21 Maven `clean verify`: successful.
+- Artifact inspection confirmed the JAR contains `plugin.yml`, `config.yml`, the shared encounter memory policy, and the scene/runtime classes.
+- Live Paper 1.21.4 multiplayer testing has not yet been performed. Test on a copied world before deploying to a live server, especially if protection plugins are installed.
