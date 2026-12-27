@@ -213,3 +213,7 @@ Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue
 ### Phantom appearance
 
 The world proxy uses an invisible-to-real-player-list armor-stand actor with a configurable mannequin outfit. Set `phantom.appearance.helmet`, `chestplate`, `leggings`, and `boots` to matching Bukkit armor material names (or `AIR` to hide that slot). Leather armor is automatically tinted near-black. `phantom.appearance.main-hand` accepts an item material name or `AIR`. Invalid or wrong-slot materials are ignored safely. Equipment is non-droppable, and a subtle idle pose is applied. By default, a lightweight five-tick animation gently moves the head and arms, with a stable per-phantom rhythm and subtle amplitude variation; disable it with `phantom.appearance.idle-animation: false`. This is an armor-stand proxy, not a true player NPC or player skin.
+
+### Sensory effects opt-out
+
+Players with `secretplayer.scene-effects-opt-out` do not receive scene sounds, particles, titles, action-bar cues, or the short blindness pulse. Phantom movement and non-effect scene flow continue; plugin-owned clue signs remain unaffected. This permission is separate from `secretplayer.autopilot-opt-out`, which excludes a player from automatic events entirely.
