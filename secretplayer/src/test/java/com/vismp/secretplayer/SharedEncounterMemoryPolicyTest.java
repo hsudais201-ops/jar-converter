@@ -25,11 +25,11 @@ class SharedEncounterMemoryPolicyTest {
 
     @Test void rememberingRefreshesSectorAndBoundsCapacity() {
         LinkedHashMap<Integer, Long> memory = new LinkedHashMap<>();
-        for (int i = 0; i < 8; i++) SharedEncounterMemoryPolicy.remember(memory, i, 100L + i, TTL, 8);
-        SharedEncounterMemoryPolicy.remember(memory, 0, 200L, TTL, 8);
-        SharedEncounterMemoryPolicy.remember(memory, 1, 201L, TTL, 8);
-        assertEquals(8, memory.size());
-        assertFalse(memory.containsKey(2));
+        for (int i = 0; i < 3; i++) SharedEncounterMemoryPolicy.remember(memory, i, 100L + i, TTL, 3);
+        SharedEncounterMemoryPolicy.remember(memory, 0, 200L, TTL, 3);
+        SharedEncounterMemoryPolicy.remember(memory, 3, 201L, TTL, 3);
+        assertEquals(3, memory.size());
+        assertFalse(memory.containsKey(1));
         assertEquals(200L, memory.get(0));
     }
 
