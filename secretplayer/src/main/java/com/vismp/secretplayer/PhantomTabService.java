@@ -10,10 +10,8 @@ import com.comphenix.protocol.wrappers.WrappedGameProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
-import java.nio.charset.StandardCharsets;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Locale;
 import java.util.UUID;
 import java.util.logging.Level;
 
@@ -33,8 +31,9 @@ public final class PhantomTabService {
 
     public void show(Player viewer, String name) {
         try {
-            UUID uuid = phantomUuid(name);
-            WrappedGameProfile profile = new WrappedGameProfile(uuid, name);
+            PhantomProfile phantom = PhantomProfile.forName(name);
+            UUID uuid = phantom.uniqueId();
+            WrappedGameProfile profile = new WrappedGameProfile(uuid, phantom.name());
             PlayerInfoData data = new PlayerInfoData(
                     uuid, 0, true, EnumWrappers.NativeGameMode.SURVIVAL,
                     profile, WrappedChatComponent.fromText(name), false, 0, null
@@ -72,7 +71,6 @@ public final class PhantomTabService {
     }
 
     public static UUID phantomUuid(String name) {
-        return UUID.nameUUIDFromBytes(("secretplayer:" + name.toLowerCase(Locale.ROOT))
-                .getBytes(StandardCharsets.UTF_8));
+        return PhantomProfile.forName(name).uniqueId();
     }
 }
