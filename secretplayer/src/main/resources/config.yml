@@ -5,6 +5,12 @@ phantom:
   look-away-reveal-updates: 2
   # Proactively retreat when a nearby target is moving toward the stalker.
   proactive-retreat-distance-blocks: 6
+  # Chance per 10-tick sample to pause while already inside the preferred stalking distance band.
+  stalk-pause-chance-percent: 14
+  # Lower pause chance while the target is moving.
+  moving-pause-chance-percent: 5
+  # Maximum pause duration in 10-tick samples (1 sample = 0.5 seconds).
+  max-stalk-pause-updates: 3
 phantoms:
   max: 10
   names: []
