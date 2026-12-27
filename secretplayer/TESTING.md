@@ -102,3 +102,10 @@ Test `handle_turn`: run it beside a wooden door and an iron door. Confirm the ta
 Spawn several phantoms and verify their idle head/arm motion is subtly out of phase rather than synchronized. Confirm the rhythm remains stable for each phantom across its animation task lifetime.
 
 Grant `secretplayer.scene-effects-opt-out` to a test player and run each sound/visual scene. Confirm the player receives no scene sounds, particles, titles, action-bar messages, or blindness pulse, while the phantom scene still completes and vanishes. Revoke the permission and verify cues resume. Confirm this permission does not itself disable Autopilot targeting.
+
+
+### Custom scene validation (1.9.1)
+- Configure two custom scene IDs that differ only by letter case; confirm the duplicate is rejected and the first accepted definition is not overwritten.
+- Configure a scene with VANISH before its final action; confirm it is rejected on reload.
+- Configure scene text containing a newline or tab; confirm it is rejected without affecting other valid scenes.
+- Use a mixed-case custom scene ID with a weight; confirm its configured weight is applied after the ID is normalized.
