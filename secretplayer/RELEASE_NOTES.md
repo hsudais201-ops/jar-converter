@@ -19,7 +19,7 @@
 - New `window_tap` scene and `GLASS_TAP` custom action: a quiet glass-hit sound cue behind the target, with group choreography staggering.
 - Fixed escaped newline sequences in the default YAML configuration so comments and settings parse as intended.
 - Expanded scene actions: title, action bar, particle burst, ambient sound, and a bounded short blindness pulse.
-- New `blackout` scene combines a brief screen effect, heartbeat cue, and title without touching player inventory or blocks.
+- New `blackout` scene combines a configurable 1–40 tick blindness pulse, heartbeat cue, and title without touching player inventory or blocks.
 - Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
 - Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
@@ -33,7 +33,7 @@
 - Behaviour is deterministic policy and geometry, not machine learning or autonomous AI.
 
 ## Verification
-- Latest recorded GitHub Actions run: 200 automated tests passed, 0 failures, 0 errors, 0 skipped.
+- Latest recorded GitHub Actions run: 202 automated tests passed, 0 failures, 0 errors, 0 skipped.
 - Java 21 Maven `clean verify`: successful.
 - Artifact inspection confirmed the JAR contains `plugin.yml`, `config.yml`, the shared encounter memory policy, and the scene/runtime classes.
 - Live Paper 1.21.4 multiplayer testing has not yet been performed. Test on a copied world before deploying to a live server, especially if protection plugins are installed.
