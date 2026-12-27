@@ -93,6 +93,9 @@ class PhantomClientEntityRegistryTest {
         assertThrows(IllegalStateException.class, () -> registry.track(viewerA, phantomB));
         assertTrue(registry.entityId(viewerA, phantomA).isPresent());
         assertTrue(registry.entityId(viewerA, phantomB).isEmpty());
+        assertEquals(1, registry.viewerCount(),
+                "failed allocation must not create an empty viewer registry");
+        assertEquals(1, registry.trackedCount(viewerA));
     }
 
     @Test
