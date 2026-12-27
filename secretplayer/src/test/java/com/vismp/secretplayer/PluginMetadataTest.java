@@ -41,9 +41,17 @@ class PluginMetadataTest {
     void releaseVersionMatchesMavenCoordinateAndJarName() throws IOException {
         String descriptor = resource("plugin.yml");
         String pom = Files.readString(Path.of("pom.xml"));
-        assertTrue(descriptor.contains("version: 1.9.5"));
-        assertTrue(pom.contains("<version>1.9.5</version>"));
-        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.5</finalName>"));
+        assertTrue(descriptor.contains("version: 1.9.6"));
+        assertTrue(pom.contains("<version>1.9.6</version>"));
+        assertTrue(pom.contains("<finalName>SecretPlayer-1.9.6</finalName>"));
+    }
+
+    @Test
+    void defaultConfigDeclaresTabListSectionExactlyOnce() throws IOException {
+        String config = resource("config.yml");
+        long declarations = config.lines().filter(line -> line.matches("^tab-list\\s*:$")).count();
+        assertEquals(1, declarations, "Duplicate root tab-list sections can silently override configuration");
+        assertTrue(config.contains("skin:"));
     }
 
     @Test
