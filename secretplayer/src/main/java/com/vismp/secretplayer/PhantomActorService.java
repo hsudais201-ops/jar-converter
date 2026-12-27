@@ -70,10 +70,15 @@ public final class PhantomActorService {
     public boolean follow(String phantom,Player target,boolean stalking){
         stopTask(phantom);
         activeTargets.track(phantom,target.getUniqueId());
-        PhantomCoordinationPolicy.Assignment coordination=stalking
-                ?PhantomCoordinationPolicy.assign(activeTargets.matching(target.getUniqueId()),phantom)
-                :PhantomCoordinationPolicy.single();
-        coordinationAssignments.put(key(phantom),coordination);
+        if(stalking)stalkTargets.track(phantom,target.getUniqueId());
+        Set<String> peers=stalking?stalkTargets.matching(target.getUniqueId())
+                :activeTargets.matching(target.getUniqueId());
+        for(String peer:peers){
+            if(stalking)coordinationAssignments.put(peer,
+                    PhantomCoordinationPolicy.assign(peers,peer));
+        }
+        PhantomCoordinationPolicy.Assignment coordination=coordinationAssignments.getOrDefault(
+                key(phantom),PhantomCoordinationPolicy.single());
         Location initial=target.getLocation().clone();
         Vector initialDirection=stalking?target.getLocation().getDirection().clone().multiply(-2.8):new Vector(1.5,0,0);
         if(stalking){
@@ -84,7 +89,6 @@ public final class PhantomActorService {
         ArmorStand actor=ensureActor(phantom,initial);
         actor.teleport(initial);
         if(stalking) {
-            stalkTargets.track(phantom,target.getUniqueId());
             String stalkKey=key(phantom);
             stalkPauseSeeds.put(stalkKey,target.getUniqueId().getMostSignificantBits()
                     ^ target.getUniqueId().getLeastSignificantBits() ^ System.nanoTime() ^ phantom.hashCode());
