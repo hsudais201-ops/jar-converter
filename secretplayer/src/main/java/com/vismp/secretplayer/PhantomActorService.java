@@ -178,6 +178,37 @@ public final class PhantomActorService {
                     if(!seekCover(actorKey,actor,target))retreatWhileWatched(actorKey,actor,targetLocation);
                     return;
                 }
+                Location actorNow=actor.getLocation();
+                double moveX=previousTargetLocation==null?0.0:targetLocation.getX()-previousTargetLocation.getX();
+                double moveZ=previousTargetLocation==null?0.0:targetLocation.getZ()-previousTargetLocation.getZ();
+                Vector fromTargetToActor=actorNow.toVector().subtract(targetLocation.toVector()).setY(0);
+                PhantomCoordinationPolicy.Assignment groupRole=coordinationAssignments.getOrDefault(
+                        actorKey,PhantomCoordinationPolicy.single());
+                PhantomGroupResponsePolicy.Response groupResponse=PhantomGroupResponsePolicy.choose(
+                        moveX,moveZ,fromTargetToActor.getX(),fromTargetToActor.getZ(),
+                        groupRole.rank(),groupRole.count());
+                if(groupResponse==PhantomGroupResponsePolicy.Response.RETREAT){
+                    Vector away=fromTargetToActor;
+                    if(away.lengthSquared()>1.0E-6){
+                        moveToward(actor,actorNow.clone().add(away.normalize().multiply(2.0)),0.55);
+                        return;
+                    }
+                }else if(groupResponse==PhantomGroupResponsePolicy.Response.HOLD){
+                    face(actor,targetLocation);
+                    return;
+                }else if(groupResponse==PhantomGroupResponsePolicy.Response.DISPERSE_LEFT
+                        ||groupResponse==PhantomGroupResponsePolicy.Response.DISPERSE_RIGHT){
+                    Vector away=fromTargetToActor;
+                    if(away.lengthSquared()>1.0E-6){
+                        away.normalize();
+                        Vector side=new Vector(-away.getZ(),0,away.getX());
+                        double sign=groupResponse==PhantomGroupResponsePolicy.Response.DISPERSE_LEFT?-1.0:1.0;
+                        Location disperse=actorNow.clone().add(side.multiply(sign*2.0));
+                        if(moveToward(actor,disperse,0.45))return;
+                    }
+                    face(actor,targetLocation);
+                    return;
+                }
                 if(tryOrbitAfterDiscovery(actorKey,actor,target))return;
                 watchedRetreats.remove(actorKey);
                 Location actorLocation=actor.getLocation();
