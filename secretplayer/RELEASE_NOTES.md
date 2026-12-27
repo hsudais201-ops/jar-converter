@@ -1,4 +1,12 @@
-# SecretPlayer 1.9.5
+# SecretPlayer 1.9.6
+
+## Configuration cleanup
+- Removed a duplicate top-level `tab-list` section from the default `config.yml`. The duplicate could cause one section to silently override the other during YAML loading.
+- Added a regression test that requires exactly one root `tab-list` declaration and verifies the skin configuration remains present.
+
+---
+
+# SecretPlayer 1.9.6
 
 ## Skin profile validation hardening
 - Validate decoded texture payload size before processing (maximum 16 KiB).
