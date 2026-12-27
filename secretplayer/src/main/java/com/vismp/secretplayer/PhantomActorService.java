@@ -120,7 +120,8 @@ public final class PhantomActorService {
                 StalkPersonalityPolicy.Profile personality=StalkPersonalityPolicy.profile(phantom.hashCode());
                 double preferredDistance=StalkPersonalityPolicy.preferredDistance(
                         PhantomBehaviourPolicy.preferredStalkDistance(targetMoving,recentlyDiscovered),personality);
-                if(distance>=4.0&&distance<=8.0){
+                if(plugin.getConfig().getBoolean("phantom.distant-watch-enabled",true)
+                        &&distance>=4.0&&distance<=8.0){
                     int remainingWatch=distantWatchUpdates.getOrDefault(actorKey,0);
                     if(remainingWatch>0){distantWatchUpdates.put(actorKey,remainingWatch-1);face(actor,targetLocation);return;}
                     int sample=stalkUpdateSamples.getOrDefault(actorKey,0)+1;
@@ -160,8 +161,8 @@ public final class PhantomActorService {
                     stalkUpdateSamples.put(actorKey,sample);
                     int pause=StalkEncounterPolicy.pauseDuration(
                             stalkPauseSeeds.getOrDefault(actorKey,0L),sample,targetMoving,
-                            Math.min(40,boundedConfig("phantom.stalk-pause-chance-percent",14,0,40)+personality.pauseChanceBonus()),
-                            Math.min(25,boundedConfig("phantom.moving-pause-chance-percent",5,0,25)+personality.pauseChanceBonus()/2),
+                            Math.max(0,Math.min(40,boundedConfig("phantom.stalk-pause-chance-percent",14,0,40)+personality.pauseChanceBonus())),
+                            Math.max(0,Math.min(25,boundedConfig("phantom.moving-pause-chance-percent",5,0,25)+personality.pauseChanceBonus()/2)),
                             boundedConfig("phantom.max-stalk-pause-updates",3,1,6));
                     if(pause>0){
                         stalkPauseUpdates.put(actorKey,pause);
