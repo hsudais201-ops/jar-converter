@@ -1,0 +1,81 @@
+package com.vismp.secretplayer;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PhantomClientEntityRegistryTest {
+    private final UUID viewerA = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private final UUID viewerB = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private final UUID phantomA = UUID.fromString("10000000-0000-0000-0000-000000000001");
+    private final UUID phantomB = UUID.fromString("10000000-0000-0000-0000-000000000002");
+
+    @Test
+    void repeatedTrackingReturnsStableIdForSameViewerAndPhantom() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int first = registry.track(viewerA, phantomA);
+        assertEquals(first, registry.track(viewerA, phantomA));
+        assertEquals(first, registry.entityId(viewerA, phantomA).orElseThrow());
+        assertEquals(1, registry.trackedCount(viewerA));
+    }
+
+    @Test
+    void allocatesNegativeDistinctIdsAcrossViewersAndPhantoms() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int first = registry.track(viewerA, phantomA);
+        int second = registry.track(viewerA, phantomB);
+        int third = registry.track(viewerB, phantomA);
+
+        assertTrue(first < 0);
+        assertTrue(second < 0);
+        assertTrue(third < 0);
+        assertEquals(3, java.util.Set.of(first, second, third).size());
+    }
+
+    @Test
+    void untrackIsIdempotentAndDoesNotRecycleEntityIds() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int first = registry.track(viewerA, phantomA);
+
+        assertEquals(first, registry.untrack(viewerA, phantomA).orElseThrow());
+        assertTrue(registry.untrack(viewerA, phantomA).isEmpty());
+        int next = registry.track(viewerA, phantomB);
+        assertNotEquals(first, next);
+        assertTrue(registry.entityId(viewerA, phantomA).isEmpty());
+    }
+
+    @Test
+    void disconnectCleanupOnlyRemovesThatViewersEntities() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int a = registry.track(viewerA, phantomA);
+        int b = registry.track(viewerB, phantomA);
+
+        assertEquals(java.util.Map.of(phantomA, a), registry.untrackViewer(viewerA));
+        assertTrue(registry.entityId(viewerA, phantomA).isEmpty());
+        assertEquals(b, registry.entityId(viewerB, phantomA).orElseThrow());
+        assertEquals(1, registry.viewerCount());
+    }
+
+    @Test
+    void clearRemovesMappingsButKeepsAllocatorMonotonic() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int first = registry.track(viewerA, phantomA);
+        registry.clear();
+        int next = registry.track(viewerA, phantomA);
+
+        assertTrue(registry.entityId(viewerA, phantomA).isPresent());
+        assertNotEquals(first, next);
+        assertEquals(1, registry.viewerCount());
+    }
+
+    @Test
+    void rejectsNullIdentityParts() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        assertThrows(NullPointerException.class, () -> registry.track(null, phantomA));
+        assertThrows(NullPointerException.class, () -> registry.track(viewerA, null));
+        assertThrows(NullPointerException.class, () -> registry.entityId(viewerA, null));
+        assertThrows(NullPointerException.class, () -> registry.untrackViewer(null));
+    }
+}
