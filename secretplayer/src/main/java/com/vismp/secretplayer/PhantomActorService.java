@@ -748,7 +748,7 @@ public final class PhantomActorService {
                 if (location != null && location.getWorld() != null && location.getChunk().isLoaded()) {
                     cleanupOwnedSign(location.getBlock().getState());
                 }
-            }, 6000L));
+            }, boundedConfig("scenes.sign-lifetime-seconds",300,30,3600)*20L));
             return true;
         }
         return false;
