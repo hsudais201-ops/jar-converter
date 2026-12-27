@@ -52,6 +52,8 @@ public final class PhantomActorService {
     private final Map<String,Integer> stalkUpdateSamples=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> compromisedCoverPositions=new HashMap<>();
     private final Map<String,Double> orbitAngleOffsets=new HashMap<>();
+    private final Map<String,java.util.LinkedHashSet<Integer>> recentSearchDirections=new HashMap<>();
+    private final Map<String,Integer> lastSearchSector=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
     private final Map<String,Location> coverDestinations=new HashMap<>();
@@ -83,6 +85,7 @@ public final class PhantomActorService {
             if(!target.isOnline()||!actor.isValid()){stopTask(phantom);return;}
             Location targetLocation=target.getLocation();
             Location previousTargetLocation=previousTargetLocations.put(actorKey, targetLocation.clone());
+            if(stalking)recordPlayerSearchDirection(actorKey,targetLocation.getDirection());
             if(actor.getWorld()!=target.getWorld()){
                 watchedRetreats.remove(actorKey);
                 lookAwayUpdates.remove(actorKey);
@@ -94,6 +97,8 @@ public final class PhantomActorService {
                 discoveryCounts.remove(actorKey);
                 compromisedCoverPositions.remove(actorKey);
                 orbitAngleOffsets.remove(actorKey);
+                recentSearchDirections.remove(actorKey);
+                lastSearchSector.remove(actorKey);
                 stalkUpdateSamples.put(actorKey,0);
                 coverDestinations.remove(actorKey);
                 setActorVisible(actor,true);
@@ -128,11 +133,16 @@ public final class PhantomActorService {
                         Location previousCover=coverDestinations.get(actorKey);
                         if(previousCover!=null)rememberCompromisedCover(actorKey,previousCover);
                         int discoveries=discoveryCounts.getOrDefault(actorKey,0)+1;
-                        orbitAngleOffsets.put(actorKey,EncounterMemoryPolicy.approachAngleDegrees(
-                                stalkPauseSeeds.getOrDefault(actorKey,0L),discoveries));
                         discoveryCounts.put(actorKey,discoveries);
                         int previousSide=orbitSides.getOrDefault(actorKey,(key(phantom).hashCode()&1)==0?1:-1);
-                        orbitSides.put(actorKey,-previousSide);
+                        int nextSide=-previousSide;
+                        orbitSides.put(actorKey,nextSide);
+                        Location sighting=lastSeenActorLocations.get(actorKey);
+                        double baseBearing=Math.toDegrees(Math.atan2(sighting.getZ()-targetLocation.getZ(),
+                                sighting.getX()-targetLocation.getX()));
+                        orbitAngleOffsets.put(actorKey,EncounterMemoryPolicy.chooseApproachOffset(
+                                baseBearing,nextSide,recentSearchDirections.get(actorKey),
+                                stalkPauseSeeds.getOrDefault(actorKey,0L),discoveries));
                         int threshold=boundedConfig("phantom.abandon-after-discoveries",3,2,8);
                         if(plugin.getConfig().getBoolean("phantom.encounter-abandonment-enabled",true)
                                 &&EncounterResetPolicy.shouldAbandon(discoveries,threshold)){
@@ -363,6 +373,18 @@ public final class PhantomActorService {
     private void rememberCoverPosition(String actorKey,Location location){
         java.util.LinkedHashSet<String> recent=recentCoverPositions.computeIfAbsent(actorKey,k->new java.util.LinkedHashSet<>());
         EncounterMemoryPolicy.remember(recent,coverPositionKey(location),6);
+    }
+
+    private void recordPlayerSearchDirection(String actorKey,Vector direction){
+        if(direction==null||!Double.isFinite(direction.getX())||!Double.isFinite(direction.getZ())
+                ||Math.hypot(direction.getX(),direction.getZ())<1.0E-9)return;
+        int sector=EncounterMemoryPolicy.directionSector(direction.getX(),direction.getZ());
+        Integer previous=lastSearchSector.put(actorKey,sector);
+        if(previous==null||previous!=sector){
+            java.util.LinkedHashSet<Integer> history=recentSearchDirections.computeIfAbsent(
+                    actorKey,k->new java.util.LinkedHashSet<>());
+            EncounterMemoryPolicy.rememberSearchDirection(history,sector,8);
+        }
     }
 
     private void rememberCompromisedCover(String actorKey,Location location){
@@ -766,6 +788,7 @@ public final class PhantomActorService {
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
         watchedRetreats.remove(k);lookAwayUpdates.remove(k);distantWatchUpdates.remove(k);
         compromisedCoverPositions.remove(k);orbitAngleOffsets.remove(k);
+        recentSearchDirections.remove(k);lastSearchSector.remove(k);
         encounterAbandonUpdates.remove(k);discoveryCounts.remove(k);previousTargetLocations.remove(k);
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
