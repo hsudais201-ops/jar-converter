@@ -27,7 +27,8 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private HorrorEventService horrorEvents;
     private PlayerActivityTracker activityTracker;
     private boolean autopilotEnabled;
-    private int autopilotMax;\n    private Map<String, PhantomScene> customScenes = Map.of();
+    private int autopilotMax;
+    private Map<String, PhantomScene> customScenes = Map.of();
 
     @Override
     public void onEnable() {
@@ -176,7 +177,23 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public PhantomActorService actors() { return actors; }
     public PlayerActivityTracker activityTracker() { return activityTracker; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
-    public int autopilotMax() { return autopilotMax; }\n    public Map<String, PhantomScene> customScenes() { return customScenes; }\n    public Map<String, PhantomScene> scenes() {\n        Map<String, PhantomScene> scenes = new java.util.LinkedHashMap<>(PhantomScene.builtIns());\n        scenes.putAll(customScenes);\n        return Map.copyOf(scenes);\n    }\n    public void reloadCustomScenes() {\n        reloadConfig();\n        loadCustomScenes();\n    }\n    private void loadCustomScenes() {\n        var section = getConfig().getConfigurationSection("scenes.custom");\n        customScenes = CustomSceneCatalog.parse(section == null ? Map.of() : section.getValues(false),\n                message -> getLogger().warning(message));\n        getLogger().info("Loaded " + customScenes.size() + " custom scene(s).");\n    }
+    public int autopilotMax() { return autopilotMax; }
+    public Map<String, PhantomScene> customScenes() { return customScenes; }
+    public Map<String, PhantomScene> scenes() {
+        Map<String, PhantomScene> scenes = new java.util.LinkedHashMap<>(PhantomScene.builtIns());
+        scenes.putAll(customScenes);
+        return Map.copyOf(scenes);
+    }
+    public void reloadCustomScenes() {
+        reloadConfig();
+        loadCustomScenes();
+    }
+    private void loadCustomScenes() {
+        var section = getConfig().getConfigurationSection("scenes.custom");
+        customScenes = CustomSceneCatalog.parse(section == null ? Map.of() : section.getValues(false),
+                message -> getLogger().warning(message));
+        getLogger().info("Loaded " + customScenes.size() + " custom scene(s).");
+    }
 
     public void setAutopilotEnabled(boolean enabled) {
         autopilotEnabled = enabled;
