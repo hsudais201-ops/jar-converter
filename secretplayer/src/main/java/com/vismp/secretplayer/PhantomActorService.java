@@ -41,6 +41,7 @@ public final class PhantomActorService {
     private final Map<String,ArmorStand> actors=new HashMap<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
+    private final Map<String,BukkitTask> idleAnimations=new HashMap<>();
     private final Map<String,Integer> watchedRetreats=new HashMap<>();
     private final Map<String,Integer> lookAwayUpdates=new HashMap<>();
     private final Map<String,Location> previousTargetLocations=new HashMap<>();
@@ -693,6 +694,7 @@ public final class PhantomActorService {
                 case VANISH -> {
                     ArmorStand actor = actors.remove(key(phantom));
                     if (actor != null && actor.isValid()) actor.remove();
+                    stopIdleAnimation(key(phantom));
                     sceneTargets.clear(phantom);
                     sceneRanks.remove(key(phantom));
                 }
@@ -839,6 +841,7 @@ public final class PhantomActorService {
         for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
         focusedEncounters.clear();sharedEncounterMemory.clear();
         stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        for(BukkitTask animation:idleAnimations.values())animation.cancel();idleAnimations.clear();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -933,7 +936,7 @@ public final class PhantomActorService {
         ArmorStand stand=(ArmorStand)location.getWorld().spawnEntity(location,EntityType.ARMOR_STAND);
         stand.setCustomName("§7"+phantom);stand.setCustomNameVisible(true);stand.setInvulnerable(true);
         stand.setPersistent(false);stand.setSilent(true);stand.setCanPickupItems(false);stand.setCollidable(false);
-        stand.setArms(true);stand.setBasePlate(false);applyAppearance(stand);actors.put(k,stand);return stand;
+        stand.setArms(true);stand.setBasePlate(false);applyAppearance(stand);actors.put(k,stand);startIdleAnimation(k,stand);return stand;
     }
 
     private void applyAppearance(ArmorStand stand) {
@@ -956,6 +959,36 @@ public final class PhantomActorService {
         stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, 0.035));
         stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15, 0.0, -0.12));
         stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15, 0.0, 0.12));
+    }
+
+
+    private void startIdleAnimation(String actorKey, ArmorStand stand) {
+        if (!plugin.getConfig().getBoolean("phantom.appearance.idle-animation", true)) return;
+        BukkitTask previous = idleAnimations.remove(actorKey);
+        if (previous != null) previous.cancel();
+        final int[] phase = {0};
+        BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+            if (!stand.isValid() || !stand.isSpawned()) {
+                BukkitTask current = idleAnimations.remove(actorKey);
+                if (current != null) current.cancel();
+                return;
+            }
+            phase[0] = (phase[0] + 1) % 120;
+            double wave = Math.sin(phase[0] * Math.PI / 60.0);
+            stand.setHeadPose(new org.bukkit.util.EulerAngle(0.08 + wave * 0.035,
+                    0.0, wave * 0.025));
+            stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, wave * 0.018));
+            stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15 + wave * 0.025,
+                    0.0, -0.12 - wave * 0.02));
+            stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15 - wave * 0.025,
+                    0.0, 0.12 + wave * 0.02));
+        }, 2L, 5L);
+        idleAnimations.put(actorKey, task);
+    }
+
+    private void stopIdleAnimation(String actorKey) {
+        BukkitTask task = idleAnimations.remove(actorKey);
+        if (task != null) task.cancel();
     }
 
     private ItemStack appearanceArmor(String path, String requiredSuffix) {
