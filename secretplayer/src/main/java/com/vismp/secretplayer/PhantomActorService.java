@@ -986,7 +986,8 @@ public final class PhantomActorService {
         if (!plugin.getConfig().getBoolean("phantom.appearance.idle-animation", true)) return;
         BukkitTask previous = idleAnimations.remove(actorKey);
         if (previous != null) previous.cancel();
-        final int[] phase = {0};
+        final int[] phase = {PhantomIdleMotionPolicy.phaseOffset(actorKey)};
+        final double amplitude = PhantomIdleMotionPolicy.amplitude(actorKey);
         BukkitTask task = Bukkit.getScheduler().runTaskTimer(plugin, () -> {
             if (!stand.isValid()) {
                 BukkitTask current = idleAnimations.remove(actorKey);
@@ -995,9 +996,9 @@ public final class PhantomActorService {
             }
             phase[0] = (phase[0] + 1) % 120;
             double wave = Math.sin(phase[0] * Math.PI / 60.0);
-            stand.setHeadPose(new org.bukkit.util.EulerAngle(0.08 + wave * 0.035,
-                    0.0, wave * 0.025));
-            stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, wave * 0.018));
+            stand.setHeadPose(new org.bukkit.util.EulerAngle(0.08 + wave * 0.035 * amplitude,
+                    0.0, wave * 0.02 * amplitude5 * amplitude));
+            stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, wave * 0.018 * amplitude));
             stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15 + wave * 0.025,
                     0.0, -0.12 - wave * 0.02));
             stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15 - wave * 0.025,
