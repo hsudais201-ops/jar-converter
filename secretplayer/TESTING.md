@@ -72,3 +72,5 @@ Obstacle-navigation regression: create a short corridor with a corner or a singl
 
 
 Test appearance configuration: change each armor slot to a valid matching material, restart the plugin, and confirm the mannequin updates. Set a slot to `AIR`; verify the slot is empty. Put a chestplate material in the helmet slot and an unknown material in another slot; verify neither crashes startup nor creates invalid equipment. Confirm equipment cannot be dropped.
+
+Test `window_tap`: confirm the target hears a quiet glass-hit cue behind their position, the phantom faces the sound location, and no blocks are changed. Test it with multiple phantoms to confirm cues are staggered.
