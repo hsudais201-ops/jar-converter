@@ -167,3 +167,10 @@ Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue
 - Stalk tasks receive a small stagger (eight ticks per lane, capped at 40 ticks) so multiple proxies do not all begin their movement updates on the same tick. Their regular update interval remains 10 ticks.
 - The spacing is a movement preference, not a forced teleport destination. Existing loaded-chunk, safe-position, obstruction, and bounded-step checks still govern movement; unsafe or blocked movement is skipped.
 - Assignment state is scoped to the active behaviour and cleared when that phantom stops, is removed, or the plugin shuts down. This is deterministic coordination logic, not multi-agent pathfinding.
+
+## Multi-phantom encounter choreography
+- Built-in scene playback now maintains its own per-target scene roster, separate from ordinary follow/stare behaviours and from stalk-only coordination.
+- When multiple phantoms run scenes against one player, their approach positions use separate lateral lanes. Each actor still must pass the existing safe-position checks; if its assigned position is unsafe, that scene safely stops rather than forcing a placement.
+- Scene actions are staggered by roster rank: approaches, knocks, clue placement, and vanish timing each receive a small additional delay. Silence/wait steps retain their authored duration. Delays are bounded to the scene step limit.
+- Ranks are assigned deterministically from phantom identity, so repeated runs with the same roster produce consistent turn order. A single phantom keeps the original timing and centered approach.
+- Scene roster and rank state are cleared when a scene ends, a phantom is stopped/removed, or the plugin shuts down. This is scripted turn-taking, not adaptive AI or full navigation.
