@@ -168,6 +168,13 @@ Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue
 - The spacing is a movement preference, not a forced teleport destination. Existing loaded-chunk, safe-position, obstruction, and bounded-step checks still govern movement; unsafe or blocked movement is skipped.
 - Assignment state is scoped to the active behaviour and cleared when that phantom stops, is removed, or the plugin shuts down. This is deterministic coordination logic, not multi-agent pathfinding.
 
+## Player-responsive group encounters
+- During stalking, each phantom compares the player's recent horizontal movement with its own position. Slow movement and sideways movement are ignored to avoid noisy reactions.
+- If the player moves toward the group, the lead phantom retreats by a bounded safe step while its partners hold position and face the player. Directly watching a phantom still invokes the existing hide-and-cover response first.
+- If the player moves away from the group, the outer actors disperse to opposite lateral sides while inner actors hold; a lone actor retreats instead of attempting group choreography.
+- Roles come from the deterministic stalking roster. Movement still passes the existing loaded-chunk, safe-position, obstruction, and bounded-step checks; failed movement never forces a teleport.
+- The policy is a lightweight directional heuristic, not intent recognition, predictive AI, or pathfinding. It uses only current-session movement samples and is cleared with the actor's existing stalking state.
+
 ## Multi-phantom encounter choreography
 - Built-in scene playback now maintains its own per-target scene roster, separate from ordinary follow/stare behaviours and from stalk-only coordination.
 - When multiple phantoms run scenes against one player, their approach positions use separate lateral lanes. Each actor still must pass the existing safe-position checks; if its assigned position is unsafe, that scene safely stops rather than forcing a placement.
