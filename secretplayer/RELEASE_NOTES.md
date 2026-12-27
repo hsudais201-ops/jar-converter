@@ -1,4 +1,4 @@
-# SecretPlayer 1.8.4
+# SecretPlayer 1.8.5
 
 **Tagline:** Not everyone on the list is real.
 
