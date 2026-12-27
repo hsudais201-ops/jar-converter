@@ -32,7 +32,7 @@ class PlayerActivityPolicyTest {
 
     @Test
     void sleepingAndRestingPreferQuietScenes() {
-        assertEquals(List.of("watcher", "late_arrival", "doorstep"),
+        assertEquals(List.of("watcher", "whisper", "late_arrival", "doorstep"),
                 PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.SLEEPING));
         assertEquals(List.of("watcher", "doorstep"),
                 PlayerActivityPolicy.preferredScenes(PlayerActivityPolicy.Activity.RESTING));
