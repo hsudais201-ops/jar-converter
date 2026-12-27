@@ -48,7 +48,7 @@ public final class PhantomTabService {
             ));
             packet.getPlayerInfoDataLists().write(0, List.of(data));
             protocol.sendServerPacket(viewer, packet);
-        } catch (RuntimeException exception) {
+        } catch (LinkageError | RuntimeException exception) {
             plugin.getLogger().log(Level.WARNING, "Could not add phantom Tab entry '" + name + "' for " + viewer.getName(), exception);
         }
     }
@@ -60,7 +60,7 @@ public final class PhantomTabService {
                 PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO_REMOVE);
                 packet.getUUIDLists().write(0, List.of(uuid));
                 protocol.sendServerPacket(viewer, packet);
-            } catch (RuntimeException exception) {
+            } catch (LinkageError | RuntimeException exception) {
                 plugin.getLogger().log(Level.WARNING, "Could not remove phantom Tab entry '" + name + "' for " + viewer.getName(), exception);
             }
         }
