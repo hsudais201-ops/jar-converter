@@ -96,8 +96,13 @@ public final class AllCommand extends Command {
                     return true;
                 }
                 int held = 0;
+                int index = 0;
                 for (String phantom : phantoms) {
-                    if (plugin.actors().hold(phantom, material, player.getLocation())) held++;
+                    PhantomSpawnPolicy.Offset offset = PhantomSpawnPolicy.fallbackOffsets()
+                            .get(index % PhantomSpawnPolicy.fallbackOffsets().size());
+                    org.bukkit.Location slot = player.getLocation().clone().add(offset.x(), 0, offset.z());
+                    if (plugin.actors().hold(phantom, material, slot)) held++;
+                    index++;
                 }
                 sender.sendMessage("§a" + held + " of " + phantoms.size() + " phantom(s) are now holding "
                         + material.name().toLowerCase(Locale.ROOT) + ".");
