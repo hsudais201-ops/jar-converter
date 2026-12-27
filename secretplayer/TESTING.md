@@ -1,3 +1,9 @@
+# SecretPlayer 1.9.7 — Client entity lifecycle regression tests
+
+The automated `PhantomClientEntityRegistryTest` suite checks stable IDs for repeated tracking, unique negative IDs across viewer/profile pairs, idempotent removal, viewer-only disconnect cleanup, non-recycled IDs after clear, and null identity rejection. These tests validate registry bookkeeping only; they do not verify Minecraft packet rendering.
+
+For the future packet-backed player phantom, live testing is still required on Paper 1.21.4 with ProtocolLib 5.4.0 and at least two Java clients. Verify profile registration precedes spawn, entity IDs never collide with tracked server entities, head/body rotation and movement stay synchronized, equipment and skin layers render, and remove/quit/world-change/death/plugin-disable clean every viewer without ghost entities. Also test Geyser/Bedrock separately; ProtocolLib player packet behavior is Java-client focused.
+
 # SecretPlayer 1.9.6 — Release Test Checklist
 
 ## 0. Default YAML structure
