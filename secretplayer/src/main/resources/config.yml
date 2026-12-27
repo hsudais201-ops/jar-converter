@@ -13,6 +13,12 @@ phantom:
   max-stalk-pause-updates: 3
   # Distance-band watching uses a stable personality per phantom (4–8 blocks from target).
   distant-watch-enabled: true
+  # After this many separate direct discoveries, the phantom abandons the encounter.
+  encounter-abandonment-enabled: true
+  abandon-after-discoveries: 3
+  # Delay before a concealed alternate hiding position is selected (seconds).
+  abandon-min-seconds: 8
+  abandon-max-seconds: 16
 phantoms:
   max: 10
   names: []
