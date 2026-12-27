@@ -1,3 +1,13 @@
+# SecretPlayer 1.9.0
+
+## Safe lifecycle and spawn handling
+- Active scene, follow, stalk, and stare behaviours now stop when their target changes worlds; per-target Autopilot and activity observations are cleared at the same time.
+- Follow, stalk, stare, and hold choose a verified safe spawn in an already-loaded chunk, using a bounded deterministic fallback search when the preferred position is unsafe.
+- Group commands report actual successful starts, and `/all hold` distributes phantoms into separate nearby slots.
+- Added a pure deterministic spawn-candidate policy with regression tests.
+
+---
+
 # SecretPlayer 1.8.9
 
 ## Reliability and bug fixes
