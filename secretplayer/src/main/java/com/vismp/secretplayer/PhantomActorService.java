@@ -46,6 +46,7 @@ public final class PhantomActorService {
     private final Map<String,Location> lastSeenActorLocations=new HashMap<>();
     private final Map<String,Integer> orbitSides=new HashMap<>();
     private final Map<String,Integer> stalkPauseUpdates=new HashMap<>();
+    private final Map<String,Integer> distantWatchUpdates=new HashMap<>();
     private final Map<String,Integer> stalkUpdateSamples=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
@@ -116,7 +117,18 @@ public final class PhantomActorService {
                                 targetLocation.getZ()-previousTargetLocation.getZ());
                 boolean targetMoving=targetMovement>=0.12;
                 boolean recentlyDiscovered=lastSeenActorLocations.containsKey(actorKey);
-                double preferredDistance=PhantomBehaviourPolicy.preferredStalkDistance(targetMoving,recentlyDiscovered);
+                StalkPersonalityPolicy.Profile personality=StalkPersonalityPolicy.profile(phantom.hashCode());
+                double preferredDistance=StalkPersonalityPolicy.preferredDistance(
+                        PhantomBehaviourPolicy.preferredStalkDistance(targetMoving,recentlyDiscovered),personality);
+                if(distance>=4.0&&distance<=8.0){
+                    int remainingWatch=distantWatchUpdates.getOrDefault(actorKey,0);
+                    if(remainingWatch>0){distantWatchUpdates.put(actorKey,remainingWatch-1);face(actor,targetLocation);return;}
+                    int sample=stalkUpdateSamples.getOrDefault(actorKey,0)+1;
+                    stalkUpdateSamples.put(actorKey,sample);
+                    int watch=StalkPersonalityPolicy.distantWatchDuration(
+                            stalkPauseSeeds.getOrDefault(actorKey,0L),sample,personality);
+                    if(watch>0){distantWatchUpdates.put(actorKey,watch);face(actor,targetLocation);return;}
+                }else distantWatchUpdates.remove(actorKey);
                 double proactiveDistance = boundedConfig("phantom.proactive-retreat-distance-blocks", 6, 4, 10);
                 Location hidingArea=coverDestinations.getOrDefault(actorKey,actorLocation);
                 double targetToHideX=hidingArea.getX()-targetLocation.getX();
@@ -148,8 +160,8 @@ public final class PhantomActorService {
                     stalkUpdateSamples.put(actorKey,sample);
                     int pause=StalkEncounterPolicy.pauseDuration(
                             stalkPauseSeeds.getOrDefault(actorKey,0L),sample,targetMoving,
-                            boundedConfig("phantom.stalk-pause-chance-percent",14,0,40),
-                            boundedConfig("phantom.moving-pause-chance-percent",5,0,25),
+                            Math.min(40,boundedConfig("phantom.stalk-pause-chance-percent",14,0,40)+personality.pauseChanceBonus()),
+                            Math.min(25,boundedConfig("phantom.moving-pause-chance-percent",5,0,25)+personality.pauseChanceBonus()/2),
                             boundedConfig("phantom.max-stalk-pause-updates",3,1,6));
                     if(pause>0){
                         stalkPauseUpdates.put(actorKey,pause);
@@ -571,7 +583,7 @@ public final class PhantomActorService {
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
-        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();stalkUpdateSamples.clear();
+        for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
         stalkPauseSeeds.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
@@ -658,7 +670,7 @@ public final class PhantomActorService {
         cleanupSceneSign(phantom);
         String k=key(phantom);BukkitTask task=tasks.remove(k);if(task!=null)task.cancel();
         BukkitTask sceneTask=sceneTasks.remove(k);if(sceneTask!=null)sceneTask.cancel();
-        watchedRetreats.remove(k);lookAwayUpdates.remove(k);previousTargetLocations.remove(k);
+        watchedRetreats.remove(k);lookAwayUpdates.remove(k);distantWatchUpdates.remove(k);previousTargetLocations.remove(k);
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
