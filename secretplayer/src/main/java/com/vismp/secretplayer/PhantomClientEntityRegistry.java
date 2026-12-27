@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.OptionalInt;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Tracks synthetic entity IDs allocated for each viewer's client-side phantom entities.
@@ -19,8 +18,19 @@ import java.util.concurrent.atomic.AtomicInteger;
  * packets or create a Bukkit entity.</p>
  */
 public final class PhantomClientEntityRegistry {
-    private final AtomicInteger nextEntityId = new AtomicInteger(-1);
+    private long nextEntityId = -1L;
     private final Map<UUID, Map<UUID, Integer>> entitiesByViewer = new HashMap<>();
+
+    public PhantomClientEntityRegistry() {
+    }
+
+    /** Package-private allocator seam for testing the signed integer boundary. */
+    PhantomClientEntityRegistry(long firstEntityId) {
+        if (firstEntityId < Integer.MIN_VALUE || firstEntityId > -1L) {
+            throw new IllegalArgumentException("First client entity ID must be a negative integer");
+        }
+        this.nextEntityId = firstEntityId;
+    }
 
     /** Returns the existing client entity ID, or allocates a new one for this viewer/profile pair. */
     public synchronized int track(UUID viewerId, UUID phantomId) {
@@ -31,12 +41,10 @@ public final class PhantomClientEntityRegistry {
         Integer existing = viewerEntities.get(phantomId);
         if (existing != null) return existing;
 
-        int allocated = nextEntityId.getAndUpdate(current -> {
-            if (current == Integer.MIN_VALUE) {
-                throw new IllegalStateException("Client phantom entity ID space exhausted");
-            }
-            return current - 1;
-        });
+        if (nextEntityId < Integer.MIN_VALUE) {
+            throw new IllegalStateException("Client phantom entity ID space exhausted");
+        }
+        int allocated = (int) nextEntityId--;
         viewerEntities.put(phantomId, allocated);
         return allocated;
     }
