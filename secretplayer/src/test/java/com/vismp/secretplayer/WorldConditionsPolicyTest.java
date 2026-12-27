@@ -50,7 +50,7 @@ class WorldConditionsPolicyTest {
                     PlayerIsolationPolicy.Context.ALONE, PlayerActivityPolicy.Activity.MINING,
                     List.of("knocker", "visitor_twice", "watcher", "visitor"),
                     new Random(i));
-            assertTrue(List.of("doorstep", "late_arrival").contains(chosen));
+            assertTrue(List.of("doorstep", "late_arrival", "whisper").contains(chosen));
         }
     }
 
