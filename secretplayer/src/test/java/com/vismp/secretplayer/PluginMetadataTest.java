@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -33,6 +35,15 @@ class PluginMetadataTest {
         assertTrue(descriptor.contains("secretplayer.admin:"));
         assertTrue(descriptor.contains("secretplayer.scene-effects-opt-out:"));
         assertTrue(descriptor.contains("default: op"));
+    }
+
+    @Test
+    void releaseVersionMatchesMavenCoordinateAndJarName() throws IOException {
+        String descriptor = resource("plugin.yml");
+        String pom = Files.readString(Path.of("pom.xml"));
+        assertTrue(descriptor.contains("version: 1.8.9"));
+        assertTrue(pom.contains("<version>1.8.9</version>"));
+        assertTrue(pom.contains("<finalName>SecretPlayer-1.8.9</finalName>"));
     }
 
     @Test
