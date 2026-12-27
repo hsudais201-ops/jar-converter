@@ -76,8 +76,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         calm.setExecutor(new CalmCommand(this));
         getServer().getPluginManager().registerEvents(this, this);
 
-        if (getConfig().getBoolean("tab-list.enabled", true)
-                && getServer().getPluginManager().getPlugin("ProtocolLib") != null) {
+        boolean tabListEnabled = getConfig().getBoolean("tab-list.enabled", true);
+        org.bukkit.plugin.Plugin protocolLib = getServer().getPluginManager().getPlugin("ProtocolLib");
+        if (!tabListEnabled) {
+            getLogger().info("Phantom Tab-list integration is disabled in config.");
+        } else if (protocolLib == null) {
+            getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
+        } else {
             try {
                 ProtocolManager protocol = ProtocolLibrary.getProtocolManager();
                 tabService = new PhantomTabService(this, protocol);
@@ -86,14 +91,15 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
                         tabService.showAllTo(player, registry.names());
                     }
                 }, 20L);
-            } catch (LinkageError error) {
-                getLogger().severe("ProtocolLib was found but its API could not be loaded: " + error.getMessage());
+            } catch (LinkageError | RuntimeException error) {
+                tabService = null;
+                getLogger().severe("ProtocolLib was found but its API could not be initialized: "
+                        + error.getClass().getSimpleName() + ": " + error.getMessage());
             }
-        } else {
-            getLogger().warning("ProtocolLib is not installed. Phantom identities will be stored, but Tab-list packets are unavailable.");
         }
         if (autopilotEnabled) horrorEvents.start();
-        getLogger().info("SecretPlayer 1.5.0 enabled with " + registry.names().size() + " phantom identity/identities.");
+        getLogger().info("SecretPlayer " + getDescription().getVersion() + " enabled with "
+                + registry.names().size() + " phantom identity/identities.");
     }
 
     @Override
