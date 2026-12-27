@@ -845,7 +845,26 @@ public final class PhantomActorService {
         Location next=current.clone();next.setX(step.x());next.setY(step.y());next.setZ(step.z());
         double dx=next.getX()-current.getX(), dz=next.getZ()-current.getZ();
         if(Math.hypot(dx,dz)>1.0E-6)next.setYaw(PhantomMovement.smoothYaw(current.getYaw(),PhantomMovement.yawToward(dx,dz),28.0f));
-        return safeMovementSpot(next)&&!pathBlocked(current,next)&&actor.teleport(next);
+        if (safeMovementSpot(next) && !pathBlocked(current, next)) return actor.teleport(next);
+
+        // A direct step can be blocked by a corner even when a safe route exists.
+        // Try bounded side-steps; each candidate is still checked for loaded chunks,
+        // safe floor/headroom, hazards, world border, and a clear movement segment.
+        for (PhantomMovement.Step detour : PhantomMovement.detourSteps(
+                current.getX(), current.getY(), current.getZ(),
+                destination.getX(), destination.getZ(), maxStep)) {
+            Location alternative = current.clone();
+            alternative.setX(detour.x());
+            alternative.setY(detour.y());
+            alternative.setZ(detour.z());
+            double sideX = alternative.getX() - current.getX();
+            double sideZ = alternative.getZ() - current.getZ();
+            alternative.setYaw(PhantomMovement.smoothYaw(current.getYaw(),
+                    PhantomMovement.yawToward(sideX, sideZ), 28.0f));
+            if (safeMovementSpot(alternative) && !pathBlocked(current, alternative)
+                    && actor.teleport(alternative)) return true;
+        }
+        return false;
     }
     private static boolean safeMovementSpot(Location location){
         if(location.getWorld()==null)return false;
