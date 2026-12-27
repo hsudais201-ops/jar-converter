@@ -21,7 +21,7 @@ phantom:
   abandon-max-seconds: 16
 scenes:
   # Temporary plugin-owned clue signs are removed after this many seconds (30–3600).
-  sign-lifetime-seconds: 300\n  # Add up to 24 custom scenes; each has at most 16 steps.\n  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, WAIT, LEAVE_SIGN, VANISH.\n  # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).\n  custom:\n    distant_call:\n      steps:\n        - action: APPROACH_TARGET\n        - action: WAIT\n          delay-ticks: 40\n        - action: WHISPER\n        - action: WAIT\n          delay-ticks: 20\n        - action: VANISH
+  sign-lifetime-seconds: 300\n  # Add up to 24 custom scenes; each has at most 16 steps.\n  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.\n  # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).\n  custom:\n    distant_call:\n      steps:\n        - action: APPROACH_TARGET\n        - action: WAIT\n          delay-ticks: 40\n        - action: WHISPER\n        - action: WAIT\n          delay-ticks: 20\n        - action: VANISH
 phantoms:
   max: 10
   names: []
