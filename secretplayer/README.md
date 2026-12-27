@@ -175,6 +175,13 @@ Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue
 - Roles come from the deterministic stalking roster. Movement still passes the existing loaded-chunk, safe-position, obstruction, and bounded-step checks; failed movement never forces a teleport.
 - The policy is a lightweight directional heuristic, not intent recognition, predictive AI, or pathfinding. It uses only current-session movement samples and is cleared with the actor's existing stalking state.
 
+## Coordinated group deception
+- When a player directly discovers one stalking phantom, that actor becomes the temporary focus of the encounter. Its existing hide-and-cover response remains the immediate reaction.
+- For a short bounded window, other phantoms assigned to the same stalking group use the discovered actor as a reference and move toward deterministic left/right flank positions around the player. Additional actors on the same side use different distances to avoid stacking.
+- A flank actor may become visible while the player's attention is occupied by the discovered phantom, creating a second-direction reveal. If the player looks toward it, it becomes the new focus and the others can reposition around it.
+- Focus expires automatically, and is cleared on target world changes, target cleanup, actor stop/removal, and plugin shutdown. Flank movement uses the existing safe, loaded-chunk, obstruction-checked, bounded-step movement routine; it does not load chunks or change blocks.
+- This is short-lived scripted deception based on the current stalking roster, not real player-intent prediction, pathfinding, or autonomous AI.
+
 ## Multi-phantom encounter choreography
 - Built-in scene playback now maintains its own per-target scene roster, separate from ordinary follow/stare behaviours and from stalk-only coordination.
 - When multiple phantoms run scenes against one player, their approach positions use separate lateral lanes. Each actor still must pass the existing safe-position checks; if its assigned position is unsafe, that scene safely stops rather than forcing a placement.
