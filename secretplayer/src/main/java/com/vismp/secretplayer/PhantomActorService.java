@@ -135,7 +135,7 @@ public final class PhantomActorService {
                 coverDestinations.remove(actorKey);
                 setActorVisible(actor,true);
                 Location moved=targetLocation.clone().add(stalking?targetLocation.getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
-                if(safeMovementSpot(moved))actor.teleport(moved);else remove(phantom);return;
+                if(!safeMovementSpot(moved)||!actor.teleport(moved)){remove(phantom);return;}
             }
             if(stalking){
                 boolean watched=isTargetWatching(target,actor);
