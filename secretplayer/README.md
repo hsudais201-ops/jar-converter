@@ -160,3 +160,10 @@ Output: `target/SecretPlayer-1.5.0.jar`
 
 ## Not implemented
 Player-like NPCs/full pathfinding, safe builds beyond the temporary visitor clue, opening/closing doors, a configurable scene editor/catalog beyond these five built-ins, the 300-action catalogue, jumpscares with crash-safe inventory recovery, optional AI, and VisSMP Seeing Glass integration remain unfinished. `/fake auto on` and `/fake auto off` control the live scheduler. Test on a copied world before live deployment.
+
+## Multi-phantom stalking coordination
+- When multiple registered phantoms stalk the same player, the service assigns each one a deterministic lateral lane around the target instead of sending every proxy to the same point directly behind the player.
+- Lane assignments are based on the sorted phantom identities, so the result does not depend on the order in which the target registry returns its entries. A single stalker keeps the original centered approach.
+- Stalk tasks receive a small stagger (eight ticks per lane, capped at 40 ticks) so multiple proxies do not all begin their movement updates on the same tick. Their regular update interval remains 10 ticks.
+- The spacing is a movement preference, not a forced teleport destination. Existing loaded-chunk, safe-position, obstruction, and bounded-step checks still govern movement; unsafe or blocked movement is skipped.
+- Assignment state is scoped to the active behaviour and cleared when that phantom stops, is removed, or the plugin shuts down. This is deterministic coordination logic, not multi-agent pathfinding.
