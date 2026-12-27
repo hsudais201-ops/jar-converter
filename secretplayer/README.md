@@ -127,6 +127,8 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Scene definitions are immutable and validate action order, timing bounds, and note text. The first scene is a foundation, not the full scene editor/catalog.
 - This is a temporary clue, not a permanent build system. The `scenes.sign-lifetime-seconds` setting controls sign lifetime (default 300 seconds, bounded to 30–3600). Protection plugins must honor Bukkit's `BlockPlaceEvent` for this simulated placement; test compatibility on a copied world before live deployment.
 
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for the 1.5.0 feature summary, compatibility, and verification status.
+
 ## Requirements
 - Paper 1.21.4
 - Java 21
