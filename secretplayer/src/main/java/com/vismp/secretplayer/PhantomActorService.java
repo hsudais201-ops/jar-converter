@@ -29,6 +29,7 @@ import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
 import java.util.HashMap;
 import java.util.Locale;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
