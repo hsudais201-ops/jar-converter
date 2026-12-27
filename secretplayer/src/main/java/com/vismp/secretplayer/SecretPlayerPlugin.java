@@ -11,6 +11,7 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -172,6 +173,14 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (horrorEvents != null) horrorEvents.forget(event.getPlayer());
         if (activityTracker != null) activityTracker.forget(event.getPlayer());
         if (actors != null) actors.stopTarget(event.getPlayer().getUniqueId());
+    }
+
+    @EventHandler
+    public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
+        Player player = event.getPlayer();
+        if (horrorEvents != null) horrorEvents.forget(player);
+        if (activityTracker != null) activityTracker.forget(player);
+        if (actors != null) actors.stopTarget(player.getUniqueId());
     }
 
     @EventHandler
