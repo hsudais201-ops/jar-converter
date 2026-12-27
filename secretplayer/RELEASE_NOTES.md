@@ -1,3 +1,14 @@
+# SecretPlayer 1.9.7
+
+## Client phantom entity lifecycle groundwork
+- Added a per-viewer registry for synthetic client entity IDs, using negative IDs to avoid collisions with normal positive server entity IDs.
+- Repeated tracking of the same phantom for one viewer returns the same ID; separate viewers and phantom profiles receive distinct IDs.
+- Disconnect cleanup removes only that viewer's mappings. Removed IDs are not recycled, preventing delayed packets from affecting a newer phantom.
+- Added regression tests for stable allocation, viewer isolation, idempotent removal, disconnect cleanup, clear behavior, and null identities.
+- This is lifecycle groundwork only: no player entity spawn, movement, skin rendering, equipment synchronization, or packet cleanup has been enabled yet.
+
+---
+
 # SecretPlayer 1.9.6
 
 ## Configuration cleanup
