@@ -9,6 +9,8 @@ class PhantomChoreographyPolicyTest {
                 PhantomScene.Action.APPROACH_TARGET, 1));
         assertEquals(60, PhantomChoreographyPolicy.additionalDelayTicks(
                 PhantomScene.Action.KNOCK, 2));
+        assertEquals(30, PhantomChoreographyPolicy.additionalDelayTicks(
+                PhantomScene.Action.WHISPER, 1));
         assertEquals(50, PhantomChoreographyPolicy.additionalDelayTicks(
                 PhantomScene.Action.LEAVE_SIGN, 2));
         assertEquals(15, PhantomChoreographyPolicy.additionalDelayTicks(
