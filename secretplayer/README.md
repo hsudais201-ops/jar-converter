@@ -4,6 +4,10 @@
 Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
 
 ## Implemented
+
+## Additional built-in scene
+- `late_arrival` approaches the target, waits silently for 5 seconds, knocks, waits again, leaves the clue `TOO LATE.`, and vanishes. It is available through the normal `/fake` scene command and tab completion because the command catalog is generated from the built-in scene definitions.
+
 - Persistent phantom identity registry (default maximum 10), username validation, collision protection, fake join/leave announcements, and ProtocolLib client-side Tab entries. Fake Tab entries are not real Bukkit players and do not change the real online count.
 - `/fake add <name|amount>`, `/fake remove <name|all>`, `/fake list`.
 - Opt-in Autopilot event scheduler: when enabled, periodically selects an online, living non-spectator player, adapts its built-in scene to activity and nearby-player context, and runs it with up to the configured phantom maximum. Each targeted player receives an independent cooldown. It does not run while disabled and defaults to off.
