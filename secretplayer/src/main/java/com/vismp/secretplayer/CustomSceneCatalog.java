@@ -55,7 +55,7 @@ public final class CustomSceneCatalog {
                     } catch (IllegalArgumentException exception) {
                         throw new IllegalArgumentException("unsupported action '" + actionName + "'");
                     }
-                    Object rawDelay = step.getOrDefault("delay-ticks", 0);
+                    Object rawDelay = step.containsKey("delay-ticks") ? step.get("delay-ticks") : Integer.valueOf(0);
                     if (!(rawDelay instanceof Number delayNumber)) {
                         throw new IllegalArgumentException("delay-ticks must be a number");
                     }
