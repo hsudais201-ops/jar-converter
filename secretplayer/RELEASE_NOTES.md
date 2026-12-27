@@ -32,7 +32,7 @@
 - Behaviour is deterministic policy and geometry, not machine learning or autonomous AI.
 
 ## Verification
-- Latest recorded GitHub Actions run: 199 automated tests passed, 0 failures, 0 errors, 0 skipped.
+- Latest recorded GitHub Actions run: 200 automated tests passed, 0 failures, 0 errors, 0 skipped.
 - Java 21 Maven `clean verify`: successful.
 - Artifact inspection confirmed the JAR contains `plugin.yml`, `config.yml`, the shared encounter memory policy, and the scene/runtime classes.
 - Live Paper 1.21.4 multiplayer testing has not yet been performed. Test on a copied world before deploying to a live server, especially if protection plugins are installed.
