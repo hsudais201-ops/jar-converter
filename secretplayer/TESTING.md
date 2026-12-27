@@ -58,3 +58,6 @@ Confirm scenes end, clue signs disappear after the configured lifetime, and stop
 
 ## Report
 Record the server build, Java version, installed plugins, console errors, and exact steps for any failure. Automated CI tests do not replace this live-server checklist.
+
+
+For custom-scene validation, add the sample `distant_call` under `scenes.custom`, run `/fake scenes reload`, then execute it with `/<phantom> scene distant_call` and `/all scene distant_call`. Verify invalid actions, missing final `VANISH`, oversized delays/text, and aggregate limits are logged and skipped without disabling the plugin.
