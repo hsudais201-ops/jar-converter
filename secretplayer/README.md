@@ -41,6 +41,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - After each separate discovery, the stalker deterministically selects a small angular offset for its next orbit around the last sighting. This varies the approach line while retaining the existing bounded radius, safe-position, loaded-chunk, and obstruction checks.
 - Memory is cleared when stalking stops, the target changes worlds or leaves/dies, or the plugin shuts down. The policy is deterministic and rule-based; it does not inspect player chat, inventory, or private data, and it does not load chunks or modify blocks.
 
+## Player search-pattern memory
+- During an active stalk session, SecretPlayer samples the target's horizontal facing direction on each 10-tick update and records changes between eight compass sectors. It stores only a bounded recent sequence (up to eight sectors), not a long-term player profile.
+- When the player discovers the phantom and looks away, the next orbit route is selected to favour an approach sector the player has investigated less recently. If all candidate sectors have been checked, the policy favours the least recently checked candidate and uses a deterministic seed to break ties.
+- The memory is scoped to the current stalk command and cleared when stalking stops, the target changes worlds or leaves/dies, or the plugin shuts down. It does not record chat, inventory, messages, or persistent personal data.
+- This is lightweight direction sampling, not behavioural machine learning or full pathfinding. Existing safe-position, obstruction, loaded-chunk, and bounded-movement checks still decide whether the route can be used.
+
 ## Reactive stalking and reveal behaviour (1.5.0)
 - A stalking phantom now hides immediately when directly watched, but waits for consecutive look-away samples before reappearing. A renewed look resets the reveal window, preventing rapid flicker at the edge of the look cone.
 - The stalker samples the target's horizontal movement. If the target is moving toward the phantom while within the configured proactive distance, the phantom retreats by a bounded, obstruction-checked step before the player reaches it. Existing distance-band correction and watched retreat remain active.
