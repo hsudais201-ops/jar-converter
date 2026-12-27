@@ -38,14 +38,24 @@ final class PhantomBehaviourPolicy {
 
     static double[] orbitPoint(double targetX, double targetZ, double lastSeenX, double lastSeenZ,
                                int side, double radius) {
-        if (!finite(targetX, targetZ, lastSeenX, lastSeenZ, radius) || radius <= 0 || (side != -1 && side != 1)) {
-            throw new IllegalArgumentException("Orbit coordinates, side, and radius must be valid.");
+        return orbitPoint(targetX, targetZ, lastSeenX, lastSeenZ, side, radius, 0.0);
+    }
+
+    /** Selects a side orbit with a small learned angular variation around the last sighting line. */
+    static double[] orbitPoint(double targetX, double targetZ, double lastSeenX, double lastSeenZ,
+                               int side, double radius, double angleOffsetDegrees) {
+        if (!finite(targetX, targetZ, lastSeenX, lastSeenZ, radius, angleOffsetDegrees)
+                || radius <= 0 || Math.abs(angleOffsetDegrees) > 60
+                || (side != -1 && side != 1)) {
+            throw new IllegalArgumentException("Orbit coordinates, side, radius, and angle must be valid.");
         }
         double dx = lastSeenX - targetX;
         double dz = lastSeenZ - targetZ;
         double length = Math.hypot(dx, dz);
         if (length < 1.0E-9) { dx = 0; dz = 1; length = 1; }
-        double nx = dx / length, nz = dz / length;
+        double baseAngle = Math.atan2(dz, dx);
+        double angle = baseAngle + Math.toRadians(angleOffsetDegrees);
+        double nx = Math.cos(angle), nz = Math.sin(angle);
         return new double[] { targetX + (-nz * side) * radius, targetZ + (nx * side) * radius };
     }
 
