@@ -912,6 +912,31 @@ public final class PhantomActorService {
             if (safeMovementSpot(alternative) && !pathBlocked(current, alternative)
                     && actor.teleport(alternative)) return true;
         }
+        // If short detours cannot progress, try a small, deterministic A* search.
+        // Every node and edge is validated against the live world without loading chunks.
+        BoundedPathfinder.Node start = new BoundedPathfinder.Node(current.getBlockX(), current.getBlockZ());
+        BoundedPathfinder.Node goal = new BoundedPathfinder.Node(destination.getBlockX(), destination.getBlockZ());
+        var route = BoundedPathfinder.nextStep(start, goal, 8, 160,
+                node -> {
+                    Location candidate = current.clone().set(node.x() + 0.5, current.getY(), node.z() + 0.5);
+                    return safeMovementSpot(candidate);
+                },
+                (from, to) -> {
+                    Location a = current.clone().set(from.x() + 0.5, current.getY(), from.z() + 0.5);
+                    Location b = current.clone().set(to.x() + 0.5, current.getY(), to.z() + 0.5);
+                    return !pathBlocked(a, b);
+                });
+        if (route.isPresent()) {
+            Location waypoint = current.clone().set(route.get().x() + 0.5, current.getY(), route.get().z() + 0.5);
+            PhantomMovement.Step routed = PhantomMovement.step(current.getX(), current.getY(), current.getZ(),
+                    waypoint.getX(), waypoint.getY(), waypoint.getZ(), maxStep);
+            Location nextRouteStep = current.clone().set(routed.x(), routed.y(), routed.z());
+            double routeX = nextRouteStep.getX() - current.getX(), routeZ = nextRouteStep.getZ() - current.getZ();
+            if (Math.hypot(routeX, routeZ) > 1.0E-6) nextRouteStep.setYaw(
+                    PhantomMovement.smoothYaw(current.getYaw(), PhantomMovement.yawToward(routeX, routeZ), 28.0f));
+            if (safeMovementSpot(nextRouteStep) && !pathBlocked(current, nextRouteStep)
+                    && actor.teleport(nextRouteStep)) return true;
+        }
         return false;
     }
     private static boolean safeMovementSpot(Location location){
