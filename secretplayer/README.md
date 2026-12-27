@@ -25,6 +25,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Each phantom receives a stable, deterministic stalking profile derived from its registered identity. Profiles vary preferred following distance, pause tendency, and how often they stop to watch from farther away.
 - When the target is not looking, a stalking phantom may hold position and face the target from a bounded 4–8 block distance band rather than continuously closing distance. The hold lasts a short, profile-specific number of 10-tick updates.
 - Distant-watch decisions are deterministic for a given encounter seed and sample number, making the pure policy testable. The profile does not change every tick or depend on external AI.
+- `phantom.distant-watch-enabled` defaults to `true`; set it to `false` to disable only the distant hold behaviour while keeping each phantom's preferred distance and pause personality.
 - Existing close-range correction, line-of-sight retreat, cover seeking, orbiting, and chunk-safety checks remain in place. The feature does not load chunks, alter blocks, or perform pathfinding.
 
 ## Reactive stalking and reveal behaviour (1.5.0)
