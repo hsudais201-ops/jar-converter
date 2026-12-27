@@ -16,7 +16,7 @@ class BoundedPathfinderTest {
     @Test void doesNotCutDiagonallyThroughBlockedCorner() {
         var next = BoundedPathfinder.nextStep(new BoundedPathfinder.Node(0,0),
                 new BoundedPathfinder.Node(1,1), 4, 32,
-                n -> !n.equals(new BoundedPathfinder.Node(1,0)) && !n.equals(new BoundedPathfinder.Node(0,1)),
+                n -> n.equals(new BoundedPathfinder.Node(0,0)) || n.equals(new BoundedPathfinder.Node(1,1)),
                 (a,b) -> true);
         assertTrue(next.isEmpty());
     }
