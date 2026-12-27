@@ -55,7 +55,7 @@ class CustomSceneCatalogTest {
         var definitions = new java.util.LinkedHashMap<String, Object>();
         for (int i = 0; i < 25; i++) definitions.put("custom_" + i, Map.of("steps", manySteps));
         var result = CustomSceneCatalog.parse(definitions, warnings::add);
-        assertEquals(CustomSceneCatalog.MAX_SCENES, result.size());
+        assertEquals(CustomSceneCatalog.MAX_TOTAL_STEPS / CustomSceneCatalog.MAX_STEPS_PER_SCENE, result.size());
         assertTrue(warnings.stream().anyMatch(message -> message.contains("limit")));
     }
 }
