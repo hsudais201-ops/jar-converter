@@ -119,7 +119,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Custom horror scene catalog
 - Add definitions under `scenes.custom` in `config.yml`. Each custom scene has a lowercase ID, 1–16 steps, and must end with `VANISH`. Up to 24 scenes and 128 total steps are accepted; invalid entries are skipped with a server warning, not allowed to crash startup. Custom scenes cannot replace built-in IDs.
-- Supported actions are `APPROACH_TARGET`, `KNOCK`, `WHISPER`, `FOOTSTEP`, `WAIT`, `LEAVE_SIGN`, `SHOW_TITLE`, `SHOW_ACTION_BAR`, `PARTICLE_BURST`, `AMBIENT_SOUND`, and `VANISH`. `SHOW_TITLE` and `SHOW_ACTION_BAR` require `text`; particle and ambient-sound cues are sent only to the target player. Use `delay-ticks` for timing (20 ticks = 1 second); only `LEAVE_SIGN` accepts `text`, limited to 80 characters.
+- Supported actions are `APPROACH_TARGET`, `KNOCK`, `WHISPER`, `FOOTSTEP`, `WAIT`, `LEAVE_SIGN`, `SHOW_TITLE`, `SHOW_ACTION_BAR`, `PARTICLE_BURST`, `AMBIENT_SOUND`, and `VANISH`. `SHOW_TITLE` and `SHOW_ACTION_BAR` require `text`; particle and ambient-sound cues are sent only to the target player. Use `delay-ticks` for timing (20 ticks = 1 second); only `LEAVE_SIGN`, `SHOW_TITLE`, and `SHOW_ACTION_BAR` accept `text`, limited to 80 characters.
 - Use `/fake scenes` to list the merged catalog and `/fake scenes reload` after editing the file. Custom scenes are available to `/<phantom> scene <name>` and `/all scene <name>`. Autopilot may select a custom scene using `autopilot.custom-scene-chance-percent` (default 15%, bounded to 0–50).
 
 ## Built-in horror scene catalog
