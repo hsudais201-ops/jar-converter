@@ -912,8 +912,12 @@ public final class PhantomActorService {
         coordinationAssignments.remove(k);sceneRanks.remove(k);
         java.util.UUID previousStalkTarget=stalkTargets.targetOf(k);
         stalkTargets.clear(k);
-        if(previousStalkTarget!=null&&stalkTargets.matching(previousStalkTarget).isEmpty())
-            sharedEncounterMemory.remove(previousStalkTarget);
+        if(previousStalkTarget!=null){
+            Set<String> remainingStalkers=stalkTargets.matching(previousStalkTarget);
+            if(remainingStalkers.isEmpty())sharedEncounterMemory.remove(previousStalkTarget);
+            else for(String peer:remainingStalkers)coordinationAssignments.put(peer,
+                    PhantomCoordinationPolicy.assign(remainingStalkers,peer));
+        }
         sceneTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
