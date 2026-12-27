@@ -54,7 +54,7 @@ public record PhantomScene(String id, List<Step> steps) {
         }
     }
 
-    /** Selects one built-in scene uniformly at random. */
+    private static boolean requiresText(Action action) {\n        return action == Action.LEAVE_SIGN || action == Action.SHOW_TITLE || action == Action.SHOW_ACTION_BAR;\n    }\n\n    /** Selects one built-in scene uniformly at random. */
     public static PhantomScene randomBuiltIn() {
         List<PhantomScene> scenes = List.copyOf(builtIns().values());
         return scenes.get(ThreadLocalRandom.current().nextInt(scenes.size()));
