@@ -66,3 +66,6 @@ Verify weighted custom-scene selection: set one scene to `weight: 100` and anoth
 
 
 Test Autopilot safety controls: add a world name to `autopilot.disabled-worlds` and confirm players there are skipped. Grant `secretplayer.autopilot-opt-out` to a test player and confirm they are skipped while other eligible players can still be selected. Set `respect-opt-out-permission: false` and verify the permission is ignored.
+
+
+Obstacle-navigation regression: create a short corridor with a corner or a single-block obstruction in a loaded area, then issue a stalking/approach scene. Confirm the phantom tries a short side-step instead of remaining permanently stuck, never crosses solid blocks, never enters hazards or unloaded chunks, and resumes direct movement when the route clears. Test narrow corridors where no safe detour exists; the phantom must stop safely rather than force movement.
