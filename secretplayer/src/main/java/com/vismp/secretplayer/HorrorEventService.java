@@ -69,6 +69,11 @@ public final class HorrorEventService {
         List<? extends Player> candidates = Bukkit.getOnlinePlayers().stream()
                 .filter(player -> player.isOnline() && !player.isDead())
                 .filter(player -> player.getGameMode() != GameMode.SPECTATOR)
+                .filter(player -> AutopilotEligibilityPolicy.isEligible(
+                        player.getWorld().getName(),
+                        plugin.getConfig().getStringList("autopilot.disabled-worlds"),
+                        plugin.getConfig().getBoolean("autopilot.respect-opt-out-permission", true)
+                                && player.hasPermission("secretplayer.autopilot-opt-out")))
                 .filter(player -> HorrorEventPolicy.cooldownReady(
                         nextAllowedAt.getOrDefault(player.getUniqueId(), 0L), now))
                 .toList();
