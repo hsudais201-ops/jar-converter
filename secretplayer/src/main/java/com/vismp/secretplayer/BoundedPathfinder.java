@@ -17,6 +17,8 @@ final class BoundedPathfinder {
             throw new IllegalArgumentException("Invalid bounded pathfinding inputs.");
         }
         if (start.equals(goal)) return Optional.empty();
+        // A destination directly above/below the start is not a valid walking goal.
+        if (start.x() == goal.x() && start.z() == goal.z()) return Optional.empty();
         Comparator<QueueNode> order = Comparator.comparingDouble(QueueNode::f)
                 .thenComparingDouble(QueueNode::h).thenComparingInt(q -> q.node().x())
                 .thenComparingInt(q -> q.node().y()).thenComparingInt(q -> q.node().z());
