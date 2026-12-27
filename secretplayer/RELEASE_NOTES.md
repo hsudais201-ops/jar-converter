@@ -1,3 +1,12 @@
+# SecretPlayer 1.8.7
+
+## Included
+- Extended the local A* planner to 3D nodes with a bounded 8-block horizontal radius, 2-block vertical range, and 200-node expansion budget.
+- Added safe one-block rise/drop route planning, while preserving collision checks, loaded-chunk-only behavior, floor/headroom/hazard/world-border validation, deterministic tie-breaking, and diagonal corner protection.
+- Added tests for climbing, descending, vertical limits, pure vertical movement rejection, blocked corners, and expansion budgets.
+
+---
+
 # SecretPlayer 1.8.6
 
 ## Included
