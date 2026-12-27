@@ -108,7 +108,7 @@ public final class PhantomActionCommand extends Command {
                         throw new NumberFormatException();
                     }
                     if (!plugin.actors().goTo(phantom, executor.getWorld(), x, y, z)) {
-                        sender.sendMessage("§cThat destination is outside the world border or build height.");
+                        sender.sendMessage("§cDestination must be safe, inside the world border, and in an already-loaded chunk.");
                         return true;
                     }
                     sender.sendMessage("§a" + phantom + " moved to " + x + " " + y + " " + z + ".");
