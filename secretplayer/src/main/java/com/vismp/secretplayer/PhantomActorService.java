@@ -997,12 +997,12 @@ public final class PhantomActorService {
             phase[0] = (phase[0] + 1) % 120;
             double wave = Math.sin(phase[0] * Math.PI / 60.0);
             stand.setHeadPose(new org.bukkit.util.EulerAngle(0.08 + wave * 0.035 * amplitude,
-                    0.0, wave * 0.02 * amplitude5 * amplitude));
+                    0.0, wave * 0.025 * amplitude));
             stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, wave * 0.018 * amplitude));
-            stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15 + wave * 0.025,
-                    0.0, -0.12 - wave * 0.02));
-            stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15 - wave * 0.025,
-                    0.0, 0.12 + wave * 0.02));
+            stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15 + wave * 0.025 * amplitude,
+                    0.0, -0.12 - wave * 0.02 * amplitude));
+            stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15 - wave * 0.025 * amplitude,
+                    0.0, 0.12 + wave * 0.02 * amplitude));
         }, 2L, 5L);
         idleAnimations.put(actorKey, task);
     }
