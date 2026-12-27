@@ -1,4 +1,4 @@
-# SecretPlayer 1.6.1
+# SecretPlayer 1.7.0
 
 **Tagline:** Not everyone on the list is real.
 
@@ -14,6 +14,8 @@
 - Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
 - Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, weighted Autopilot selection, and recent-scene avoidance.
 - Autopilot safety controls: exact disabled-world list and per-player opt-out permission.
+- Bounded obstacle detours for phantom movement: attempts short side-steps around blocked direct paths while preserving loaded-chunk, floor, headroom, hazard, border, and collision checks.
+- Fixed escaped newline sequences in the default YAML configuration so comments and settings parse as intended.
 - Expanded scene actions: title, action bar, particle burst, and ambient sound.
 - Follow, stalk, stare, peek, hold, goto, scene, stop, and calm controls.
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
@@ -28,7 +30,7 @@
 - Behaviour is deterministic policy and geometry, not machine learning or autonomous AI.
 
 ## Verification
-- Latest recorded GitHub Actions run: 194 automated tests passed, 0 failures, 0 errors, 0 skipped.
+- Latest recorded GitHub Actions run: 197 automated tests passed, 0 failures, 0 errors, 0 skipped.
 - Java 21 Maven `clean verify`: successful.
 - Artifact inspection confirmed the JAR contains `plugin.yml`, `config.yml`, the shared encounter memory policy, and the scene/runtime classes.
 - Live Paper 1.21.4 multiplayer testing has not yet been performed. Test on a copied world before deploying to a live server, especially if protection plugins are installed.
