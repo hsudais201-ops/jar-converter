@@ -28,11 +28,12 @@ public final class PhantomTabService {
         this.plugin = plugin;
         this.protocol = protocol;
         this.displayNamePrefix = plugin.getConfig().getString("tab-list.display-name-prefix", "");
+        String textureValue = plugin.getConfig().getString("tab-list.skin.texture-value");
         this.skin = PhantomSkin.fromConfig(
-                plugin.getConfig().getString("tab-list.skin.texture-value"),
+                textureValue,
                 plugin.getConfig().getString("tab-list.skin.signature")
         );
-        if (plugin.getConfig().contains("tab-list.skin.texture-value") && skin.isEmpty()) {
+        if (textureValue != null && !textureValue.isBlank() && skin.isEmpty()) {
             plugin.getLogger().warning("Ignoring invalid tab-list skin texture data; expected Base64 texture JSON and an optional Base64 signature.");
         }
     }
