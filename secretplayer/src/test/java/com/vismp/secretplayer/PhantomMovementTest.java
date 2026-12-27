@@ -102,7 +102,7 @@ class PhantomMovementTest {
 
     @Test
     void detourCandidatesAreEmptyForVerticalOrCoincidentDestination() {
-        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
+        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 8, 0.5).isEmpty());
         assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
     }
 
