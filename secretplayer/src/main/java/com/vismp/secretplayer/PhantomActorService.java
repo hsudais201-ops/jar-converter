@@ -910,7 +910,11 @@ public final class PhantomActorService {
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
         coordinationAssignments.remove(k);sceneRanks.remove(k);
-        stalkTargets.clear(k);sceneTargets.clear(k);activeTargets.clear(k);
+        java.util.UUID previousStalkTarget=stalkTargets.targetOf(k);
+        stalkTargets.clear(k);
+        if(previousStalkTarget!=null&&stalkTargets.matching(previousStalkTarget).isEmpty())
+            sharedEncounterMemory.remove(previousStalkTarget);
+        sceneTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
     }
