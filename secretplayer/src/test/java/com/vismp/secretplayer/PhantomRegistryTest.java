@@ -55,6 +55,15 @@ class PhantomRegistryTest {
     }
 
     @Test
+    void loadingPersistedNamesDoesNotExceedConfiguredLimit() {
+        PhantomRegistry registry = new PhantomRegistry(2);
+        registry.loadPhantoms(java.util.List.of("OneGhost", "TwoGhost", "ThreeGhost", "oneghost"));
+        assertEquals(Set.of("OneGhost", "TwoGhost"), registry.names());
+        assertEquals(PhantomRegistry.AddResult.LIMIT_REACHED,
+                registry.add("FourthGhost", Set.of(), Set.of()));
+    }
+
+    @Test
     void rejectsInvalidLimits() {
         assertThrows(IllegalArgumentException.class, () -> new PhantomRegistry(0));
         assertThrows(IllegalArgumentException.class, () -> new PhantomRegistry(101));
