@@ -14,6 +14,7 @@ public record PhantomScene(String id, List<Step> steps) {
         APPROACH_TARGET,
         KNOCK,
         WHISPER,
+        FOOTSTEP,
         WAIT,
         LEAVE_SIGN,
         VANISH
@@ -111,6 +112,16 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.WAIT, 30, null),
                 new Step(Action.VANISH, 20, null)
         ));
+        PhantomScene footsteps = new PhantomScene("footsteps", List.of(
+                new Step(Action.APPROACH_TARGET, 0, null),
+                new Step(Action.WAIT, 20, null),
+                new Step(Action.FOOTSTEP, 0, null),
+                new Step(Action.WAIT, 10, null),
+                new Step(Action.FOOTSTEP, 0, null),
+                new Step(Action.WAIT, 10, null),
+                new Step(Action.KNOCK, 0, null),
+                new Step(Action.VANISH, 20, null)
+        ));
         return Map.of(
                 visitor.id(), visitor,
                 knocker.id(), knocker,
@@ -118,7 +129,8 @@ public record PhantomScene(String id, List<Step> steps) {
                 doorstep.id(), doorstep,
                 visitorTwice.id(), visitorTwice,
                 lateArrival.id(), lateArrival,
-                whisper.id(), whisper
+                whisper.id(), whisper,
+                footsteps.id(), footsteps
         );
     }
 }
