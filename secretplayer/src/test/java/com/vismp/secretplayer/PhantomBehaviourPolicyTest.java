@@ -44,6 +44,18 @@ class PhantomBehaviourPolicyTest {
         assertEquals(0.0, otherSide[1], 0.0001);
     }
 
+    @Test void variedOrbitUsesBoundedAngularOffset() {
+        double[] direct = PhantomBehaviourPolicy.orbitPoint(0, 0, 0, 4, 1, 3);
+        double[] varied = PhantomBehaviourPolicy.orbitPoint(0, 0, 0, 4, 1, 3, 25);
+        assertEquals(3.0, Math.hypot(varied[0], varied[1]), 0.0001);
+        assertNotEquals(direct[0], varied[0], 0.0001);
+        assertNotEquals(direct[1], varied[1], 0.0001);
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomBehaviourPolicy.orbitPoint(0, 0, 0, 4, 1, 3, 61));
+        assertThrows(IllegalArgumentException.class,
+                () -> PhantomBehaviourPolicy.orbitPoint(0, 0, 0, 4, 1, 3, Double.NaN));
+    }
+
     @Test void orbitPointHandlesCoincidentSightingAndRejectsInvalidInput() {
         double[] point = PhantomBehaviourPolicy.orbitPoint(2, 3, 2, 3, 1, 2);
         assertEquals(2.0, Math.hypot(point[0] - 2, point[1] - 3), 0.0001);
