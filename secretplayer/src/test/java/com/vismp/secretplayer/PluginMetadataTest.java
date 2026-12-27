@@ -31,6 +31,7 @@ class PluginMetadataTest {
         assertTrue(descriptor.contains("  fake:"));
         assertTrue(descriptor.contains("  calm:"));
         assertTrue(descriptor.contains("secretplayer.admin:"));
+        assertTrue(descriptor.contains("secretplayer.scene-effects-opt-out:"));
         assertTrue(descriptor.contains("default: op"));
     }
 
