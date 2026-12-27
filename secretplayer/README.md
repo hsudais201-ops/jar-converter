@@ -10,6 +10,12 @@
 
 Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
 
+## Reliability fixes (1.8.9)
+- Target cleanup now cancels both continuous behaviours and scheduled scene sequences on disconnect or death.
+- Temporary clue signs are removed only while every front- and back-side text line remains unchanged; player-edited signs are preserved.
+- Optional ProtocolLib failures, including API linkage errors, are reported without crashing phantom commands. Disabling Tab integration no longer produces a misleading missing-dependency warning.
+- Persisted phantom names are limited to the configured maximum during load, and startup reports the descriptor's actual plugin version.
+
 ## Implemented
 
 - **Height-aware bounded A* navigation (1.8.7):** when direct movement and short detours are blocked, phantoms search a deterministic 3D grid over an 8-block horizontal radius, a 2-block vertical range, and at most 200 expanded nodes. The planner can route around obstacles and plan one-block rises/drops. Diagonal corner cutting is rejected. Every waypoint is checked for loaded chunks, safe floor/headroom, hazards, border, and collision; upward steps require head-height clearance. It never loads chunks or changes blocks, and safely pauses when no route is found.
@@ -154,11 +160,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.8.5.jar`
+Output: `target/SecretPlayer-1.8.9.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.8.5.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.8.9.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
