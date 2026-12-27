@@ -14,7 +14,7 @@ final class PhantomChoreographyPolicy {
         if (action == null || rank < 0) return 0;
         int perRank = switch (action) {
             case APPROACH_TARGET -> APPROACH_STAGGER_TICKS;
-            case KNOCK, WHISPER -> KNOCK_STAGGER_TICKS;
+            case KNOCK, WHISPER, FOOTSTEP -> KNOCK_STAGGER_TICKS;
             case LEAVE_SIGN -> CLUE_STAGGER_TICKS;
             case VANISH -> VANISH_STAGGER_TICKS;
             case WAIT -> 0;
