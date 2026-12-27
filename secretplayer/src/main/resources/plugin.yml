@@ -8,7 +8,7 @@ softdepend: [ProtocolLib, VisSMP]
 commands:
   fake:
     description: Manage SecretPlayer phantom identities.
-    usage: /fake <add|remove|list|auto>
+    usage: /fake <add|remove|list|auto|scenes>
     permission: secretplayer.admin
   calm:
     description: Stop phantom stalking directed at you.
