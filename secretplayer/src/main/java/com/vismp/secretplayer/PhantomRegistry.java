@@ -53,6 +53,7 @@ public final class PhantomRegistry {
     public void loadPhantoms(Iterable<String> names) {
         phantoms.clear();
         for (String name : names) {
+            if (phantoms.size() >= maxPhantoms) break;
             if (NamePolicy.isValid(name)) phantoms.putIfAbsent(normalize(name), name);
         }
     }
