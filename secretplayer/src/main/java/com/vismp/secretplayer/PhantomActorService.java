@@ -54,6 +54,7 @@ public final class PhantomActorService {
     private final Map<String,Double> orbitAngleOffsets=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<Integer>> recentSearchDirections=new HashMap<>();
     private final Map<String,Integer> lastSearchSector=new HashMap<>();
+    private final Map<String,PhantomCoordinationPolicy.Assignment> coordinationAssignments=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
     private final Map<String,Location> coverDestinations=new HashMap<>();
@@ -69,10 +70,19 @@ public final class PhantomActorService {
     public boolean follow(String phantom,Player target,boolean stalking){
         stopTask(phantom);
         Location initial=target.getLocation().clone();
-        initial.add(stalking?target.getLocation().getDirection().clone().multiply(-2.8):new Vector(1.5,0,0));
+        Vector initialDirection=stalking?target.getLocation().getDirection().clone().multiply(-2.8):new Vector(1.5,0,0);
+        if(stalking){
+            Vector lateral=new Vector(-initialDirection.getZ(),0,initialDirection.getX());
+            if(lateral.lengthSquared()>1.0E-6)initialDirection.add(lateral.normalize().multiply(
+                    PhantomCoordinationPolicy.lateralOffset(0,1)));
+        }
+        initial.add(initialDirection);
         ArmorStand actor=ensureActor(phantom,initial);
         actor.teleport(initial);
         activeTargets.track(phantom,target.getUniqueId());
+        PhantomCoordinationPolicy.Assignment coordination=PhantomCoordinationPolicy.assign(
+                activeTargets.matching(target.getUniqueId()),phantom);
+        coordinationAssignments.put(key(phantom),coordination);
         if(stalking) {
             stalkTargets.track(phantom,target.getUniqueId());
             String stalkKey=key(phantom);
@@ -235,6 +245,10 @@ public final class PhantomActorService {
                     Vector direction=targetLocation.getDirection().setY(0).normalize();
                     if(direction.lengthSquared()<0.01)direction=new Vector(0,0,1);
                     Location behind=targetLocation.clone().subtract(direction.multiply(preferredDistance));
+                    Vector lateral=new Vector(-direction.getZ(),0,direction.getX());
+                    if(lateral.lengthSquared()>1.0E-6)behind.add(lateral.normalize().multiply(
+                            coordinationAssignments.getOrDefault(actorKey,
+                                    PhantomCoordinationPolicy.single()).lateralOffset()));
                     behind.setY(targetLocation.getY());
                     moveToward(actor,behind,0.55);
                 }
@@ -700,7 +714,7 @@ public final class PhantomActorService {
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
         for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
-        stalkPauseSeeds.clear();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        stalkPauseSeeds.clear();coordinationAssignments.clear();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -792,6 +806,7 @@ public final class PhantomActorService {
         encounterAbandonUpdates.remove(k);discoveryCounts.remove(k);previousTargetLocations.remove(k);
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
+        coordinationAssignments.remove(k);
         stalkTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
