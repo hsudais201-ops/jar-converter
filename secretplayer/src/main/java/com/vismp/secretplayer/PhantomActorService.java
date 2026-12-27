@@ -646,6 +646,12 @@ public final class PhantomActorService {
                     setActorVisible(actor, true);
                     face(actor, target.getLocation());
                 }
+                case FOOTSTEP -> {
+                    Location behind=target.getLocation().clone();
+                    Vector direction=behind.getDirection().setY(0);
+                    if(direction.lengthSquared()>1.0E-6)behind.subtract(direction.normalize().multiply(2.0));
+                    target.playSound(behind,Sound.BLOCK_GRASS_STEP,0.45f,0.75f);
+                }
                 case WHISPER -> target.playSound(target.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.45f, 0.65f);
                 case KNOCK -> {
                     Block door = findNearbyDoor(target.getLocation(), 4);
