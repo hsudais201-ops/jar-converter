@@ -36,15 +36,20 @@ public final class PhantomClientEntityRegistry {
     public synchronized int track(UUID viewerId, UUID phantomId) {
         Objects.requireNonNull(viewerId, "viewerId");
         Objects.requireNonNull(phantomId, "phantomId");
-        Map<UUID, Integer> viewerEntities = entitiesByViewer.computeIfAbsent(
-                viewerId, ignored -> new HashMap<>());
-        Integer existing = viewerEntities.get(phantomId);
-        if (existing != null) return existing;
+        Map<UUID, Integer> viewerEntities = entitiesByViewer.get(viewerId);
+        if (viewerEntities != null) {
+            Integer existing = viewerEntities.get(phantomId);
+            if (existing != null) return existing;
+        }
 
         if (nextEntityId < Integer.MIN_VALUE) {
             throw new IllegalStateException("Client phantom entity ID space exhausted");
         }
         int allocated = (int) nextEntityId--;
+        if (viewerEntities == null) {
+            viewerEntities = new HashMap<>();
+            entitiesByViewer.put(viewerId, viewerEntities);
+        }
         viewerEntities.put(phantomId, allocated);
         return allocated;
     }
