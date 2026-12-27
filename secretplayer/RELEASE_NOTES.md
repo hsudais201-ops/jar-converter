@@ -1,3 +1,10 @@
+# SecretPlayer 1.8.6
+
+## Included
+- Added deterministic bounded local A* navigation as a fallback after direct movement and short detours fail. Search is limited to an 8-block radius and 160 node expansions, rejects diagonal corner cutting, and validates loaded chunks, safe floor/headroom, hazards, world border, and every movement edge. It does not load chunks, modify blocks, or teleport through obstacles; no route means safely pause.
+
+---
+
 # SecretPlayer 1.8.5
 
 **Tagline:** Not everyone on the list is real.
