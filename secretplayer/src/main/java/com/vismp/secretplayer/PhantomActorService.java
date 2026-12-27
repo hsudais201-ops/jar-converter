@@ -126,7 +126,7 @@ public final class PhantomActorService {
                         orbitSides.put(actorKey,-previousSide);
                         int threshold=boundedConfig("phantom.abandon-after-discoveries",3,2,8);
                         if(plugin.getConfig().getBoolean("phantom.encounter-abandonment-enabled",true)
-                                &&discoveries>=threshold){
+                                &&EncounterResetPolicy.shouldAbandon(discoveries,threshold)){
                             long seed=stalkPauseSeeds.getOrDefault(actorKey,0L);
                             int minSeconds=boundedConfig("phantom.abandon-min-seconds",8,3,60);
                             int maxSeconds=boundedConfig("phantom.abandon-max-seconds",16,minSeconds,120);
