@@ -123,7 +123,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Use `/fake scenes` to list the merged catalog and `/fake scenes reload` after editing the file. Custom scenes are available to `/<phantom> scene <name>` and `/all scene <name>`. Each custom scene may set `weight: 1..100` (default 1); Autopilot uses weighted selection and avoids recently played custom scenes when alternatives exist. `autopilot.custom-scene-chance-percent` controls the chance of selecting a custom scene instead of a context-matched built-in (default 15%, bounded to 0–50).
 
 ## Built-in horror scene catalog
-- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>` in-game to start a built-in sequence.
+- Run `/<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|random>` in-game to start a built-in sequence.
 - It approaches from behind when a safe, already-loaded ground position is available, plays a quiet wooden-door close sound, pauses, then tries to place a temporary oak sign reading `I was here.`. If no safe location is available or a protection plugin cancels the simulated placement event, it falls back to floating text. The fake Tab identity remains registered.
 - A knock searches a small radius around the target for the nearest already-loaded door and plays the matching door sound at that door; if none is found, it plays at the target. It does not open, close, or otherwise change the door or its redstone state.
 - The `knocker` scene approaches, knocks, waits, knocks again, and vanishes. The `late_arrival` scene approaches, waits silently for five seconds, knocks, waits again, leaves `TOO LATE.`, and vanishes. The `whisper` scene approaches quietly, pauses, plays a distant phantom ambient sound to the target, then vanishes. The whisper cue is also staggered between actors during group scenes. The `footsteps` scene plays two quiet grass-step sounds behind the target, followed by a knock and disappearance. The `window_tap` scene plays a quiet glass-hit cue behind the target. The `distant_echo` scene adds a target-only ash particle burst, a cave ambience cue, and the action-bar message `I HEARD YOU.` before vanishing. The `watcher` scene approaches, waits for 60 ticks, and vanishes without leaving a clue. The `doorstep` scene knocks, waits, leaves `You heard me.`, then vanishes. The `visitor_twice` scene knocks twice with pauses, leaves `Still here.`, then vanishes. All ten scene names and `random` are tab-completed for individual phantom commands and `/all scene`. Using `scene random` chooses one built-in scene for that command; `/all scene random` uses the same randomly selected scene for all registered phantoms.
@@ -144,11 +144,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.7.0.jar`
+Output: `target/SecretPlayer-1.8.0.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.7.0.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.8.0.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
@@ -165,14 +165,14 @@ Output: `target/SecretPlayer-1.7.0.jar`
     /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
-    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>
+    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|random>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
     /all stare <player>
     /all peek <player>
     /all hold <item>
-    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|random>
+    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|random>
     /all goto <x> <y> <z>
     /all stop
     /calm
