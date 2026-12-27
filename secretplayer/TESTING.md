@@ -83,3 +83,11 @@ Toggle `phantom.appearance.idle-animation` off and on and confirm the subtle hea
 - Confirm it tries bounded side-step candidates in twelve horizontal directions rather than only four.
 - Confirm no candidate crosses into an unloaded chunk, unsafe floor, liquid, hazard, blocked ray, or outside the world border.
 - Confirm it stops safely when all candidate paths are blocked; it must not load chunks or modify terrain.
+
+
+### Blackout scene safety
+- Run `/fake scene blackout` or `/<phantom> scene blackout` on a test player.
+- Confirm the blindness pulse lasts only the configured 1–40 ticks (default 12), then expires automatically.
+- Confirm the heartbeat and title are delivered to the target only.
+- Confirm inventory, blocks, and player location are unchanged by the effect.
+- Test with an existing longer blindness effect and verify Bukkit effect replacement behavior is acceptable for the server's plugin stack before enabling this scene in public events.
