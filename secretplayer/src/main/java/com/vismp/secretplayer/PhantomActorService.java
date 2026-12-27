@@ -105,6 +105,7 @@ public final class PhantomActorService {
             Location previousTargetLocation=previousTargetLocations.put(actorKey, targetLocation.clone());
             if(stalking)recordPlayerSearchDirection(actorKey,targetLocation.getDirection());
             if(actor.getWorld()!=target.getWorld()){
+                focusedEncounters.remove(target.getUniqueId());
                 watchedRetreats.remove(actorKey);
                 lookAwayUpdates.remove(actorKey);
                 previousTargetLocations.remove(actorKey);
@@ -765,6 +766,16 @@ public final class PhantomActorService {
         if (location != null && location.getWorld() != null && location.getChunk().isLoaded()) {
             cleanupOwnedSign(location.getBlock().getState());
         }
+    }
+
+    private FocusedEncounter activeFocus(java.util.UUID targetId){
+        FocusedEncounter focus=focusedEncounters.get(targetId);
+        if(focus==null)return null;
+        if(System.nanoTime()>=focus.expiresAtNanos()){
+            focusedEncounters.remove(targetId);
+            return null;
+        }
+        return focus;
     }
 
     public int calm(Player target){Set<String> stalkers=stalkTargets.matching(target.getUniqueId());for(String p:stalkers)stopTask(p);return stalkers.size();}
