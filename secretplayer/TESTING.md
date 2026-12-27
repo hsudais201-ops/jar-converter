@@ -76,3 +76,10 @@ Test appearance configuration: change each armor slot to a valid matching materi
 Test `window_tap`: confirm the target hears a quiet glass-hit cue behind their position, the phantom faces the sound location, and no blocks are changed. Test it with multiple phantoms to confirm cues are staggered.
 
 Toggle `phantom.appearance.idle-animation` off and on and confirm the subtle head/arm motion stops and resumes. Remove a phantom during animation and verify no orphaned scheduler task remains.
+
+
+### Obstacle movement regression
+- Put a phantom behind a wall/corner and issue follow/stalk/goto.
+- Confirm it tries bounded side-step candidates in twelve horizontal directions rather than only four.
+- Confirm no candidate crosses into an unloaded chunk, unsafe floor, liquid, hazard, blocked ray, or outside the world border.
+- Confirm it stops safely when all candidate paths are blocked; it must not load chunks or modify terrain.
