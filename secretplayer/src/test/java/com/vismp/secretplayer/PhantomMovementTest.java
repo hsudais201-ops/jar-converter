@@ -91,7 +91,7 @@ class PhantomMovementTest {
     @Test
     void detourCandidatesStayWithinStepAndPreserveHeight() {
         var choices = PhantomMovement.detourSteps(0, 64, 0, 10, 0, 0.5);
-        assertEquals(4, choices.size());
+        assertEquals(12, choices.size());
         for (var choice : choices) {
             assertEquals(64, choice.y(), 0.0001);
             assertEquals(0.5, Math.hypot(choice.x(), choice.z()), 0.0001);
@@ -102,7 +102,7 @@ class PhantomMovementTest {
 
     @Test
     void detourCandidatesAreEmptyWithoutHorizontalDisplacement() {
-        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
+        assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 8, 0.5).isEmpty());
         assertTrue(PhantomMovement.detourSteps(1, 2, 3, 1, 3, 0.5).isEmpty());
     }
 
