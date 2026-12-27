@@ -34,6 +34,16 @@ class StalkTargetRegistryTest {
     }
 
     @Test
+    void targetOfReturnsCurrentTargetAndNullAfterClear() {
+        StalkTargetRegistry registry = new StalkTargetRegistry();
+        UUID target = UUID.randomUUID();
+        registry.track("Watcher", target);
+        assertEquals(target, registry.targetOf("WATCHER"));
+        registry.clear("watcher");
+        assertNull(registry.targetOf("watcher"));
+    }
+
+    @Test
     void clearAllRemovesEveryStalkingTarget() {
         StalkTargetRegistry registry = new StalkTargetRegistry();
         UUID target = UUID.randomUUID();
