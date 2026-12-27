@@ -1,4 +1,4 @@
-# SecretPlayer 1.8.2
+# SecretPlayer 1.8.3
 
 **Tagline:** Not everyone on the list is real.
 
@@ -11,12 +11,13 @@
 ## Included
 - Persistent phantom identities and ProtocolLib-backed fake Tab entries.
 - Opt-in automatic horror events with activity, environment, weather, time, isolation, and familiarity-aware scene selection.
-- Eleven built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
+- Twelve built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
 - Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, weighted Autopilot selection, and recent-scene avoidance.
 - Autopilot safety controls: exact disabled-world list and per-player opt-out permission.
 - Configurable phantom mannequin equipment and subtle animated idle motion, with safe task cleanup.
 - Expanded obstacle detours: tries twelve short-angle side-step candidates around blocked direct paths, ordered toward the destination, while preserving loaded-chunk, floor, headroom, hazard, border, and collision checks.
 - New `window_tap` scene and `GLASS_TAP` custom action: a quiet glass-hit sound cue behind the target, with group choreography staggering.
+- New `handle_turn` scene and `DOOR_CREAK` custom action: target-only door-opening sound at a nearby wooden or iron door, without changing its block state.
 - Fixed escaped newline sequences in the default YAML configuration so comments and settings parse as intended.
 - Expanded scene actions: title, action bar, particle burst, ambient sound, and a bounded short blindness pulse.
 - New `blackout` scene combines a configurable 1–40 tick blindness pulse, heartbeat cue, and title without touching player inventory or blocks.
