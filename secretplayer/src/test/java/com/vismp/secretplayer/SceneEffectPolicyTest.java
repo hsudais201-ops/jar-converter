@@ -5,6 +5,12 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class SceneEffectPolicyTest {
     @Test
+    void sensoryOptOutSuppressesSceneEffectsWithoutDisablingSceneFlow() {
+        assertTrue(SceneEffectPolicy.allowsSceneEffects(false));
+        assertFalse(SceneEffectPolicy.allowsSceneEffects(true));
+    }
+
+    @Test
     void preservesConfiguredDurationInsideSafeBounds() {
         assertEquals(12, SceneEffectPolicy.boundedBlindnessTicks(12));
         assertEquals(1, SceneEffectPolicy.boundedBlindnessTicks(1));
