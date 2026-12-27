@@ -53,21 +53,18 @@ public final class AllCommand extends Command {
                 }
                 int successful = 0;
                 for (String phantom : phantoms) {
-                    if (action.equals("peek")) {
-                        if (plugin.actors().peek(phantom, target)) successful++;
-                    } else if (action.equals("stare")) {
-                        plugin.actors().stare(phantom, target);
-                        successful++;
-                    } else {
-                        plugin.actors().follow(phantom, target, action.equals("stalk"));
-                        successful++;
-                    }
+                    boolean started = switch (action) {
+                        case "peek" -> plugin.actors().peek(phantom, target);
+                        case "stare" -> plugin.actors().stare(phantom, target);
+                        default -> plugin.actors().follow(phantom, target, action.equals("stalk"));
+                    };
+                    if (started) successful++;
                 }
-                if (action.equals("peek")) {
-                    sender.sendMessage("§a" + successful + " of " + phantoms.size() + " phantom(s) found a safe peek.");
-                    return true;
+                sender.sendMessage("§a" + successful + " of " + phantoms.size() + " phantom(s) started "
+                        + action + " for " + target.getName() + ".");
+                if (successful < phantoms.size()) {
+                    sender.sendMessage("§eSome phantoms could not find a safe, already-loaded spawn position.");
                 }
-                sender.sendMessage("§a" + phantoms.size() + " phantom(s) now " + action + " " + target.getName() + ".");
             }
             case "scene" -> {
                 if (!(sender instanceof Player target) || args.length != 2) {
@@ -98,8 +95,13 @@ public final class AllCommand extends Command {
                     sender.sendMessage("§cUnknown item: " + args[1]);
                     return true;
                 }
-                for (String phantom : phantoms) plugin.actors().hold(phantom, material, player.getLocation());
-                sender.sendMessage("§aAll phantoms are now holding " + material.name().toLowerCase(Locale.ROOT) + ".");
+                int held = 0;
+                for (String phantom : phantoms) {
+                    if (plugin.actors().hold(phantom, material, player.getLocation())) held++;
+                }
+                sender.sendMessage("§a" + held + " of " + phantoms.size() + " phantom(s) are now holding "
+                        + material.name().toLowerCase(Locale.ROOT) + ".");
+                if (held < phantoms.size()) sender.sendMessage("§eSome phantoms had no safe spawn position.");
             }
             case "goto" -> {
                 if (!(sender instanceof Player player) || args.length != 4) {
