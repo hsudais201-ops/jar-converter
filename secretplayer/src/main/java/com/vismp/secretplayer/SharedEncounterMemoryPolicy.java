@@ -27,7 +27,7 @@ final class SharedEncounterMemoryPolicy {
     /** Picks the least recently exposed compass sector, with stable rank-based tie breaking. */
     static int chooseSector(Map<Integer, Long> memory, long nowNanos, long ttlNanos,
                             long seed, int rank) {
-        if (memory == null || nowNanos < 0 || ttlNanos <= 0 || rank < 0) {
+        if (memory == null || ttlNanos <= 0 || rank < 0) {
             throw new IllegalArgumentException("Memory, timestamp, TTL, and non-negative rank are required.");
         }
         expire(memory, nowNanos, ttlNanos);
@@ -50,7 +50,7 @@ final class SharedEncounterMemoryPolicy {
     }
 
     static void expire(Map<Integer, Long> memory, long nowNanos, long ttlNanos) {
-        if (memory == null || nowNanos < 0 || ttlNanos <= 0) {
+        if (memory == null || ttlNanos <= 0) {
             throw new IllegalArgumentException("Memory, timestamp, and positive TTL are required.");
         }
         memory.entrySet().removeIf(entry -> entry.getValue() == null
