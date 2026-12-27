@@ -71,6 +71,22 @@ class PhantomClientEntityRegistryTest {
     }
 
     @Test
+    void concurrentTrackingNeverAllocatesDuplicateIds() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        java.util.Set<Integer> allocated = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+        java.util.stream.IntStream.range(0, 2_000).parallel().forEach(index -> {
+            UUID phantom = UUID.nameUUIDFromBytes(
+                    ("parallel-phantom-" + index).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+            allocated.add(registry.track(viewerA, phantom));
+        });
+
+        assertEquals(2_000, allocated.size());
+        assertEquals(2_000, registry.trackedCount(viewerA));
+        assertTrue(allocated.stream().allMatch(id -> id < 0));
+    }
+
+    @Test
     void rejectsNullIdentityParts() {
         PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
         assertThrows(NullPointerException.class, () -> registry.track(null, phantomA));
