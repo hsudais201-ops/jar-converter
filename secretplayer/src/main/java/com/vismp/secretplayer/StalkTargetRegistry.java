@@ -18,6 +18,10 @@ final class StalkTargetRegistry {
         targets.remove(normalize(phantom));
     }
 
+    UUID targetOf(String phantom) {
+        return targets.get(normalize(phantom));
+    }
+
     Set<String> matching(UUID target) {
         return targets.entrySet().stream()
                 .filter(entry -> entry.getValue().equals(target))
