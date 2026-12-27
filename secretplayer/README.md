@@ -1,3 +1,8 @@
+## Client entity lifecycle groundwork (1.9.7)
+- Added a tested per-viewer registry for synthetic client entity IDs. IDs are negative, stable for a viewer/phantom pair, unique across allocations, and not recycled after removal.
+- Viewer disconnect cleanup is isolated so one viewer's cleanup cannot affect another viewer's phantom.
+- Important: this is groundwork only. The live in-world actor is still an ArmorStand; client-side player spawning, skin rendering, movement/equipment synchronization, and packet cleanup are not implemented yet.
+
 ## Configuration cleanup (1.9.6)
 - Removed a duplicate root-level `tab-list` YAML section so the Tab integration settings and optional skin settings live in one unambiguous section.
 - Added a regression test to prevent duplicate root declarations from returning.
