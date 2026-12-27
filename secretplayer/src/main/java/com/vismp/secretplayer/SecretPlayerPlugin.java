@@ -34,6 +34,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         loadState();
+        loadCustomScenes();
         actors = new PhantomActorService(this);
         horrorEvents = new HorrorEventService(this);
         activityTracker = new PlayerActivityTracker(this);
