@@ -14,8 +14,8 @@ public final class PlayerActivityPolicy {
     public static List<String> preferredScenes(Activity activity) {
         if (activity == null) activity = Activity.IDLE;
         return switch (activity) {
-            case EXPLORING -> List.of("watcher", "visitor");
-            case TRAVELLING -> List.of("watcher", "visitor");
+            case EXPLORING -> List.of("watcher", "visitor", "footsteps");
+            case TRAVELLING -> List.of("watcher", "visitor", "footsteps");
             case MINING -> List.of("knocker", "visitor_twice");
             case BUILDING -> List.of("doorstep", "visitor");
             case SLEEPING -> List.of("watcher", "whisper", "late_arrival", "doorstep");
