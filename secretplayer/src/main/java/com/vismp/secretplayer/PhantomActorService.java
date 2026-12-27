@@ -106,7 +106,6 @@ public final class PhantomActorService {
                     if(!seekCover(actorKey,actor,target))retreatWhileWatched(actorKey,actor,targetLocation);
                     return;
                 }
-                coverDestinations.remove(actorKey);
                 if(tryOrbitAfterDiscovery(actorKey,actor,target))return;
                 watchedRetreats.remove(actorKey);
                 Location actorLocation=actor.getLocation();
@@ -129,12 +128,14 @@ public final class PhantomActorService {
                                 targetToHideX,targetToHideZ,0.12,0.55,
                                 Math.max(proactiveDistance,10.0));
                 if(approachingHide) {
+                    coverDestinations.remove(actorKey);
                     Vector away = actorLocation.toVector().subtract(targetLocation.toVector()).setY(0);
                     if (away.lengthSquared() > 1.0E-6) {
                         moveToward(actor, actorLocation.clone().add(away.normalize().multiply(2.0)), 0.55);
                         return;
                     }
                 }
+                coverDestinations.remove(actorKey);
                 if(!PhantomMovement.needsStalkCorrection(distance,
                         Math.max(MIN_STALK_DISTANCE,preferredDistance-0.35),
                         Math.min(MAX_STALK_DISTANCE,preferredDistance+0.35))) {
