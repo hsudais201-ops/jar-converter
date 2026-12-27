@@ -48,6 +48,19 @@ class CustomSceneCatalogTest {
     }
 
     @Test
+    void parsesOnlyBoundedWeightsForAcceptedScenes() {
+        var warnings = new ArrayList<String>();
+        Map<String, Object> definitions = Map.of(
+                "weighted_scene", Map.of("weight", 7),
+                "invalid_weight", Map.of("weight", 0));
+        var weights = CustomSceneCatalog.parseWeights(definitions,
+                java.util.Set.of("weighted_scene", "invalid_weight"), warnings::add);
+        assertEquals(7, weights.get("weighted_scene"));
+        assertEquals(1, weights.get("invalid_weight"));
+        assertEquals(1, warnings.size());
+    }
+
+    @Test
     void enforcesSceneAndStepLimits() {
         var warnings = new ArrayList<String>();
         var manySteps = new java.util.ArrayList<Map<String, Object>>();
