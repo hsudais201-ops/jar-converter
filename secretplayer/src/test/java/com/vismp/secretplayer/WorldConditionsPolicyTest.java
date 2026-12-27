@@ -50,7 +50,7 @@ class WorldConditionsPolicyTest {
                     PlayerIsolationPolicy.Context.ALONE, PlayerActivityPolicy.Activity.MINING,
                     List.of("knocker", "visitor_twice", "watcher", "visitor"),
                     new Random(i));
-            assertEquals("doorstep", chosen);
+            assertTrue(List.of("doorstep", "late_arrival").contains(chosen));
         }
     }
 
@@ -70,7 +70,7 @@ class WorldConditionsPolicyTest {
                 WorldConditionsPolicy.Weather.THUNDER, WorldConditionsPolicy.TimeOfDay.NIGHT,
                 PlayerEnvironmentPolicy.Environment.UNDERGROUND,
                 PlayerIsolationPolicy.Context.ALONE, PlayerActivityPolicy.Activity.MINING,
-                List.of("knocker", "visitor_twice", "watcher", "visitor", "doorstep"),
+                List.of("knocker", "visitor_twice", "watcher", "visitor", "doorstep", "late_arrival"),
                 new Random(3));
         assertTrue(PhantomScene.builtIns().containsKey(chosen));
     }
