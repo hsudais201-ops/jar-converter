@@ -78,6 +78,23 @@ public final class PhantomClientEntityRegistry {
         return removed == null ? Map.of() : Map.copyOf(removed);
     }
 
+    /**
+     * Removes one phantom profile from every viewer and returns the client entity IDs
+     * that callers must destroy for those viewers.
+     */
+    public synchronized Map<UUID, Integer> untrackPhantom(UUID phantomId) {
+        Objects.requireNonNull(phantomId, "phantomId");
+        Map<UUID, Integer> removed = new HashMap<>();
+        var viewers = entitiesByViewer.entrySet().iterator();
+        while (viewers.hasNext()) {
+            Map.Entry<UUID, Map<UUID, Integer>> entry = viewers.next();
+            Integer entityId = entry.getValue().remove(phantomId);
+            if (entityId != null) removed.put(entry.getKey(), entityId);
+            if (entry.getValue().isEmpty()) viewers.remove();
+        }
+        return Map.copyOf(removed);
+    }
+
     /** Removes all viewer mappings without recycling IDs that may still be in client packet queues. */
     public synchronized void clear() {
         entitiesByViewer.clear();
