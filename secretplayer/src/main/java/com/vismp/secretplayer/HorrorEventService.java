@@ -115,7 +115,7 @@ public final class HorrorEventService {
         String intelligentOverride = EncounterIntelligencePolicy.sceneOverride(
                 watched, currentFamiliarity, recent, random);
         if (intelligentOverride != null) sceneId = intelligentOverride;
-        PhantomScene scene = PhantomScene.builtIns().get(sceneId);
+        PhantomScene scene = PhantomScene.builtIns().get(sceneId);\n        int customChance = boundedConfig("autopilot.custom-scene-chance-percent", 15, 0, 50);\n        if (!plugin.scenes().isEmpty() && !plugin.customScenes().isEmpty()\n                && random.nextInt(100) < customChance) {\n            List<PhantomScene> custom = new ArrayList<>(plugin.customScenes().values());\n            scene = custom.get(random.nextInt(custom.size()));\n            sceneId = scene.id();\n        }
         int started = 0;
         for (int i = 0; i < phantomCount; i++) {
             if (plugin.actors().playScene(phantoms.get(i), target, scene)) started++;
