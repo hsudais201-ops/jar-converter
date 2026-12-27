@@ -646,6 +646,7 @@ public final class PhantomActorService {
                     setActorVisible(actor, true);
                     face(actor, target.getLocation());
                 }
+                case WHISPER -> target.playSound(target.getLocation(), Sound.ENTITY_PHANTOM_AMBIENT, 0.45f, 0.65f);
                 case KNOCK -> {
                     Block door = findNearbyDoor(target.getLocation(), 4);
                     Location soundAt = door == null
