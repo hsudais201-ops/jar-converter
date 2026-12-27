@@ -1,0 +1,81 @@
+package com.vismp.secretplayer;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.OptionalInt;
+import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
+
+/**
+ * Tracks synthetic entity IDs allocated for each viewer's client-side phantom entities.
+ *
+ * <p>IDs are negative and monotonically allocated so they cannot collide with the
+ * positive entity IDs allocated by the vanilla server. IDs are deliberately not
+ * recycled during this service's lifetime: a delayed destroy/teleport packet must
+ * never target a newer phantom that reused an old client entity ID.</p>
+ *
+ * <p>This registry is packet-lifecycle infrastructure only. It does not send
+ * packets or create a Bukkit entity.</p>
+ */
+public final class PhantomClientEntityRegistry {
+    private final AtomicInteger nextEntityId = new AtomicInteger(-1);
+    private final Map<UUID, Map<UUID, Integer>> entitiesByViewer = new HashMap<>();
+
+    /** Returns the existing client entity ID, or allocates a new one for this viewer/profile pair. */
+    public synchronized int track(UUID viewerId, UUID phantomId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        Map<UUID, Integer> viewerEntities = entitiesByViewer.computeIfAbsent(
+                viewerId, ignored -> new HashMap<>());
+        Integer existing = viewerEntities.get(phantomId);
+        if (existing != null) return existing;
+
+        int allocated = nextEntityId.getAndUpdate(current -> {
+            if (current == Integer.MIN_VALUE) {
+                throw new IllegalStateException("Client phantom entity ID space exhausted");
+            }
+            return current - 1;
+        });
+        viewerEntities.put(phantomId, allocated);
+        return allocated;
+    }
+
+    public synchronized OptionalInt entityId(UUID viewerId, UUID phantomId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        Integer id = entitiesByViewer.getOrDefault(viewerId, Map.of()).get(phantomId);
+        return id == null ? OptionalInt.empty() : OptionalInt.of(id);
+    }
+
+    public synchronized OptionalInt untrack(UUID viewerId, UUID phantomId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        Map<UUID, Integer> viewerEntities = entitiesByViewer.get(viewerId);
+        if (viewerEntities == null) return OptionalInt.empty();
+        Integer removed = viewerEntities.remove(phantomId);
+        if (viewerEntities.isEmpty()) entitiesByViewer.remove(viewerId);
+        return removed == null ? OptionalInt.empty() : OptionalInt.of(removed);
+    }
+
+    /** Removes every synthetic entity belonging to a viewer, e.g. on disconnect. */
+    public synchronized Map<UUID, Integer> untrackViewer(UUID viewerId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Map<UUID, Integer> removed = entitiesByViewer.remove(viewerId);
+        return removed == null ? Map.of() : Map.copyOf(removed);
+    }
+
+    /** Removes all viewer mappings without recycling IDs that may still be in client packet queues. */
+    public synchronized void clear() {
+        entitiesByViewer.clear();
+    }
+
+    public synchronized int trackedCount(UUID viewerId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        return entitiesByViewer.getOrDefault(viewerId, Map.of()).size();
+    }
+
+    public synchronized int viewerCount() {
+        return entitiesByViewer.size();
+    }
+}
