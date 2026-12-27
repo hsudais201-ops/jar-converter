@@ -95,3 +95,5 @@ Toggle `phantom.appearance.idle-animation` off and on and confirm the subtle hea
 Test `handle_turn`: run it beside a wooden door and an iron door. Confirm the target hears the appropriate door-opening sound at the nearest door, the phantom faces that sound, and the actual door state never changes. Test with no nearby door to verify the fallback sound remains target-only.
 
 Spawn several phantoms and verify their idle head/arm motion is subtly out of phase rather than synchronized. Confirm the rhythm remains stable for each phantom across its animation task lifetime.
+
+Grant `secretplayer.scene-effects-opt-out` to a test player and run each sound/visual scene. Confirm the player receives no scene sounds, particles, titles, action-bar messages, or blindness pulse, while the phantom scene still completes and vanishes. Revoke the permission and verify cues resume. Confirm this permission does not itself disable Autopilot targeting.
