@@ -1,4 +1,9 @@
-# SecretPlayer 1.9.5 — Release Test Checklist
+# SecretPlayer 1.9.6 — Release Test Checklist
+
+## 0. Default YAML structure
+- [ ] Confirm `config.yml` contains exactly one root-level `tab-list:` section.
+- [ ] Confirm `tab-list.enabled`, `display-name-prefix`, and `skin` values load from that section.
+
 
 ## 0. Tab skin profile validation
 - [ ] A valid Base64 texture JSON using a `textures.minecraft.net/texture/<hex-hash>` SKIN URL is accepted.
@@ -7,7 +12,7 @@
 - [ ] Confirm the plugin does not claim cryptographic signature verification.
 - [ ] Confirm skin properties affect only the client Tab profile, not the ArmorStand world proxy.
 
-# SecretPlayer 1.9.5 — Release Test Checklist
+# SecretPlayer 1.9.6 — Release Test Checklist
 
 Run this on a disposable Paper 1.21.4 test server with Java 21. Install ProtocolLib 5.4.0 to test fake Tab entries.
 
