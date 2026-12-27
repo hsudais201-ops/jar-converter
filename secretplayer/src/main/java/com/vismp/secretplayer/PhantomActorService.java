@@ -239,13 +239,12 @@ public final class PhantomActorService {
                         Vector lateral=new Vector(Math.cos(angle),0,Math.sin(angle));
                         double radius=PhantomDeceptionPolicy.flankDistance(role.rank(),focusRole.rank());
                         Location flank=targetLocation.clone().add(lateral.multiply(radius));
-                            flank.setY(targetLocation.getY());
-                            setActorVisible(actor,true);
-                            if(actor.getLocation().distanceSquared(flank)>0.20){
-                                moveToward(actor,flank,0.45);
-                            }else face(actor,targetLocation);
-                            return;
-                        }
+                        flank.setY(targetLocation.getY());
+                        setActorVisible(actor,true);
+                        if(actor.getLocation().distanceSquared(flank)>0.20){
+                            moveToward(actor,flank,0.45);
+                        }else face(actor,targetLocation);
+                        return;
                     }
                 }
                 if(tryOrbitAfterDiscovery(actorKey,actor,target))return;
