@@ -25,6 +25,7 @@
 - Reactive stalking with gaze awareness, cover seeking, alternate approaches, bounded encounter memory, and safe local movement.
 - Multi-phantom lane assignment, player-responsive group behaviour, coordinated scene timing, focus distraction, flank reveals, and short-lived shared encounter memory.
 - Configurable temporary clue-sign lifetime through `scenes.sign-lifetime-seconds` (default 300 seconds; internally bounded to 30–3600).
+- Player sensory-effects opt-out permission for scene audio, particles, titles, action bars, and short screen effects.
 - Target lifecycle cleanup for disconnect, death, world change, actor stop, removal, and plugin shutdown.
 
 ## Safety notes
