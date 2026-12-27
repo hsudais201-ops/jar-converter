@@ -48,7 +48,7 @@ autopilot:
   underground-depth-blocks: 8
   # Weather and time awareness use the target world's current state; no world changes are made.
   world-conditions-aware: true
-  gaze-awareness-radius-blocks: 12
+  gaze-awareness-radius-blocks: 12\n  # Chance to choose one validated custom scene instead of the context-matched built-in (0–50).\n  custom-scene-chance-percent: 15
   familiarity-decay-minutes: 10
 tab-list:
   enabled: true
