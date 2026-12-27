@@ -61,6 +61,28 @@ class CustomSceneCatalogTest {
     }
 
     @Test
+    void rejectsCaseInsensitiveDuplicateSceneIdsInsteadOfOverwriting() {
+        var warnings = new ArrayList<String>();
+        var definitions = new java.util.LinkedHashMap<String, Object>();
+        definitions.put("QuietCall", scene(step("WAIT"), step("VANISH")));
+        definitions.put("quietcall", scene(step("WHISPER"), step("VANISH")));
+        var result = CustomSceneCatalog.parse(definitions, warnings::add);
+        assertEquals(1, result.size());
+        assertEquals(1, warnings.size());
+        assertTrue(warnings.get(0).contains("duplicate"));
+    }
+
+    @Test
+    void customSceneWeightsMatchSceneIdsCaseInsensitively() {
+        var warnings = new ArrayList<String>();
+        var weights = CustomSceneCatalog.parseWeights(
+                Map.of("Weighted_Scene", Map.of("weight", 7)),
+                java.util.Set.of("weighted_scene"), warnings::add);
+        assertEquals(7, weights.get("weighted_scene"));
+        assertTrue(warnings.isEmpty());
+    }
+
+    @Test
     void enforcesSceneAndStepLimits() {
         var warnings = new ArrayList<String>();
         var manySteps = new java.util.ArrayList<Map<String, Object>>();
