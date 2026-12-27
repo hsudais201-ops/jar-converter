@@ -16,6 +16,9 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Stalking resumes after the short orbit completes or a safe orbit route is unavailable. If no cover is found while watched, the original bounded retreat remains the fallback.
 - Retreat uses the same obstruction guard. A blocked retreat no longer consumes one of the three retreat attempts. This is geometric look detection, not AI perception; persistent cover-seeking is now available during watched stalking, using bounded local cover candidates.
 - Stalk movement now varies its preferred distance inside the established 2.1–3.6 block band: it stays closer when the target is stationary, widens the gap while the target moves, and keeps more distance immediately after being discovered. Corrections use bounded, obstruction-checked steps.
+- When the player moves toward the phantom's last known hiding area, the phantom attempts an immediate bounded retreat instead of waiting for the player to regain direct sight.
+- While already in its preferred distance band, the phantom sometimes pauses for a short, variable interval rather than continuously adjusting position. Pause chances are lower while the player is moving; each stalk session has its own seed, and pause state is cleared when stalking stops or changes worlds.
+- Pause settings: `phantom.stalk-pause-chance-percent` defaults to 14, `phantom.moving-pause-chance-percent` defaults to 5, and `phantom.max-stalk-pause-updates` defaults to 3. Each update is 10 ticks (0.5 seconds); all values are bounded internally.
 - Proxies are named ArmorStands, not real player NPCs and have no player skin.
 
 ## Reactive stalking and reveal behaviour (1.5.0)
