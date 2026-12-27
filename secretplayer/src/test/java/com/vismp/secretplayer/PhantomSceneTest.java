@@ -76,6 +76,15 @@ class PhantomSceneTest {
     }
 
     @Test
+    void whisperSceneUsesAQuietSoundBeatBeforeVanishing() {
+        PhantomScene scene = PhantomScene.builtIns().get("whisper");
+        assertNotNull(scene);
+        assertEquals(PhantomScene.Action.WHISPER, scene.steps().get(2).action());
+        assertEquals(PhantomScene.Action.WAIT, scene.steps().get(3).action());
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(4).action());
+    }
+
+    @Test
     void everyBuiltInSceneEndsWithVanishAndHasValidStepCount() {
         assertTrue(PhantomScene.builtIns().size() >= 5);
         PhantomScene.builtIns().values().forEach(scene -> {
