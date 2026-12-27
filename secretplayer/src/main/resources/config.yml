@@ -81,9 +81,6 @@ autopilot:
   # Chance to choose one validated custom scene instead of the context-matched built-in (0–50).
   custom-scene-chance-percent: 15
   familiarity-decay-minutes: 10
-tab-list:
-  enabled: true
-  display-name-prefix: ""
 
 # Fake player-info entries are optional and require ProtocolLib.
 tab-list:
