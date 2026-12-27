@@ -17,3 +17,6 @@ permissions:
   secretplayer.admin:
     description: Manage SecretPlayer phantoms.
     default: op
+  secretplayer.autopilot-opt-out:
+    description: Exclude yourself from automatic SecretPlayer horror events.
+    default: false
