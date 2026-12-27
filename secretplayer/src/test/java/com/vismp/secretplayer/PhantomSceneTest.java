@@ -95,6 +95,18 @@ class PhantomSceneTest {
     }
 
     @Test
+    void blackoutSceneUsesOnlyShortBoundedScreenEffectAndEndsCleanly() {
+        PhantomScene scene = PhantomScene.builtIns().get("blackout");
+        assertNotNull(scene);
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.BLINDNESS_PULSE));
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.AMBIENT_SOUND));
+        assertEquals("LOOK BEHIND YOU", scene.steps().stream()
+                .filter(step -> step.action() == PhantomScene.Action.SHOW_TITLE)
+                .findFirst().orElseThrow().text());
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(scene.steps().size() - 1).action());
+    }
+
+    @Test
     void everyBuiltInSceneEndsWithVanishAndHasValidStepCount() {
         assertTrue(PhantomScene.builtIns().size() >= 5);
         PhantomScene.builtIns().values().forEach(scene -> {
