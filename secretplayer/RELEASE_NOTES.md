@@ -11,7 +11,7 @@
 ## Included
 - Persistent phantom identities and ProtocolLib-backed fake Tab entries.
 - Opt-in automatic horror events with activity, environment, weather, time, isolation, and familiarity-aware scene selection.
-- Nine built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
+- Ten built-in scenes, including `distant_echo` with target-only ash particles, cave ambience, and an action-bar message.
 - Configurable custom scene catalog with strict validation, bounded scene/step counts, reload support, weighted Autopilot selection, and recent-scene avoidance.
 - Autopilot safety controls: exact disabled-world list and per-player opt-out permission.
 - Configurable phantom mannequin equipment and subtle animated idle motion, with safe task cleanup.
