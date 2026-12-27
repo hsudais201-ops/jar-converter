@@ -195,8 +195,14 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     }
     private void loadCustomScenes() {
         var section = getConfig().getConfigurationSection("scenes.custom");
-        customScenes = CustomSceneCatalog.parse(section == null ? Map.of() : section.getValues(false),
-                message -> getLogger().warning(message));
+        Map<String, Object> definitions = new java.util.LinkedHashMap<>();
+        if (section != null) {
+            for (String id : section.getKeys(false)) {
+                var definition = section.getConfigurationSection(id);
+                definitions.put(id, definition == null ? null : definition.getValues(false));
+            }
+        }
+        customScenes = CustomSceneCatalog.parse(definitions, message -> getLogger().warning(message));
         getLogger().info("Loaded " + customScenes.size() + " custom scene(s).");
     }
 
