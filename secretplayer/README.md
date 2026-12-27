@@ -28,6 +28,13 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - `phantom.distant-watch-enabled` defaults to `true`; set it to `false` to disable only the distant hold behaviour while keeping each phantom's preferred distance and pause personality.
 - Existing close-range correction, line-of-sight retreat, cover seeking, orbiting, and chunk-safety checks remain in place. The feature does not load chunks, alter blocks, or perform pathfinding.
 
+## Encounter abandonment and alternate hiding (1.5.2)
+- Each separate direct discovery during one stalk command is counted once; continuous staring does not rapidly increase the count.
+- After the configured discovery threshold (default 3), the phantom disappears and abandons the immediate encounter. Its return timer advances only while the target is no longer watching.
+- After a deterministic 8–16 second delay by default, the phantom searches a bounded ring around the target for a safe, concealed position. It rejects unloaded chunks, unsafe floor/feet/head space, visible positions, and its six most recently used cover destinations.
+- If no valid alternate hiding position exists, it stays hidden and retries on a later stalking update rather than forcing an unsafe teleport. Once a valid location is found, it relocates and resumes stalking.
+- phantom.encounter-abandonment-enabled defaults to true; phantom.abandon-after-discoveries defaults to 3; phantom.abandon-min-seconds and phantom.abandon-max-seconds default to 8 and 16. All settings are bounded internally.
+- Discovery counts and return timers are scoped to the active stalk command and cleared on stop, target lifecycle cleanup, world change, or plugin shutdown. No blocks are changed and no chunks are loaded.
 ## Reactive stalking and reveal behaviour (1.5.0)
 - A stalking phantom now hides immediately when directly watched, but waits for consecutive look-away samples before reappearing. A renewed look resets the reveal window, preventing rapid flicker at the edge of the look cone.
 - The stalker samples the target's horizontal movement. If the target is moving toward the phantom while within the configured proactive distance, the phantom retreats by a bounded, obstruction-checked step before the player reaches it. Existing distance-band correction and watched retreat remain active.
