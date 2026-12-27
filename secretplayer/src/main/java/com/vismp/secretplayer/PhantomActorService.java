@@ -556,10 +556,19 @@ public final class PhantomActorService {
         if(!actor.teleport(chosen))return false;
         rememberPeekPosition(phantom,chosen);
         face(actor,target.getLocation());
-        BukkitTask task=Bukkit.getScheduler().runTaskLater(plugin,()->{
-            if(actor.isValid()&&actor.getWorld()==origin.getWorld()&&safePeekSpot(origin))actor.teleport(origin);
-        },30L);
-        tasks.put(key(phantom),task);
+        String actorKey = key(phantom);
+        activeTargets.track(phantom, target.getUniqueId());
+        BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
+            tasks.remove(actorKey);
+            activeTargets.clear(phantom);
+            if (target.isOnline() && actor.isValid()
+                    && actor.getWorld() == origin.getWorld() && safePeekSpot(origin)) {
+                actor.teleport(origin);
+            } else {
+                remove(phantom);
+            }
+        }, 30L);
+        tasks.put(actorKey, task);
         return true;
     }
 
@@ -879,14 +888,32 @@ public final class PhantomActorService {
         sharedEncounterMemory.remove(targetId);
         Set<String> assigned = TargetLifecyclePolicy.collectAssigned(
                 activeTargets.matching(targetId), sceneTargets.matching(targetId));
-        for (String phantom : assigned) stopTask(phantom);
+        // Target-owned proxies should disappear, not remain stranded where the
+        // player disconnected, died, or changed worlds.
+        for (String phantom : assigned) remove(phantom);
         return assigned.size();
     }
-    public boolean goTo(String phantom,World world,double x,double y,double z){
-        Location dest=new Location(world,x,y,z);
-        if(y<world.getMinHeight()||y>=world.getMaxHeight()||!world.getWorldBorder().isInside(dest))return false;
-        if(!dest.getChunk().isLoaded())dest.getChunk().load();
-        stopTask(phantom);ensureActor(phantom,dest).teleport(dest);return true;
+    public boolean goTo(String phantom, World world, double x, double y, double z) {
+        if (world == null) return false;
+        Location destination = new Location(world, x, y, z);
+        boolean chunkLoaded = world.isChunkLoaded(destination.getBlockX() >> 4,
+                destination.getBlockZ() >> 4);
+        boolean insideBorder = world.getWorldBorder().isInside(destination);
+        boolean safePosition = chunkLoaded && safeMovementSpot(destination);
+        if (!PhantomGotoPolicy.isAllowed(x, y, z, world.getMinHeight(), world.getMaxHeight(),
+                insideBorder, chunkLoaded, safePosition)) {
+            return false;
+        }
+
+        // Validate before cancelling the current behaviour. An invalid destination
+        // must not load/generate a chunk or interrupt a working phantom.
+        stopTask(phantom);
+        ArmorStand actor = ensureActor(phantom, destination);
+        if (!actor.teleport(destination)) {
+            remove(phantom);
+            return false;
+        }
+        return true;
     }
     public boolean hold(String phantom,Material material,Location spawnAt){
         if (material == null || !material.isItem() || spawnAt == null
