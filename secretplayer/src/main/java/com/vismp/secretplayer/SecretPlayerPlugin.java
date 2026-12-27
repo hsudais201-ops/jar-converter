@@ -25,6 +25,7 @@ import java.util.Set;
 
 public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomRegistry registry;
+    private PhantomClientEntityRegistry clientEntities;
     private PhantomTabService tabService;
     private PhantomActorService actors;
     private HorrorEventService horrorEvents;
@@ -39,6 +40,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         loadState();
+        clientEntities = new PhantomClientEntityRegistry();
         cleanupStaleDynamicCommands();
         loadCustomScenes();
         actors = new PhantomActorService(this);
@@ -123,6 +125,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         }
         if (horrorEvents != null) horrorEvents.stop();
         if (actors != null) actors.shutdown();
+        if (clientEntities != null) clientEntities.clear();
         saveState();
     }
 
@@ -139,6 +142,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             if (tabService != null) tabService.hideFromAll(joinedName);
             unregisterDynamicCommand(joinedName);
             if (actors != null) actors.remove(joinedName);
+            releaseClientEntityMappings(joinedName);
             Bukkit.broadcastMessage("§e" + joinedName + " left the game");
         }
         saveState();
@@ -172,6 +176,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         unregisterDynamicCommand(name);
         registry.remove(name);
         if (actors != null) actors.remove(name);
+        releaseClientEntityMappings(name);
         saveState();
         Bukkit.broadcastMessage("§e" + name + " left the game");
         return true;
@@ -182,6 +187,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             if (tabService != null) tabService.hideFromAll(name);
             unregisterDynamicCommand(name);
             if (actors != null) actors.remove(name);
+            releaseClientEntityMappings(name);
             Bukkit.broadcastMessage("§e" + name + " left the game");
         }
         registry.removeAll();
@@ -210,7 +216,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (actors != null) actors.stopTarget(event.getEntity().getUniqueId());
     }
 
+    private void releaseClientEntityMappings(String phantomName) {
+        if (clientEntities == null) return;
+        clientEntities.untrackPhantom(PhantomTabService.phantomUuid(phantomName));
+    }
+
     public PhantomRegistry registry() { return registry; }
+    public PhantomClientEntityRegistry clientEntities() { return clientEntities; }
     public PhantomActorService actors() { return actors; }
     public PlayerActivityTracker activityTracker() { return activityTracker; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
