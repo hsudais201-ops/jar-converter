@@ -48,7 +48,7 @@ final class BoundedPathfinder {
                     if (diagonal && (!walkable.test(new Node(current.node().x() + dx,
                             current.node().y(), current.node().z()))
                             || !walkable.test(new Node(current.node().x(),
-                            current.node().y(), current.node().z() + dz))) continue;
+                            current.node().y(), current.node().z() + dz)))) continue;
                     double candidate = current.g() + Math.sqrt(dx * dx + dz * dz + 2.0 * dy * dy);
                     if (candidate >= costs.getOrDefault(next, Double.POSITIVE_INFINITY)) continue;
                     costs.put(next, candidate); parent.put(next, current.node());
