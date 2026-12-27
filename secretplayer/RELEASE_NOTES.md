@@ -1,3 +1,14 @@
+# SecretPlayer 1.9.1
+
+## Scene validation and metadata
+- Reject case-insensitive duplicate custom scene IDs instead of silently overwriting the earlier accepted scene.
+- Resolve custom-scene weights case-insensitively so weight settings work for mixed-case YAML keys.
+- Reject early VANISH steps and scene text containing line breaks/control characters.
+- Removed the unused VisSMP soft dependency declaration because direct VisSMP API integration is not implemented in this release.
+- Added regression tests for each validation case.
+
+---
+
 # SecretPlayer 1.9.0
 
 ## Safe lifecycle and spawn handling
