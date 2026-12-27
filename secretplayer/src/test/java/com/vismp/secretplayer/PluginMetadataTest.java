@@ -47,6 +47,15 @@ class PluginMetadataTest {
     }
 
     @Test
+    void readmeBuildAndInstallInstructionsMatchReleaseArtifact() throws IOException {
+        String readme = Files.readString(Path.of("README.md"));
+        assertTrue(readme.contains("target/SecretPlayer-1.9.6.jar"));
+        assertTrue(readme.contains("SecretPlayer-1.9.6.jar"));
+        assertFalse(readme.contains("SecretPlayer-1.9.4.jar"),
+                "README must not direct users to install an obsolete release artifact");
+    }
+
+    @Test
     void defaultConfigDeclaresTabListSectionExactlyOnce() throws IOException {
         String config = resource("config.yml");
         long declarations = config.lines().filter(line -> line.matches("^tab-list\\s*:$")).count();
