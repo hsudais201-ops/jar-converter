@@ -5,6 +5,8 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 
 ## Implemented
 
+- **Bounded local A* navigation (1.8.6):** when direct movement and short detours are blocked, phantoms run a deterministic search over an 8-block local radius with a 160-node expansion budget. Diagonal corner cutting is rejected. Candidate feet/head/floor, hazards, border, loaded chunks, and movement edges are checked before each short movement step. The planner never loads chunks, changes blocks, or teleports through obstacles; if no safe route is found, movement pauses.
+
 ## Additional built-in scene
 - `late_arrival` approaches the target, waits silently for 5 seconds, knocks, waits again, leaves the clue `TOO LATE.`, and vanishes. It is available through the normal `/fake` scene command and tab completion because the command catalog is generated from the built-in scene definitions.
 - `whisper` and `footsteps` are sound-focused scenes: the former plays a quiet phantom ambient cue to the target; the latter plays two distant grass-step sounds behind the target before a knock. Their sound cues are staggered during multi-phantom scenes.
