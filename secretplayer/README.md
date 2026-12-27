@@ -8,7 +8,7 @@
 
 **Not everyone on the list is real.**
 
-Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. VisSMP integration is optional.
+Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 21**. Direct VisSMP API integration is not implemented yet; the plugin runs independently.
 
 ## Reliability fixes (1.8.9)
 - Target cleanup now cancels both continuous behaviours and scheduled scene sequences on disconnect or death.
@@ -21,6 +21,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - Group follow/stalk/stare commands report the number of phantoms that actually started. Group hold assigns separate nearby positions instead of stacking every mannequin in one block.
 - Active scenes and other phantom behaviours are stopped, and per-target Autopilot/activity memory is cleared, when a target changes worlds.
 - A failed safe-spawn search is reported instead of claiming the phantom started.
+
+## Custom-scene validation hardening (1.9.1)
+- Custom scene IDs are treated case-insensitively; duplicate IDs are rejected rather than silently replacing an existing definition.
+- Custom-scene weights are found case-insensitively, matching the normalized scene ID.
+- Scene sequences cannot contain an early VANISH followed by more actions, and scene text cannot contain line breaks/control characters.
+- The plugin no longer declares an unused VisSMP soft dependency; no VisSMP API integration is currently shipped.
 
 ## Implemented
 
