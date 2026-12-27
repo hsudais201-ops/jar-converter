@@ -112,7 +112,7 @@ public final class PhantomActorService {
         }
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
             String actorKey=key(phantom);
-            if(!target.isOnline()||!actor.isValid()){remove(phantom);return;}
+            if(TargetLifecyclePolicy.shouldRemoveProxy(target.isOnline(),actor.isValid())){remove(phantom);return;}
             Location targetLocation=target.getLocation();
             Location previousTargetLocation=previousTargetLocations.put(actorKey, targetLocation.clone());
             if(stalking)recordPlayerSearchDirection(actorKey,targetLocation.getDirection());
@@ -624,7 +624,7 @@ public final class PhantomActorService {
         face(actor,target.getLocation());
         activeTargets.track(phantom,target.getUniqueId());
         BukkitTask task=Bukkit.getScheduler().runTaskTimer(plugin,()->{
-            if(!target.isOnline()||!actor.isValid()||actor.getWorld()!=target.getWorld()){remove(phantom);return;}
+            if(TargetLifecyclePolicy.shouldRemoveProxy(target.isOnline(),actor.isValid())||actor.getWorld()!=target.getWorld()){remove(phantom);return;}
             face(actor,target.getLocation());
         },1L,5L);
         tasks.put(key(phantom),task);return true;
