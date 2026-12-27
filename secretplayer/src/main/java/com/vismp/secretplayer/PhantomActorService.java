@@ -925,8 +925,45 @@ public final class PhantomActorService {
         ArmorStand stand=(ArmorStand)location.getWorld().spawnEntity(location,EntityType.ARMOR_STAND);
         stand.setCustomName("§7"+phantom);stand.setCustomNameVisible(true);stand.setInvulnerable(true);
         stand.setPersistent(false);stand.setSilent(true);stand.setCanPickupItems(false);stand.setCollidable(false);
-        stand.setArms(true);stand.setBasePlate(false);actors.put(k,stand);return stand;
+        stand.setArms(true);stand.setBasePlate(false);applyAppearance(stand);actors.put(k,stand);return stand;
     }
+
+    private void applyAppearance(ArmorStand stand) {
+        var equipment = stand.getEquipment();
+        if (equipment == null) return;
+        equipment.setHelmet(appearanceArmor("phantom.appearance.helmet", "_HELMET"));
+        equipment.setChestplate(appearanceArmor("phantom.appearance.chestplate", "_CHESTPLATE"));
+        equipment.setLeggings(appearanceArmor("phantom.appearance.leggings", "_LEGGINGS"));
+        equipment.setBoots(appearanceArmor("phantom.appearance.boots", "_BOOTS"));
+        String handName = plugin.getConfig().getString("phantom.appearance.main-hand", "AIR");
+        Material hand = Material.matchMaterial(handName == null ? "AIR" : handName.trim());
+        if (hand == null || hand.isAir() || !hand.isItem()) hand = Material.AIR;
+        equipment.setItemInMainHand(hand.isAir() ? null : new ItemStack(hand));
+        equipment.setHelmetDropChance(0.0f);
+        equipment.setChestplateDropChance(0.0f);
+        equipment.setLeggingsDropChance(0.0f);
+        equipment.setBootsDropChance(0.0f);
+        equipment.setItemInMainHandDropChance(0.0f);
+        stand.setHeadPose(new org.bukkit.util.EulerAngle(0.08, 0.0, 0.0));
+        stand.setBodyPose(new org.bukkit.util.EulerAngle(0.0, 0.0, 0.035));
+        stand.setRightArmPose(new org.bukkit.util.EulerAngle(-0.15, 0.0, -0.12));
+        stand.setLeftArmPose(new org.bukkit.util.EulerAngle(-0.15, 0.0, 0.12));
+    }
+
+    private ItemStack appearanceArmor(String path, String requiredSuffix) {
+        String configured = plugin.getConfig().getString(path, "AIR");
+        Material material = Material.matchMaterial(configured == null ? "AIR" : configured.trim());
+        if (material == null || !material.isItem() || !material.name().endsWith(requiredSuffix)) {
+            return null;
+        }
+        ItemStack item = new ItemStack(material);
+        if (item.getItemMeta() instanceof org.bukkit.inventory.meta.LeatherArmorMeta leather) {
+            leather.setColor(org.bukkit.Color.fromRGB(24, 24, 29));
+            item.setItemMeta(leather);
+        }
+        return item;
+    }
+
     private static void setActorVisible(ArmorStand actor,boolean visible){
         actor.setVisible(visible);
         actor.setCustomNameVisible(visible);
