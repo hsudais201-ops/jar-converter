@@ -1,3 +1,13 @@
+# SecretPlayer 1.9.3
+
+## Runtime guard fixes
+- Follow and stare safety tasks now remove invalid proxies rather than only cancelling their scheduler, closing a stale-entity edge case between lifecycle events.
+- Cross-world relocation now checks both safe-position validation and the actual teleport result; failed relocation removes the proxy.
+- Hold and stare validate their safe spawn before cancelling the existing behaviour, so rejected actions no longer interrupt a running phantom.
+- Added regression coverage for the target/proxy invalidation policy and updated release metadata and test checklist.
+
+---
+
 # SecretPlayer 1.9.2
 
 ## Runtime and lifecycle bug fixes
