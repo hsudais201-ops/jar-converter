@@ -157,18 +157,18 @@ public record PhantomScene(String id, List<Step> steps) {
                 new Step(Action.WAIT, 30, null),
                 new Step(Action.VANISH, 20, null)
         ));
-        return Map.of(
-                visitor.id(), visitor,
-                knocker.id(), knocker,
-                watcher.id(), watcher,
-                doorstep.id(), doorstep,
-                visitorTwice.id(), visitorTwice,
-                lateArrival.id(), lateArrival,
-                whisper.id(), whisper,
-                footsteps.id(), footsteps,
-                distantEcho.id(), distantEcho,
-                windowTap.id(), windowTap,
-                blackout.id(), blackout
+        return Map.ofEntries(
+                Map.entry(visitor.id(), visitor),
+                Map.entry(knocker.id(), knocker),
+                Map.entry(watcher.id(), watcher),
+                Map.entry(doorstep.id(), doorstep),
+                Map.entry(visitorTwice.id(), visitorTwice),
+                Map.entry(lateArrival.id(), lateArrival),
+                Map.entry(whisper.id(), whisper),
+                Map.entry(footsteps.id(), footsteps),
+                Map.entry(distantEcho.id(), distantEcho),
+                Map.entry(windowTap.id(), windowTap),
+                Map.entry(blackout.id(), blackout)
         );
     }
 }
