@@ -31,7 +31,7 @@ class CustomSceneCatalogTest {
                 "visitor", scene(step("VANISH")),
                 "bad_scene", scene(step("EXPLODE"), step("VANISH")),
                 "valid_scene", scene(step("VANISH"))), warnings::add);
-        assertEquals(Map.of("valid_scene"), result.keySet());
+        assertEquals(java.util.Set.of("valid_scene"), result.keySet());
         assertEquals(2, warnings.size());
     }
 
