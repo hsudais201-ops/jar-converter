@@ -66,6 +66,16 @@ class PhantomSceneTest {
     }
 
     @Test
+    void lateArrivalSceneUsesAQuietDelayBeforeTheKnockAndLeavesAClue() {
+        PhantomScene scene = PhantomScene.builtIns().get("late_arrival");
+        assertNotNull(scene);
+        assertEquals(100, scene.steps().get(1).delayTicks());
+        assertEquals(PhantomScene.Action.KNOCK, scene.steps().get(2).action());
+        assertEquals("TOO LATE.", scene.steps().get(4).text());
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(5).action());
+    }
+
+    @Test
     void everyBuiltInSceneEndsWithVanishAndHasValidStepCount() {
         assertTrue(PhantomScene.builtIns().size() >= 5);
         PhantomScene.builtIns().values().forEach(scene -> {
