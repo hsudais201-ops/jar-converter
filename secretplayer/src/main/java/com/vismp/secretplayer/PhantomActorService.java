@@ -914,27 +914,30 @@ public final class PhantomActorService {
         }
         // If short detours cannot progress, try a small, deterministic A* search.
         // Every node and edge is validated against the live world without loading chunks.
-        BoundedPathfinder.Node start = new BoundedPathfinder.Node(current.getBlockX(), current.getBlockZ());
-        BoundedPathfinder.Node goal = new BoundedPathfinder.Node(destination.getBlockX(), destination.getBlockZ());
-        var route = BoundedPathfinder.nextStep(start, goal, 8, 160,
-                node -> {
-                    Location candidate = current.clone().set(node.x() + 0.5, current.getY(), node.z() + 0.5);
-                    return safeMovementSpot(candidate);
-                },
+        BoundedPathfinder.Node start = new BoundedPathfinder.Node(current.getBlockX(),
+                current.getBlockY(), current.getBlockZ());
+        BoundedPathfinder.Node goal = new BoundedPathfinder.Node(destination.getBlockX(),
+                destination.getBlockY(), destination.getBlockZ());
+        var route = BoundedPathfinder.nextStep(start, goal, 8, 2, 200,
+                node -> safeMovementSpot(current.clone().set(node.x() + 0.5,
+                        node.y() + 0.01, node.z() + 0.5)),
                 (from, to) -> {
-                    Location a = current.clone().set(from.x() + 0.5, current.getY(), from.z() + 0.5);
-                    Location b = current.clone().set(to.x() + 0.5, current.getY(), to.z() + 0.5);
-                    return !pathBlocked(a, b);
+                    Location a = current.clone().set(from.x() + 0.5, from.y() + 0.01, from.z() + 0.5);
+                    Location b = current.clone().set(to.x() + 0.5, to.y() + 0.01, to.z() + 0.5);
+                    return !pathBlocked(a, b, to.y() > from.y());
                 });
         if (route.isPresent()) {
-            Location waypoint = current.clone().set(route.get().x() + 0.5, current.getY(), route.get().z() + 0.5);
+            Location waypoint = current.clone().set(route.get().x() + 0.5,
+                    route.get().y() + 0.01, route.get().z() + 0.5);
             PhantomMovement.Step routed = PhantomMovement.step(current.getX(), current.getY(), current.getZ(),
                     waypoint.getX(), waypoint.getY(), waypoint.getZ(), maxStep);
             Location nextRouteStep = current.clone().set(routed.x(), routed.y(), routed.z());
             double routeX = nextRouteStep.getX() - current.getX(), routeZ = nextRouteStep.getZ() - current.getZ();
             if (Math.hypot(routeX, routeZ) > 1.0E-6) nextRouteStep.setYaw(
                     PhantomMovement.smoothYaw(current.getYaw(), PhantomMovement.yawToward(routeX, routeZ), 28.0f));
-            if (safeMovementSpot(nextRouteStep) && !pathBlocked(current, nextRouteStep)
+            if (safeMovementSpot(nextRouteStep)
+                    && !pathBlocked(current, nextRouteStep,
+                    nextRouteStep.getBlockY() > current.getBlockY())
                     && actor.teleport(nextRouteStep)) return true;
         }
         return false;
@@ -975,12 +978,19 @@ public final class PhantomActorService {
         return true;
     }
 
-    private static boolean pathBlocked(Location from,Location to){
+    private static boolean pathBlocked(Location from, Location to) {
+        return pathBlocked(from, to, false);
+    }
+
+    private static boolean pathBlocked(Location from, Location to, boolean allowStepRise) {
         Vector delta=to.toVector().subtract(from.toVector());double distance=delta.length();
         if(distance<1.0E-6)return false;
         if(!lineChunksLoaded(from,to))return true;
         Vector direction=delta.multiply(1.0/distance);World world=from.getWorld();
         for(double height:new double[]{0.45,1.45}){
+            // A one-block rise may intersect the lower ray at the stair/block lip;
+            // head-height clearance remains mandatory.
+            if (allowStepRise && height < 1.0) continue;
             RayTraceResult hit=world.rayTraceBlocks(from.clone().add(0,height,0),direction,distance,FluidCollisionMode.ALWAYS,true);
             if(hit!=null&&hit.getHitBlock()!=null)return true;
         }
