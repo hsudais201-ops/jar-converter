@@ -196,4 +196,12 @@ class PhantomSceneTest {
         assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.GLASS_TAP));
         assertEquals(PhantomScene.Action.VANISH, scene.steps().get(scene.steps().size() - 1).action());
     }
+
+    @Test
+    void handleTurnSceneUsesSoundOnlyDoorInteraction() {
+        PhantomScene scene = PhantomScene.builtIns().get("handle_turn");
+        assertNotNull(scene);
+        assertTrue(scene.steps().stream().anyMatch(step -> step.action() == PhantomScene.Action.DOOR_CREAK));
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(scene.steps().size() - 1).action());
+    }
 }
