@@ -145,7 +145,7 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.8.1.jar`
+Output: `target/SecretPlayer-1.9.0.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
@@ -166,14 +166,14 @@ Output: `target/SecretPlayer-1.8.1.jar`
     /<phantom> peek <player>
     /<phantom> goto <x> <y> <z>
     /<phantom> hold <item>
-    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|random>
+    /<phantom> scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|blackout|random>
     /<phantom> stop
     /all follow <player>
     /all stalk <player>
     /all stare <player>
     /all peek <player>
     /all hold <item>
-    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|random>
+    /all scene <visitor|knocker|watcher|doorstep|visitor_twice|late_arrival|whisper|footsteps|distant_echo|window_tap|blackout|random>
     /all goto <x> <y> <z>
     /all stop
     /calm
