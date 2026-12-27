@@ -55,6 +55,7 @@ public final class PhantomActorService {
     private final Map<String,java.util.LinkedHashSet<Integer>> recentSearchDirections=new HashMap<>();
     private final Map<String,Integer> lastSearchSector=new HashMap<>();
     private final Map<String,PhantomCoordinationPolicy.Assignment> coordinationAssignments=new HashMap<>();
+    private final Map<String,Integer> sceneRanks=new HashMap<>();
     private final Map<String,Long> stalkPauseSeeds=new HashMap<>();
     private final Map<String,java.util.LinkedHashSet<String>> recentPeekPositions=new HashMap<>();
     private final Map<String,Location> coverDestinations=new HashMap<>();
@@ -63,6 +64,7 @@ public final class PhantomActorService {
     private final Map<String,BukkitTask> sceneSignTasks=new HashMap<>();
     private final NamespacedKey sceneSignKey;
     private final StalkTargetRegistry stalkTargets=new StalkTargetRegistry();
+    private final PhantomTargetRegistry sceneTargets=new PhantomTargetRegistry();
     private final PhantomTargetRegistry activeTargets=new PhantomTargetRegistry();
 
     public PhantomActorService(JavaPlugin plugin){this.plugin=plugin;this.sceneSignKey=new NamespacedKey(plugin,"temporary-scene-sign");}
@@ -533,28 +535,39 @@ public final class PhantomActorService {
     public boolean playScene(String phantom, Player target, PhantomScene scene) {
         if (target == null || !target.isOnline() || scene == null || !plugin.isEnabled()) return false;
         stopTask(phantom);
-        activeTargets.track(phantom, target.getUniqueId());
+        sceneTargets.track(phantom, target.getUniqueId());
+        Set<String> peers=sceneTargets.matching(target.getUniqueId());
+        for(String peer:peers)sceneRanks.put(peer,
+                PhantomCoordinationPolicy.assign(peers,peer).rank());
         runSceneStep(phantom, target, scene, 0);
         return true;
     }
 
     private void runSceneStep(String phantom, Player target, PhantomScene scene, int index) {
         if (index >= scene.steps().size()) {
-            activeTargets.clear(phantom);
+            sceneTargets.clear(phantom);
+            sceneRanks.remove(key(phantom));
             sceneTasks.remove(key(phantom));
             return;
         }
         PhantomScene.Step step = scene.steps().get(index);
         BukkitTask task = Bukkit.getScheduler().runTaskLater(plugin, () -> {
             sceneTasks.remove(key(phantom));
-            if (!target.isOnline() || !plugin.isEnabled() || !activeTargets.matching(target.getUniqueId()).contains(key(phantom))) {
+            if (!target.isOnline() || !plugin.isEnabled() || !sceneTargets.matching(target.getUniqueId()).contains(key(phantom))) {
                 stopTask(phantom);
                 return;
             }
             switch (step.action()) {
                 case APPROACH_TARGET -> {
-                    Location destination = target.getLocation().clone()
-                            .subtract(target.getLocation().getDirection().clone().setY(0).normalize().multiply(2.5));
+                    Location targetLocation=target.getLocation();
+                    Vector direction=targetLocation.getDirection().clone().setY(0).normalize();
+                    if(direction.lengthSquared()<1.0E-6)direction=new Vector(0,0,1);
+                    Location destination=targetLocation.clone().subtract(direction.multiply(2.5));
+                    int rank=sceneRanks.getOrDefault(key(phantom),0);
+                    int count=Math.max(1,sceneTargets.matching(target.getUniqueId()).size());
+                    Vector lateral=new Vector(-direction.getZ(),0,direction.getX());
+                    if(lateral.lengthSquared()>1.0E-6)destination.add(lateral.normalize().multiply(
+                            PhantomChoreographyPolicy.approachLaneOffset(rank,count)));
                     if (!safeMovementSpot(destination)) {
                         stopTask(phantom);
                         return;
@@ -589,15 +602,18 @@ public final class PhantomActorService {
                 case VANISH -> {
                     ArmorStand actor = actors.remove(key(phantom));
                     if (actor != null && actor.isValid()) actor.remove();
-                    activeTargets.clear(phantom);
+                    sceneTargets.clear(phantom);
+                    sceneRanks.remove(key(phantom));
                 }
             }
             if (index + 1 < scene.steps().size()) runSceneStep(phantom, target, scene, index + 1);
             else {
-                activeTargets.clear(phantom);
+                sceneTargets.clear(phantom);
+                sceneRanks.remove(key(phantom));
                 sceneTasks.remove(key(phantom));
             }
-        }, step.delayTicks());
+        }, PhantomChoreographyPolicy.boundedDelay(step.delayTicks(),step.action(),
+                sceneRanks.getOrDefault(key(phantom),0)));
         sceneTasks.put(key(phantom), task);
     }
 
@@ -718,7 +734,7 @@ public final class PhantomActorService {
         for(BukkitTask t:sceneTasks.values())t.cancel();sceneTasks.clear();
         for (String phantom : Set.copyOf(sceneSigns.keySet())) cleanupSceneSign(phantom);
         for(BukkitTask t:sceneSignTasks.values())t.cancel();sceneSignTasks.clear();watchedRetreats.clear();lookAwayUpdates.clear();previousTargetLocations.clear();lastSeenActorLocations.clear();orbitSides.clear();stalkPauseUpdates.clear();distantWatchUpdates.clear();stalkUpdateSamples.clear();
-        stalkPauseSeeds.clear();coordinationAssignments.clear();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
+        stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
@@ -810,8 +826,8 @@ public final class PhantomActorService {
         encounterAbandonUpdates.remove(k);discoveryCounts.remove(k);previousTargetLocations.remove(k);
         lastSeenActorLocations.remove(k);orbitSides.remove(k);coverDestinations.remove(k);
         stalkPauseUpdates.remove(k);stalkUpdateSamples.remove(k);stalkPauseSeeds.remove(k);
-        coordinationAssignments.remove(k);
-        stalkTargets.clear(k);activeTargets.clear(k);
+        coordinationAssignments.remove(k);sceneRanks.remove(k);
+        stalkTargets.clear(k);sceneTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
     }
