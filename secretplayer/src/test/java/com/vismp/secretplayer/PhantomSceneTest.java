@@ -85,6 +85,16 @@ class PhantomSceneTest {
     }
 
     @Test
+    void footstepsScenePlacesTwoDistantFootstepsBeforeTheKnock() {
+        PhantomScene scene = PhantomScene.builtIns().get("footsteps");
+        assertNotNull(scene);
+        assertEquals(2, scene.steps().stream()
+                .filter(step -> step.action() == PhantomScene.Action.FOOTSTEP).count());
+        assertEquals(PhantomScene.Action.KNOCK, scene.steps().get(6).action());
+        assertEquals(PhantomScene.Action.VANISH, scene.steps().get(7).action());
+    }
+
+    @Test
     void everyBuiltInSceneEndsWithVanishAndHasValidStepCount() {
         assertTrue(PhantomScene.builtIns().size() >= 5);
         PhantomScene.builtIns().values().forEach(scene -> {
