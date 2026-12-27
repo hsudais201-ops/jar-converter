@@ -1,3 +1,14 @@
+# SecretPlayer 1.9.2
+
+## Runtime and lifecycle bug fixes
+- Made /phantom goto require finite coordinates, safe floor/headroom, world-border clearance, and an already-loaded chunk. It no longer loads or generates chunks and returns the actual teleport result.
+- Target cleanup now removes the target's in-world proxy as well as cancelling its tasks; peek is included in the target registry so disconnect/death/world changes cancel its delayed return.
+- Dynamic /all and per-phantom command objects are tracked and removed from Paper's command map on phantom removal and plugin shutdown. Startup clears stale SecretPlayer dynamic commands from older plugin reloads before checking name collisions.
+- A failed dynamic command registration now rolls back the phantom identity rather than retaining an identity without a command.
+- Added pure goto validation tests and documented live-server regressions for goto, target cleanup, and command reloads.
+
+---
+
 # SecretPlayer 1.9.1
 
 ## Scene validation and metadata
