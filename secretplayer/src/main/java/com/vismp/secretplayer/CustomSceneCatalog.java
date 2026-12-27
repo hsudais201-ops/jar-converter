@@ -29,6 +29,9 @@ public final class CustomSceneCatalog {
                 if (PhantomScene.builtIns().containsKey(id)) {
                     throw new IllegalArgumentException("custom scenes cannot override built-in scene '" + id + "'");
                 }
+                if (accepted.containsKey(id)) {
+                    throw new IllegalArgumentException("duplicate custom scene id '" + id + "' (IDs are case-insensitive)");
+                }
                 if (!(entry.getValue() instanceof Map<?, ?> definition)) {
                     throw new IllegalArgumentException("definition must be a map");
                 }
@@ -83,7 +86,10 @@ public final class CustomSceneCatalog {
                                                      Consumer<String> warning) {
         Map<String, Integer> weights = new LinkedHashMap<>();
         for (String id : acceptedIds) {
-            Object rawDefinition = definitions.get(id);
+            Object rawDefinition = definitions.entrySet().stream()
+                    .filter(entry -> entry.getKey().equalsIgnoreCase(id))
+                    .map(Map.Entry::getValue)
+                    .findFirst().orElse(null);
             int weight = 1;
             if (rawDefinition instanceof Map<?, ?> definition && definition.containsKey("weight")) {
                 Object rawWeight = definition.get("weight");
