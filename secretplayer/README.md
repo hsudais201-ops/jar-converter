@@ -35,6 +35,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - If no valid alternate hiding position exists, it stays hidden and retries on a later stalking update rather than forcing an unsafe teleport. Once a valid location is found, it relocates and resumes stalking.
 - phantom.encounter-abandonment-enabled defaults to true; phantom.abandon-after-discoveries defaults to 3; phantom.abandon-min-seconds and phantom.abandon-max-seconds default to 8 and 16. All settings are bounded internally.
 - Discovery counts and return timers are scoped to the active stalk command and cleared on stop, target lifecycle cleanup, world change, or plugin shutdown. No blocks are changed and no chunks are loaded.
+## Learned cover memory and varied approaches
+- During a direct discovery, the stalker remembers the exposed proxy position and its current cover destination as compromised. If the player later gets a clear view of a chosen cover destination, that location is also marked compromised.
+- Compromised locations are kept in a bounded, per-stalk-session history (maximum eight). New cover and post-abandonment relocation candidates skip both recently used and compromised positions. If every candidate is rejected, the phantom stays hidden and retries safely on a later update.
+- After each separate discovery, the stalker deterministically selects a small angular offset for its next orbit around the last sighting. This varies the approach line while retaining the existing bounded radius, safe-position, loaded-chunk, and obstruction checks.
+- Memory is cleared when stalking stops, the target changes worlds or leaves/dies, or the plugin shuts down. The policy is deterministic and rule-based; it does not inspect player chat, inventory, or private data, and it does not load chunks or modify blocks.
+
 ## Reactive stalking and reveal behaviour (1.5.0)
 - A stalking phantom now hides immediately when directly watched, but waits for consecutive look-away samples before reappearing. A renewed look resets the reveal window, preventing rapid flicker at the edge of the look cone.
 - The stalker samples the target's horizontal movement. If the target is moving toward the phantom while within the configured proactive distance, the phantom retreats by a bounded, obstruction-checked step before the player reaches it. Existing distance-band correction and watched retreat remain active.
