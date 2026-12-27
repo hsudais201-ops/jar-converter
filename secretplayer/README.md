@@ -41,6 +41,12 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - After each separate discovery, the stalker deterministically selects a small angular offset for its next orbit around the last sighting. This varies the approach line while retaining the existing bounded radius, safe-position, loaded-chunk, and obstruction checks.
 - Memory is cleared when stalking stops, the target changes worlds or leaves/dies, or the plugin shuts down. The policy is deterministic and rule-based; it does not inspect player chat, inventory, or private data, and it does not load chunks or modify blocks.
 
+## Shared phantom encounter memory (next stage)
+- Phantoms assigned to the same target share a short-lived, target-scoped record of compass sectors where a phantom was directly exposed.
+- When a focused phantom distracts the player, other group members choose a less recently exposed approach sector, with deterministic role-based tie breaking. This produces more varied group reveals instead of always using the same left/right flank.
+- Memory is bounded to eight sectors and expires after 45 seconds. It is held only in memory, is not written to disk, and is cleared on target disconnect/death, world changes, or plugin shutdown.
+- The policy does not inspect chat, inventory, or private player data. It does not load chunks, modify blocks, or use pathfinding; existing safe movement checks still guard each movement step.
+
 ## Player search-pattern memory
 - During an active stalk session, SecretPlayer samples the target's horizontal facing direction on each 10-tick update and records changes between eight compass sectors. It stores only a bounded recent sequence (up to eight sectors), not a long-term player profile.
 - When the player discovers the phantom and looks away, the next orbit route is selected to favour an approach sector the player has investigated less recently. If all candidate sectors have been checked, the policy favours the least recently checked candidate and uses a deterministic seed to break ties.
