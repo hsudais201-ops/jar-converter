@@ -1,3 +1,13 @@
+# SecretPlayer 1.8.8
+
+## Included
+- Added a validated, stable phantom profile model with deterministic case-insensitive UUID identity.
+- Reused the profile model for ProtocolLib Tab entries so future player-entity packets can share the same identity.
+- Added tests for stable identity, case handling, distinct names, and invalid profile names.
+- This stage adds profile metadata only; phantom bodies remain ArmorStand proxies.
+
+---
+
 # SecretPlayer 1.8.7
 
 ## Included
