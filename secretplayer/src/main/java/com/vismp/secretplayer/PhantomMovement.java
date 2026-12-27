@@ -38,6 +38,35 @@ final class PhantomMovement {
         return current+Math.max(-maxDegrees,Math.min(maxDegrees,target-current));
     }
 
+
+    /**
+     * Produces short horizontal alternatives around an obstruction, ordered by
+     * distance to the destination. The caller must still validate blocks/chunks.
+     */
+    static java.util.List<Step> detourSteps(double fromX, double fromY, double fromZ,
+                                            double toX, double toZ, double maxStep) {
+        if (!Double.isFinite(maxStep) || maxStep <= 0
+                || !Double.isFinite(fromX) || !Double.isFinite(fromY) || !Double.isFinite(fromZ)
+                || !Double.isFinite(toX) || !Double.isFinite(toZ)) {
+            throw new IllegalArgumentException("Detour coordinates must be finite and maxStep positive.");
+        }
+        double dx = toX - fromX, dz = toZ - fromZ;
+        double length = Math.hypot(dx, dz);
+        if (length < 1.0E-9) return java.util.List.of();
+        double ux = dx / length, uz = dz / length;
+        double[] angles = {Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2};
+        java.util.List<Step> choices = new java.util.ArrayList<>();
+        for (double angle : angles) {
+            double rx = ux * Math.cos(angle) - uz * Math.sin(angle);
+            double rz = ux * Math.sin(angle) + uz * Math.cos(angle);
+            double distance = Math.min(maxStep, length);
+            choices.add(new Step(fromX + rx * distance, fromY, fromZ + rz * distance));
+        }
+        choices.sort(java.util.Comparator.comparingDouble(step ->
+                Math.hypot(toX - step.x(), toZ - step.z())));
+        return java.util.List.copyOf(choices);
+    }
+
     static Step step(double fromX, double fromY, double fromZ,
                      double toX, double toY, double toZ, double maxStep) {
         if (!Double.isFinite(maxStep) || maxStep <= 0
