@@ -71,6 +71,26 @@ class PhantomClientEntityRegistryTest {
     }
 
     @Test
+    void clearAndSnapshotReturnsImmutablePerViewerIdsAndEmptiesRegistry() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int viewerAId = registry.track(viewerA, phantomA);
+        int viewerBId = registry.track(viewerB, phantomB);
+
+        var snapshot = registry.clearAndSnapshot();
+
+        assertEquals(java.util.Map.of(
+                viewerA, java.util.Map.of(phantomA, viewerAId),
+                viewerB, java.util.Map.of(phantomB, viewerBId)), snapshot);
+        assertEquals(0, registry.viewerCount());
+        assertThrows(UnsupportedOperationException.class,
+                () -> snapshot.put(UUID.randomUUID(), java.util.Map.of()));
+        assertThrows(UnsupportedOperationException.class,
+                () -> snapshot.get(viewerA).put(phantomB, -100));
+        int next = registry.track(viewerA, phantomA);
+        assertNotEquals(viewerAId, next, "cleared IDs must remain retired");
+    }
+
+    @Test
     void concurrentTrackingNeverAllocatesDuplicateIds() {
         PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
         java.util.Set<Integer> allocated = java.util.concurrent.ConcurrentHashMap.newKeySet();
