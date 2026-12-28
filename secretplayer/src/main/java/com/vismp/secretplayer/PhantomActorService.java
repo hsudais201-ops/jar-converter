@@ -1220,9 +1220,9 @@ public final class PhantomActorService {
         sceneTargets.clear(k);activeTargets.clear(k);
         ArmorStand actor = actors.get(k);
         if (actor != null && actor.isValid()) {
-            java.util.UUID viewerId = actorViewers.remove(actor.getUniqueId());
-            Player viewer = viewerId == null ? null : Bukkit.getPlayer(viewerId);
-            if (viewer != null) viewer.hideEntity(plugin, actor);
+            // Stopping movement restores visibility for the encounter's viewer;
+            // target lifecycle cleanup removes the actor and its viewer binding.
+            setActorVisible(actor, PhantomAwareness.shouldBeVisible(false));
         }
     }
     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
