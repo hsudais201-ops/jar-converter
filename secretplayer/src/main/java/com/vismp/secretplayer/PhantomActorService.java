@@ -918,6 +918,10 @@ public final class PhantomActorService {
         // must not load/generate a chunk or interrupt a working phantom.
         stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, destination);
+        Player nearestViewer = world.getPlayers().stream()
+                .min(java.util.Comparator.comparingDouble(p -> p.getLocation().distanceSquared(destination)))
+                .orElse(null);
+        if (nearestViewer != null) bindActorViewer(actor, nearestViewer);
         if (!actor.teleport(destination)) {
             remove(phantom);
             return false;
