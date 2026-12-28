@@ -59,6 +59,22 @@ class PhantomClientEntityRegistryTest {
     }
 
     @Test
+    void disconnectSnapshotIsImmutableAndDoesNotAffectOtherViewers() {
+        PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
+        int removedId = registry.track(viewerA, phantomA);
+        int retainedId = registry.track(viewerB, phantomA);
+
+        var removed = registry.untrackViewer(viewerA);
+
+        assertEquals(java.util.Map.of(phantomA, removedId), removed);
+        assertThrows(UnsupportedOperationException.class,
+                () -> removed.put(phantomB, -99));
+        assertTrue(registry.untrackViewer(viewerA).isEmpty());
+        assertEquals(retainedId, registry.entityId(viewerB, phantomA).orElseThrow());
+        assertEquals(1, registry.viewerCount());
+    }
+
+    @Test
     void clearRemovesMappingsButKeepsAllocatorMonotonic() {
         PhantomClientEntityRegistry registry = new PhantomClientEntityRegistry();
         int first = registry.track(viewerA, phantomA);
