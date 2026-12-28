@@ -763,7 +763,10 @@ public final class PhantomActorService {
                 }
                 case VANISH -> {
                     ArmorStand actor = actors.remove(key(phantom));
-                    if (actor != null && actor.isValid()) actor.remove();
+                    if (actor != null) {
+                        actorViewers.remove(actor.getUniqueId());
+                        if (actor.isValid()) actor.remove();
+                    }
                     stopIdleAnimation(key(phantom));
                     sceneTargets.clear(phantom);
                     sceneRanks.remove(key(phantom));
@@ -933,6 +936,7 @@ public final class PhantomActorService {
         if (spawn == null) return false;
         stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, spawn);
+        if (nearestTarget != null) bindActorViewer(actor, nearestTarget);
         if (!actor.teleport(spawn)) {
             remove(phantom);
             return false;
@@ -1214,17 +1218,12 @@ public final class PhantomActorService {
                     PhantomCoordinationPolicy.assign(remainingStalkers,peer));
         }
         sceneTargets.clear(k);activeTargets.clear(k);
-        for (ArmorStand actor : actors.values()) {
-            if (actor == null || !actor.isValid()) continue;
-            java.util.UUID viewerId = actorViewers.get(actor.getUniqueId());
-            if (viewerId != null && viewerId.equals(targetId)) {
-                Player viewer = Bukkit.getPlayer(viewerId);
-                if (viewer != null) viewer.hideEntity(plugin, actor);
-                actorViewers.remove(actor.getUniqueId());
-            }
+        ArmorStand actor = actors.get(k);
+        if (actor != null && actor.isValid()) {
+            java.util.UUID viewerId = actorViewers.remove(actor.getUniqueId());
+            Player viewer = viewerId == null ? null : Bukkit.getPlayer(viewerId);
+            if (viewer != null) viewer.hideEntity(plugin, actor);
         }
-        ArmorStand actor=actors.get(k);
-        if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
     }
     private static String key(String value){return value.toLowerCase(Locale.ROOT);}
 }
