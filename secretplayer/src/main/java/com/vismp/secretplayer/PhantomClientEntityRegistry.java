@@ -95,9 +95,22 @@ public final class PhantomClientEntityRegistry {
         return Map.copyOf(removed);
     }
 
+    /**
+     * Removes all viewer mappings and returns an immutable snapshot of the IDs that
+     * a packet transport must destroy for each viewer before discarding its state.
+     * Allocated IDs remain retired and are never recycled.
+     */
+    public synchronized Map<UUID, Map<UUID, Integer>> clearAndSnapshot() {
+        Map<UUID, Map<UUID, Integer>> snapshot = new HashMap<>();
+        entitiesByViewer.forEach((viewerId, entities) ->
+                snapshot.put(viewerId, Map.copyOf(entities)));
+        entitiesByViewer.clear();
+        return Map.copyOf(snapshot);
+    }
+
     /** Removes all viewer mappings without recycling IDs that may still be in client packet queues. */
     public synchronized void clear() {
-        entitiesByViewer.clear();
+        clearAndSnapshot();
     }
 
     public synchronized int trackedCount(UUID viewerId) {
