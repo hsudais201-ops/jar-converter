@@ -40,6 +40,8 @@ public final class PhantomActorService {
     private static final double MAX_STALK_DISTANCE=3.6;
     private final JavaPlugin plugin;
     private final Map<String,ArmorStand> actors=new HashMap<>();
+    // Paper entity visibility is viewer-scoped; only the intended encounter target receives this proxy.
+    private final Map<java.util.UUID, java.util.UUID> actorViewers = new HashMap<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
     private final Map<String,BukkitTask> idleAnimations=new HashMap<>();
@@ -100,6 +102,7 @@ public final class PhantomActorService {
             return false;
         }
         ArmorStand actor = ensureActor(phantom, safeInitial);
+        bindActorViewer(actor, target);
         if (!actor.teleport(safeInitial)) {
             remove(phantom);
             return false;
@@ -553,6 +556,7 @@ public final class PhantomActorService {
         chosen.setX(selected.x());
         chosen.setZ(selected.z());
         final ArmorStand actor=(existing==null||!existing.isValid())?ensureActor(phantom,chosen):existing;
+        bindActorViewer(actor, target);
         if(!actor.teleport(chosen))return false;
         rememberPeekPosition(phantom,chosen);
         face(actor,target.getLocation());
@@ -617,6 +621,7 @@ public final class PhantomActorService {
         if (spawn == null) return false;
         stopTask(phantom);
         ArmorStand actor = ensureActor(phantom, spawn);
+        bindActorViewer(actor, target);
         if (!actor.teleport(spawn)) {
             remove(phantom);
             return false;
@@ -673,6 +678,7 @@ public final class PhantomActorService {
                         return;
                     }
                     ArmorStand actor = ensureActor(phantom, destination);
+                    bindActorViewer(actor, target);
                     actor.teleport(destination);
                     setActorVisible(actor, true);
                     face(actor, target.getLocation());
@@ -935,7 +941,7 @@ public final class PhantomActorService {
         return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null&&a.isValid())a.remove();}
+    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null){actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
@@ -945,7 +951,7 @@ public final class PhantomActorService {
         focusedEncounters.clear();sharedEncounterMemory.clear();
         stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(BukkitTask animation:idleAnimations.values())animation.cancel();idleAnimations.clear();
-        for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();
+        for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();actorViewers.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
         return Math.max(minimum, Math.min(maximum, plugin.getConfig().getInt(path, fallback)));
@@ -1088,6 +1094,9 @@ public final class PhantomActorService {
         ArmorStand stand=(ArmorStand)location.getWorld().spawnEntity(location,EntityType.ARMOR_STAND);
         stand.setCustomName("§7"+phantom);stand.setCustomNameVisible(true);stand.setInvulnerable(true);
         stand.setPersistent(false);stand.setSilent(true);stand.setCanPickupItems(false);stand.setCollidable(false);
+        // Paper's per-viewer visibility prevents other players from seeing a proxy
+        // intended for a single horror encounter. The target is explicitly shown below.
+        stand.setVisibleByDefault(false);
         stand.setArms(true);stand.setBasePlate(false);applyAppearance(stand);actors.put(k,stand);startIdleAnimation(k,stand);return stand;
     }
 
@@ -1158,9 +1167,31 @@ public final class PhantomActorService {
         return item;
     }
 
-    private static void setActorVisible(ArmorStand actor,boolean visible){
-        actor.setVisible(visible);
-        actor.setCustomNameVisible(visible);
+    private void bindActorViewer(ArmorStand actor, Player viewer) {
+        if (actor == null || viewer == null || !viewer.isOnline()) return;
+        actor.setVisible(true);
+        actor.setCustomNameVisible(true);
+        java.util.UUID previous = actorViewers.put(actor.getUniqueId(), viewer.getUniqueId());
+        if (previous != null && !previous.equals(viewer.getUniqueId())) {
+            Player oldViewer = Bukkit.getPlayer(previous);
+            if (oldViewer != null) oldViewer.hideEntity(plugin, actor);
+        }
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            if (!online.getUniqueId().equals(viewer.getUniqueId())) online.hideEntity(plugin, actor);
+        }
+        viewer.showEntity(plugin, actor);
+    }
+
+    private void setActorVisible(ArmorStand actor, boolean visible) {
+        if (actor == null || !actor.isValid()) return;
+        actor.setVisible(true);
+        actor.setCustomNameVisible(true);
+        java.util.UUID viewerId = actorViewers.get(actor.getUniqueId());
+        if (viewerId == null) return;
+        Player viewer = Bukkit.getPlayer(viewerId);
+        if (viewer == null || !viewer.isOnline()) return;
+        if (visible) viewer.showEntity(plugin, actor);
+        else viewer.hideEntity(plugin, actor);
     }
     private void stopTask(String phantom){
         cleanupSceneSign(phantom);
@@ -1183,6 +1214,15 @@ public final class PhantomActorService {
                     PhantomCoordinationPolicy.assign(remainingStalkers,peer));
         }
         sceneTargets.clear(k);activeTargets.clear(k);
+        for (ArmorStand actor : actors.values()) {
+            if (actor == null || !actor.isValid()) continue;
+            java.util.UUID viewerId = actorViewers.get(actor.getUniqueId());
+            if (viewerId != null && viewerId.equals(targetId)) {
+                Player viewer = Bukkit.getPlayer(viewerId);
+                if (viewer != null) viewer.hideEntity(plugin, actor);
+                actorViewers.remove(actor.getUniqueId());
+            }
+        }
         ArmorStand actor=actors.get(k);
         if(actor!=null&&actor.isValid())setActorVisible(actor,PhantomAwareness.shouldBeVisible(false));
     }
