@@ -196,6 +196,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        releaseViewerClientEntityMappings(event.getPlayer());
         if (horrorEvents != null) horrorEvents.forget(event.getPlayer());
         if (activityTracker != null) activityTracker.forget(event.getPlayer());
         if (actors != null) actors.stopTarget(event.getPlayer().getUniqueId());
@@ -204,6 +205,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     @EventHandler
     public void onPlayerChangedWorld(PlayerChangedWorldEvent event) {
         Player player = event.getPlayer();
+        releaseViewerClientEntityMappings(player);
         if (horrorEvents != null) horrorEvents.forget(player);
         if (activityTracker != null) activityTracker.forget(player);
         if (actors != null) actors.stopTarget(player.getUniqueId());
@@ -211,6 +213,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerDeath(PlayerDeathEvent event) {
+        releaseViewerClientEntityMappings(event.getEntity());
         if (horrorEvents != null) horrorEvents.forget(event.getEntity());
         if (activityTracker != null) activityTracker.forget(event.getEntity());
         if (actors != null) actors.stopTarget(event.getEntity().getUniqueId());
@@ -219,6 +222,11 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private void releaseClientEntityMappings(String phantomName) {
         if (clientEntities == null) return;
         clientEntities.untrackPhantom(PhantomTabService.phantomUuid(phantomName));
+    }
+
+    private void releaseViewerClientEntityMappings(Player viewer) {
+        if (clientEntities == null || viewer == null) return;
+        clientEntities.untrackViewer(viewer.getUniqueId());
     }
 
     public PhantomRegistry registry() { return registry; }
