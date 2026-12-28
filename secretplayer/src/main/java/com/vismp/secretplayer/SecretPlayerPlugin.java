@@ -14,6 +14,7 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.world.ChunkLoadEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.event.player.PlayerChangedWorldEvent;
+import org.bukkit.event.player.PlayerRespawnEvent;
 import org.bukkit.event.entity.PlayerDeathEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -210,6 +211,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         if (horrorEvents != null) horrorEvents.forget(player);
         if (activityTracker != null) activityTracker.forget(player);
         if (actors != null) actors.stopTarget(player.getUniqueId());
+    }
+
+    @EventHandler
+    public void onPlayerRespawn(PlayerRespawnEvent event) {
+        // A respawn starts a fresh client entity-tracking session. Clear any mappings
+        // created during the death transition before the player receives new entities.
+        releaseViewerClientEntityMappings(event.getPlayer());
     }
 
     @EventHandler
