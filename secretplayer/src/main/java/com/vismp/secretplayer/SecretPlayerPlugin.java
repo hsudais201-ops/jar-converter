@@ -136,6 +136,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
+        releaseViewerClientEntityMappings(event.getPlayer());
         String joinedName = event.getPlayer().getName();
         registry.recordJoined(joinedName);
         if (registry.remove(joinedName)) {
