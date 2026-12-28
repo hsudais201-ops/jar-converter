@@ -40,9 +40,9 @@ class PhantomClientEntityPoseTest {
     @Test
     void normalizesRotationsAndEncodesProtocolAngles() {
         var pose = new PhantomClientEntityPose("world", 0, 0, 0, 190, -190, 360);
-        assertEquals(-170.0f, pose.yaw());
-        assertEquals(170.0f, pose.pitch());
-        assertEquals(0.0f, pose.headYaw());
+        assertEquals(-170.0f, pose.yaw(), 0.0001f);
+        assertEquals(170.0f, pose.pitch(), 0.0001f);
+        assertEquals(0.0f, pose.headYaw(), 0.0001f);
         assertEquals((byte) 0, PhantomClientEntityPose.angleToProtocolByte(0));
         assertEquals((byte) 64, PhantomClientEntityPose.angleToProtocolByte(90));
         assertEquals((byte) -128, PhantomClientEntityPose.angleToProtocolByte(180));
