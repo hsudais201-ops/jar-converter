@@ -40,7 +40,8 @@ public record PhantomClientEntityUpdate(
         boolean moved = previous.x() != next.x()
                 || previous.y() != next.y()
                 || previous.z() != next.z();
-        boolean teleport = moved && movement.isEmpty();
+        boolean worldChanged = !previous.worldKey().equals(next.worldKey());
+        boolean teleport = worldChanged || (moved && movement.isEmpty());
         boolean bodyRotationChanged = previous.yaw() != next.yaw()
                 || previous.pitch() != next.pitch();
         boolean headRotationChanged = previous.headYaw() != next.headYaw();
