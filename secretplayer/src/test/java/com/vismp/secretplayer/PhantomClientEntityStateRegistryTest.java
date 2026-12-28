@@ -111,4 +111,29 @@ class PhantomClientEntityStateRegistryTest {
         assertThrows(UnsupportedOperationException.class,
                 () -> snapshot.get(VIEWER_A).put(OTHER_PHANTOM, -99));
     }
+    @Test
+    void samePhantomUsesDifferentEntityIdsForDifferentViewers() {
+        var registry = new PhantomClientEntityStateRegistry();
+        int first = registry.spawn(VIEWER_A, PHANTOM, pose(1)).entityId();
+        int second = registry.spawn(VIEWER_B, PHANTOM, pose(1)).entityId();
+
+        assertNotEquals(first, second);
+        assertTrue(first < 0);
+        assertTrue(second < 0);
+    }
+
+    @Test
+    void rotationOnlyUpdateDoesNotInventPositionMovement() {
+        var registry = new PhantomClientEntityStateRegistry();
+        registry.spawn(VIEWER_A, PHANTOM, pose(1));
+        var rotated = new PhantomClientEntityPose("world", 1, 64, 0, 90, 0, 90);
+
+        var update = registry.update(VIEWER_A, PHANTOM, rotated).orElseThrow().update();
+
+        assertTrue(update.bodyRotationChanged());
+        assertTrue(update.headRotationChanged());
+        assertTrue(update.relativeMove().isEmpty());
+        assertFalse(update.teleport());
+    }
+
 }
