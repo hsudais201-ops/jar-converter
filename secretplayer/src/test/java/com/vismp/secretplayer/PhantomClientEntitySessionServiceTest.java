@@ -1,0 +1,154 @@
+package com.vismp.secretplayer;
+
+import org.junit.jupiter.api.Test;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+class PhantomClientEntitySessionServiceTest {
+    private static final UUID VIEWER_A = UUID.fromString("00000000-0000-0000-0000-000000000001");
+    private static final UUID VIEWER_B = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID PHANTOM = UUID.fromString("00000000-0000-0000-0000-000000000003");
+
+    @Test
+    void spawnSendsAllocatedSessionToTransport() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+
+        var spawn = service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+
+        assertEquals(-1, spawn.entityId());
+        assertEquals(List.of("spawn:-1"), transport.events);
+        assertEquals(1, service.trackedCount(VIEWER_A));
+    }
+
+    @Test
+    void duplicateSpawnDoesNotSendSecondPacket() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+
+        assertThrows(IllegalStateException.class,
+                () -> service.spawn(VIEWER_A, PHANTOM, pose(4, 5, 6)));
+        assertEquals(1, transport.events.size());
+    }
+
+    @Test
+    void updateSendsOnlyTrackedSession() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+
+        Optional<PhantomClientEntityStateRegistry.EntityUpdate> result =
+                service.update(VIEWER_A, PHANTOM, pose(1.25, 2, 3));
+
+        assertTrue(result.isPresent());
+        assertEquals("update:-1", transport.events.get(1));
+        assertTrue(service.update(VIEWER_B, PHANTOM, pose(2, 3, 4)).isEmpty());
+    }
+
+    @Test
+    void destroyViewerIsolatedFromOtherViewers() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_B, PHANTOM, pose(1, 2, 3));
+
+        assertEquals(1, service.destroyViewer(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(1, service.trackedCount(VIEWER_B));
+        assertEquals("destroy:" + VIEWER_A + ":-1", transport.events.get(2));
+    }
+
+    @Test
+    void destroyPhantomCleansEveryViewer() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_B, PHANTOM, pose(1, 2, 3));
+
+        assertEquals(2, service.destroyPhantom(PHANTOM));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_B));
+        assertEquals(4, transport.events.size());
+    }
+
+    @Test
+    void failedSpawnRollsBackSession() {
+        RecordingTransport transport = new RecordingTransport();
+        transport.failSpawn = true;
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+
+        assertThrows(IllegalStateException.class,
+                () -> service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3)));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+    }
+
+    @Test
+    void failedUpdateDestroysSessionToAvoidStaleClientEntity() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        transport.failUpdate = true;
+
+        assertThrows(IllegalStateException.class,
+                () -> service.update(VIEWER_A, PHANTOM, pose(2, 2, 3)));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals("destroy:" + VIEWER_A + ":-1", transport.events.get(2));
+    }
+
+    @Test
+    void repeatedDestroyIsIdempotent() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+
+        assertTrue(service.destroy(VIEWER_A, PHANTOM));
+        assertFalse(service.destroy(VIEWER_A, PHANTOM));
+        assertEquals(2, transport.events.size());
+    }
+
+    @Test
+    void clearDestroysEveryTrackedClientEntity() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_B, PHANTOM, pose(1, 2, 3));
+
+        assertEquals(2, service.clear());
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_B));
+        assertEquals(4, transport.events.size());
+    }
+
+    private static PhantomClientEntityPose pose(double x, double y, double z) {
+        return new PhantomClientEntityPose("minecraft:overworld", x, y, z, 0, 0, 0);
+    }
+
+    private static final class RecordingTransport implements PhantomClientEntitySessionService.Transport {
+        private final List<String> events = new ArrayList<>();
+        private boolean failSpawn;
+        private boolean failUpdate;
+
+        @Override
+        public void spawn(PhantomClientEntityStateRegistry.Spawn spawn) {
+            events.add("spawn:" + spawn.entityId());
+            if (failSpawn) throw new IllegalStateException("spawn failed");
+        }
+
+        @Override
+        public void update(UUID viewerId, PhantomClientEntityStateRegistry.EntityUpdate update) {
+            events.add("update:" + update.entityId());
+            if (failUpdate) throw new IllegalStateException("update failed");
+        }
+
+        @Override
+        public void destroy(UUID viewerId, int entityId) {
+            events.add("destroy:" + viewerId + ":" + entityId);
+        }
+    }
+}
