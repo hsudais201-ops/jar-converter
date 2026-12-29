@@ -53,7 +53,7 @@ public final class PhantomTabService {
                     uuid, 0, true, EnumWrappers.NativeGameMode.SURVIVAL,
                     profile, WrappedChatComponent.fromText(displayNamePrefix + name), false, 0, null
             );
-            PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO_UPDATE);
+            PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO);
             packet.getPlayerInfoActions().write(0, EnumSet.of(
                     EnumWrappers.PlayerInfoAction.ADD_PLAYER,
                     EnumWrappers.PlayerInfoAction.UPDATE_LISTED,
