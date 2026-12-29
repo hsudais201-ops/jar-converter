@@ -42,6 +42,8 @@ public final class PhantomActorService {
     private final Map<String,ArmorStand> actors=new HashMap<>();
     // Paper entity visibility is viewer-scoped; only the intended encounter target receives this proxy.
     private final Map<java.util.UUID, java.util.UUID> actorViewers = new HashMap<>();
+    private final Map<java.util.UUID, BukkitTask> clientPlayerSyncTasks = new HashMap<>();
+    private final Set<java.util.UUID> activeClientPlayers = new java.util.HashSet<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
     private final Map<String,BukkitTask> idleAnimations=new HashMap<>();
@@ -949,7 +951,7 @@ public final class PhantomActorService {
         return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null){actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
+    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null){destroyClientPlayer(a.getUniqueId());actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
     /**
      * Removes proxies whose backing chunk is unloading. A proxy must not leave
      * a running encounter task behind while its entity is temporarily absent.
@@ -986,7 +988,10 @@ public final class PhantomActorService {
         focusedEncounters.clear();sharedEncounterMemory.clear();
         stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(BukkitTask animation:idleAnimations.values())animation.cancel();idleAnimations.clear();
+        for (java.util.UUID actorId : Set.copyOf(clientPlayerSyncTasks.keySet())) destroyClientPlayer(actorId);
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();actorViewers.clear();
+        for (BukkitTask task : clientPlayerSyncTasks.values()) task.cancel();
+        clientPlayerSyncTasks.clear(); activeClientPlayers.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
         return Math.max(minimum, Math.min(maximum, plugin.getConfig().getInt(path, fallback)));
@@ -1208,13 +1213,17 @@ public final class PhantomActorService {
         actor.setCustomNameVisible(true);
         java.util.UUID previous = actorViewers.put(actor.getUniqueId(), viewer.getUniqueId());
         if (previous != null && !previous.equals(viewer.getUniqueId())) {
+            destroyClientPlayer(actor.getUniqueId());
             Player oldViewer = Bukkit.getPlayer(previous);
             if (oldViewer != null) oldViewer.hideEntity(plugin, actor);
         }
         for (Player online : Bukkit.getOnlinePlayers()) {
             if (!online.getUniqueId().equals(viewer.getUniqueId())) online.hideEntity(plugin, actor);
         }
+        // Keep the ArmorStand as a safe fallback until the packet-backed player
+        // entity has actually spawned successfully for this viewer.
         viewer.showEntity(plugin, actor);
+        setActorVisible(actor, true);
     }
 
     private void setActorVisible(ArmorStand actor, boolean visible) {
@@ -1224,9 +1233,93 @@ public final class PhantomActorService {
         java.util.UUID viewerId = actorViewers.get(actor.getUniqueId());
         if (viewerId == null) return;
         Player viewer = Bukkit.getPlayer(viewerId);
-        if (viewer == null || !viewer.isOnline()) return;
-        if (visible) viewer.showEntity(plugin, actor);
-        else viewer.hideEntity(plugin, actor);
+        if (viewer == null || !viewer.isOnline()) {
+            destroyClientPlayer(actor.getUniqueId());
+            return;
+        }
+        if (visible && spawnClientPlayer(actor, viewer)) {
+            viewer.hideEntity(plugin, actor);
+        } else {
+            destroyClientPlayer(actor.getUniqueId());
+            if (visible) viewer.showEntity(plugin, actor);
+            else viewer.hideEntity(plugin, actor);
+        }
+    }
+
+    private boolean spawnClientPlayer(ArmorStand actor, Player viewer) {
+        if (!(plugin instanceof SecretPlayerPlugin secret) || secret.clientEntitySessions() == null) return false;
+        java.util.UUID actorId = actor.getUniqueId();
+        java.util.UUID phantomId = phantomIdFor(actor);
+        if (phantomId == null) return false;
+        try {
+            if (!activeClientPlayers.contains(actorId)) {
+                secret.clientEntitySessions().spawn(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
+                activeClientPlayers.add(actorId);
+                BukkitTask old = clientPlayerSyncTasks.remove(actorId);
+                if (old != null) old.cancel();
+                clientPlayerSyncTasks.put(actorId, Bukkit.getScheduler().runTaskTimer(plugin, () -> {
+                    if (!actor.isValid() || !viewer.isOnline()
+                            || !viewer.getUniqueId().equals(actorViewers.get(actorId))
+                            || !activeClientPlayers.contains(actorId)) {
+                        destroyClientPlayer(actorId);
+                        return;
+                    }
+                    try {
+                        secret.clientEntitySessions().update(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
+                    } catch (RuntimeException | LinkageError failure) {
+                        activeClientPlayers.remove(actorId);
+                        BukkitTask task = clientPlayerSyncTasks.remove(actorId);
+                        if (task != null) task.cancel();
+                        viewer.showEntity(plugin, actor);
+                        plugin.getLogger().warning("Player-shaped phantom update failed; using ArmorStand fallback: "
+                                + failure.getClass().getSimpleName());
+                    }
+                }, 1L, 2L));
+            }
+            return true;
+        } catch (RuntimeException | LinkageError failure) {
+            plugin.getLogger().warning("Player-shaped phantom spawn failed; using ArmorStand fallback: "
+                    + failure.getClass().getSimpleName());
+            return false;
+        }
+    }
+
+    private void destroyClientPlayer(java.util.UUID actorId) {
+        BukkitTask task = clientPlayerSyncTasks.remove(actorId);
+        if (task != null) task.cancel();
+        if (!activeClientPlayers.remove(actorId)) return;
+        if (!(plugin instanceof SecretPlayerPlugin secret) || secret.clientEntitySessions() == null) return;
+        java.util.UUID viewerId = actorViewers.get(actorId);
+        java.util.UUID phantomId = phantomIdForActorId(actorId);
+        if (viewerId == null || phantomId == null) return;
+        try {
+            secret.clientEntitySessions().destroy(viewerId, phantomId);
+        } catch (RuntimeException | LinkageError failure) {
+            plugin.getLogger().warning("Player-shaped phantom cleanup will be retried by session service: "
+                    + failure.getClass().getSimpleName());
+        }
+    }
+
+    private java.util.UUID phantomIdFor(ArmorStand actor) {
+        for (Map.Entry<String, ArmorStand> entry : actors.entrySet()) {
+            if (entry.getValue() == actor) return PhantomTabService.phantomUuid(entry.getKey());
+        }
+        return null;
+    }
+
+    private java.util.UUID phantomIdForActorId(java.util.UUID actorId) {
+        for (Map.Entry<String, ArmorStand> entry : actors.entrySet()) {
+            if (entry.getValue() != null && entry.getValue().getUniqueId().equals(actorId)) {
+                return PhantomTabService.phantomUuid(entry.getKey());
+            }
+        }
+        return null;
+    }
+
+    private static PhantomClientEntityPose clientPose(Location location) {
+        return new PhantomClientEntityPose(location.getWorld().getKey().toString(),
+                location.getX(), location.getY(), location.getZ(),
+                location.getYaw(), location.getPitch(), location.getYaw());
     }
     private void stopTask(String phantom){
         cleanupSceneSign(phantom);
