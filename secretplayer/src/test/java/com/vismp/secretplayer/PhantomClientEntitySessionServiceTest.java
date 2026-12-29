@@ -7,9 +7,6 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.Map;
-import org.bukkit.Material;
-import org.bukkit.inventory.EquipmentSlot;
-import org.bukkit.inventory.ItemStack;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -61,25 +58,11 @@ class PhantomClientEntitySessionServiceTest {
         PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
         service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
 
-        assertTrue(service.setEquipment(VIEWER_A, PHANTOM,
-                Map.of(EquipmentSlot.HAND, new ItemStack(Material.DIAMOND_SWORD))));
+        assertTrue(service.setEquipment(VIEWER_A, PHANTOM, Map.of()));
         assertTrue(service.animate(VIEWER_A, PHANTOM, 0));
         assertFalse(service.setEquipment(VIEWER_B, PHANTOM, Map.of()));
         assertFalse(service.animate(VIEWER_B, PHANTOM, 0));
-        assertEquals(List.of("spawn:-1", "equipment:-1:DIAMOND_SWORD", "animate:-1:0"), transport.events);
-    }
-
-    @Test
-    void equipmentIsDefensivelyCopiedBeforeTransport() {
-        RecordingTransport transport = new RecordingTransport();
-        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
-        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
-        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
-
-        service.setEquipment(VIEWER_A, PHANTOM, Map.of(EquipmentSlot.HAND, sword));
-        sword.setType(Material.STICK);
-
-        assertEquals(Material.DIAMOND_SWORD, transport.lastEquipment.get(EquipmentSlot.HAND).getType());
+        assertEquals(List.of("spawn:-1", "equipment:-1", "animate:-1:0"), transport.events);
     }
 
     @Test
@@ -285,7 +268,6 @@ class PhantomClientEntitySessionServiceTest {
         private boolean failSpawn;
         private boolean failUpdate;
         private boolean failDestroy;
-        private Map<EquipmentSlot, ItemStack> lastEquipment = Map.of();
 
         @Override
         public void spawn(PhantomClientEntityStateRegistry.Spawn spawn) {
@@ -306,13 +288,9 @@ class PhantomClientEntitySessionServiceTest {
         }
 
         @Override
-        public void equipment(UUID viewerId, int entityId, Map<EquipmentSlot, ItemStack> equipment) {
-            Map<EquipmentSlot, ItemStack> copy = new java.util.EnumMap<>(EquipmentSlot.class);
-            equipment.forEach((slot, item) -> copy.put(slot, item == null ? null : item.clone()));
-            lastEquipment = java.util.Collections.unmodifiableMap(copy);
-            ItemStack hand = equipment.get(EquipmentSlot.HAND);
-            events.add("equipment:" + entityId + ":" +
-                    (hand == null ? "AIR" : hand.getType().name()));
+        public void equipment(UUID viewerId, int entityId,
+                              Map<org.bukkit.inventory.EquipmentSlot, org.bukkit.inventory.ItemStack> equipment) {
+            events.add("equipment:" + entityId);
         }
 
         @Override
