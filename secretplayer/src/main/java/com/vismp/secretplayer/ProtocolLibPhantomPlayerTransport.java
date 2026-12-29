@@ -71,8 +71,11 @@ public final class ProtocolLibPhantomPlayerTransport implements PhantomClientEnt
         packet.getDoubles().write(2, spawn.pose().z());
         packet.getBytes().write(0, PhantomClientEntityPose.angleToProtocolByte(spawn.pose().yaw()));
         packet.getBytes().write(1, PhantomClientEntityPose.angleToProtocolByte(spawn.pose().pitch()));
+        ViewerEntity key = new ViewerEntity(viewer.getUniqueId(), spawn.entityId());
+        // Register before writing the spawn so the session rollback can also
+        // remove a profile if the client entity packet fails after profile setup.
+        phantomByEntity.put(key, spawn.phantomId());
         protocol.sendServerPacket(viewer, packet);
-        phantomByEntity.put(new ViewerEntity(viewer.getUniqueId(), spawn.entityId()), spawn.phantomId());
     }
 
     @Override
@@ -174,11 +177,12 @@ public final class ProtocolLibPhantomPlayerTransport implements PhantomClientEnt
         packet.getIntLists().write(0, List.of(entityId));
         protocol.sendServerPacket(viewer, packet);
 
-        UUID phantomId = phantomByEntity.remove(new ViewerEntity(viewerId, entityId));
-        if (phantomId != null) {
-            String profileName = profileNameLookup.apply(phantomId);
-            if (profileName != null) tabService.hide(viewer, phantomId);
+        ViewerEntity key = new ViewerEntity(viewerId, entityId);
+        UUID phantomId = phantomByEntity.get(key);
+        if (phantomId != null && !tabService.hide(viewer, phantomId)) {
+            throw new IllegalStateException("Could not remove phantom player profile after entity destroy");
         }
+        phantomByEntity.remove(key);
     }
 
     private Player requireViewer(UUID viewerId) {
