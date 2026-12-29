@@ -110,6 +110,14 @@ public final class PhantomClientEntityStateRegistry {
         return Optional.ofNullable(posesByViewer.getOrDefault(viewerId, Map.of()).get(phantomId));
     }
 
+    public synchronized OptionalInt entityId(UUID viewerId, UUID phantomId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        Map<UUID, PhantomClientEntityPose> viewerPoses = posesByViewer.get(viewerId);
+        if (viewerPoses == null || !viewerPoses.containsKey(phantomId)) return OptionalInt.empty();
+        return ids.entityId(viewerId, phantomId);
+    }
+
     public synchronized int trackedCount(UUID viewerId) {
         Objects.requireNonNull(viewerId, "viewerId");
         return posesByViewer.getOrDefault(viewerId, Map.of()).size();
