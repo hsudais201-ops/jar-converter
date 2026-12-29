@@ -1,21 +1,24 @@
 package com.vismp.secretplayer;
 
+import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.OptionalInt;
+import java.util.Set;
 import java.util.UUID;
 
 /**
  * Coordinates viewer-specific phantom sessions with a packet transport.
  *
- * <p>The transport is intentionally injected: tests can verify lifecycle and
- * failure handling without requiring a live Minecraft server. A concrete
- * ProtocolLib implementation must still translate these plans into packets.</p>
+ * <p>Failed destroy packets are retained per viewer and can be retried. This
+ * matters because a failed network write must not silently discard the only
+ * entity ID capable of removing a client-side phantom.</p>
  */
 public final class PhantomClientEntitySessionService {
     private final PhantomClientEntityStateRegistry states;
     private final Transport transport;
+    private final Map<UUID, Set<Integer>> pendingDestroyByViewer = new java.util.HashMap<>();
 
     public PhantomClientEntitySessionService(Transport transport) {
         this(new PhantomClientEntityStateRegistry(), transport);
@@ -35,10 +38,10 @@ public final class PhantomClientEntitySessionService {
             return spawn;
         } catch (RuntimeException | LinkageError failure) {
             states.destroy(viewerId, phantomId);
-            // A transport may have sent the packet before throwing. Best-effort
-            // destroy prevents a partially spawned client entity being orphaned.
+            // A transport may have sent the packet before throwing. Retain a
+            // failed cleanup so the caller can retry it later.
             try {
-                transport.destroy(viewerId, spawn.entityId());
+                sendDestroy(viewerId, spawn.entityId());
             } catch (RuntimeException | LinkageError cleanupFailure) {
                 failure.addSuppressed(cleanupFailure);
             }
@@ -59,7 +62,7 @@ public final class PhantomClientEntitySessionService {
             OptionalInt entityId = states.destroy(viewerId, phantomId);
             if (entityId.isPresent()) {
                 try {
-                    transport.destroy(viewerId, entityId.getAsInt());
+                    sendDestroy(viewerId, entityId.getAsInt());
                 } catch (RuntimeException | LinkageError cleanupFailure) {
                     failure.addSuppressed(cleanupFailure);
                 }
@@ -71,7 +74,7 @@ public final class PhantomClientEntitySessionService {
     public synchronized boolean destroy(UUID viewerId, UUID phantomId) {
         OptionalInt entityId = states.destroy(viewerId, phantomId);
         if (entityId.isEmpty()) return false;
-        transport.destroy(viewerId, entityId.getAsInt());
+        sendDestroy(viewerId, entityId.getAsInt());
         return true;
     }
 
@@ -86,7 +89,7 @@ public final class PhantomClientEntitySessionService {
         RuntimeException failure = null;
         for (Map.Entry<UUID, Integer> entry : removed.entrySet()) {
             try {
-                transport.destroy(entry.getKey(), entry.getValue());
+                sendDestroy(entry.getKey(), entry.getValue());
             } catch (RuntimeException | LinkageError cleanupFailure) {
                 failure = accumulate(failure, cleanupFailure);
             }
@@ -102,7 +105,7 @@ public final class PhantomClientEntitySessionService {
         for (Map.Entry<UUID, Map<UUID, Integer>> viewer : removed.entrySet()) {
             for (int entityId : viewer.getValue().values()) {
                 try {
-                    transport.destroy(viewer.getKey(), entityId);
+                    sendDestroy(viewer.getKey(), entityId);
                 } catch (RuntimeException | LinkageError cleanupFailure) {
                     failure = accumulate(failure, cleanupFailure);
                 }
@@ -113,15 +116,66 @@ public final class PhantomClientEntitySessionService {
         return count;
     }
 
+    /**
+     * Retries all destroy packets previously rejected by the transport for this
+     * viewer. Successful IDs are removed; failed IDs remain queued for another try.
+     */
+    public synchronized int retryPendingDestroy(UUID viewerId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Set<Integer> pending = pendingDestroyByViewer.get(viewerId);
+        if (pending == null || pending.isEmpty()) return 0;
+
+        int sent = 0;
+        RuntimeException failure = null;
+        for (int entityId : Set.copyOf(pending)) {
+            try {
+                transport.destroy(viewerId, entityId);
+                pending.remove(entityId);
+                sent++;
+            } catch (RuntimeException | LinkageError cleanupFailure) {
+                failure = accumulate(failure, cleanupFailure);
+            }
+        }
+        if (pending.isEmpty()) pendingDestroyByViewer.remove(viewerId);
+        rethrow(failure);
+        return sent;
+    }
+
+    /** Drops retry state after the viewer has disconnected and can no longer retain client entities. */
+    public synchronized int forgetViewer(UUID viewerId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Set<Integer> removed = pendingDestroyByViewer.remove(viewerId);
+        return removed == null ? 0 : removed.size();
+    }
+
+    public synchronized int pendingDestroyCount(UUID viewerId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        return pendingDestroyByViewer.getOrDefault(viewerId, Set.of()).size();
+    }
+
     public synchronized int trackedCount(UUID viewerId) {
         return states.trackedCount(viewerId);
+    }
+
+    private void sendDestroy(UUID viewerId, int entityId) {
+        try {
+            transport.destroy(viewerId, entityId);
+            Set<Integer> pending = pendingDestroyByViewer.get(viewerId);
+            if (pending != null) {
+                pending.remove(entityId);
+                if (pending.isEmpty()) pendingDestroyByViewer.remove(viewerId);
+            }
+        } catch (RuntimeException | LinkageError failure) {
+            pendingDestroyByViewer.computeIfAbsent(viewerId, ignored -> new HashSet<>()).add(entityId);
+            throw failure;
+        }
     }
 
     private void destroyAll(UUID viewerId, Iterable<Integer> entityIds) {
         RuntimeException failure = null;
         for (int entityId : entityIds) {
             try {
-                transport.destroy(viewerId, entityId);
+                sendDestroy(viewerId, entityId);
             } catch (RuntimeException | LinkageError cleanupFailure) {
                 failure = accumulate(failure, cleanupFailure);
             }
