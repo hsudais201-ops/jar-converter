@@ -950,6 +950,33 @@ public final class PhantomActorService {
     }
     public void stop(String phantom){stopTask(phantom);}
     public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null){actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
+    /**
+     * Removes proxies whose backing chunk is unloading. A proxy must not leave
+     * a running encounter task behind while its entity is temporarily absent.
+     */
+    public int removeActorsInChunk(Chunk chunk) {
+        if (chunk == null) return 0;
+        java.util.UUID worldId = chunk.getWorld().getUID();
+        int removed = 0;
+        for (Map.Entry<String, ArmorStand> entry : Map.copyOf(actors).entrySet()) {
+            ArmorStand actor = entry.getValue();
+            if (actor == null || !actor.isValid()) {
+                remove(entry.getKey());
+                removed++;
+                continue;
+            }
+            Location location = actor.getLocation();
+            if (location.getWorld() != null
+                    && location.getWorld().getUID().equals(worldId)
+                    && location.getBlockX() >> 4 == chunk.getX()
+                    && location.getBlockZ() >> 4 == chunk.getZ()) {
+                remove(entry.getKey());
+                removed++;
+            }
+        }
+        return removed;
+    }
+
     public void removeAll(){for(String n:Set.copyOf(actors.keySet()))remove(n);}
     public void shutdown(){
         for(BukkitTask t:tasks.values())t.cancel();tasks.clear();
