@@ -133,6 +133,37 @@ class PhantomClientEntitySessionServiceTest {
     }
 
     @Test
+    void destroyPhantomAttemptsEveryViewerWhenOneDestroyFails() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_B, PHANTOM, pose(1, 2, 3));
+        transport.failDestroy = true;
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> service.destroyPhantom(PHANTOM));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_B));
+        assertEquals(4, transport.events.size());
+        assertEquals(2, failure.getSuppressed().length);
+    }
+
+    @Test
+    void clearAttemptsEveryViewerWhenOneDestroyFails() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_B, PHANTOM, pose(1, 2, 3));
+        transport.failDestroy = true;
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class, service::clear);
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_B));
+        assertEquals(4, transport.events.size());
+        assertEquals(2, failure.getSuppressed().length);
+    }
+
+    @Test
     void repeatedDestroyIsIdempotent() {
         RecordingTransport transport = new RecordingTransport();
         PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
