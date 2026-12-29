@@ -1250,6 +1250,7 @@ public final class PhantomActorService {
 
     private boolean spawnClientPlayer(ArmorStand actor, Player viewer) {
         if (!(plugin instanceof SecretPlayerPlugin secret) || secret.clientEntitySessions() == null) return false;
+        if (!supportsPacketPlayer(viewer)) return false;
         java.util.UUID actorId = actor.getUniqueId();
         java.util.UUID phantomId = phantomIdFor(actor);
         if (phantomId == null) return false;
@@ -1311,6 +1312,37 @@ public final class PhantomActorService {
             plugin.getLogger().warning("Player-shaped phantom cleanup will be retried by session service: "
                     + failure.getClass().getSimpleName());
         }
+    }
+
+    private boolean supportsPacketPlayer(Player viewer) {
+        boolean geyserInstalled = false;
+        org.bukkit.plugin.Plugin floodgate = null;
+        for (org.bukkit.plugin.Plugin installed : plugin.getServer().getPluginManager().getPlugins()) {
+            String name = installed.getName();
+            if (name.equalsIgnoreCase("Geyser-Spigot") || name.equalsIgnoreCase("Geyser")
+                    || name.startsWith("Geyser-")) geyserInstalled = true;
+            if (name.equalsIgnoreCase("floodgate")) floodgate = installed;
+        }
+
+        boolean floodgateApiAvailable = false;
+        boolean floodgatePlayer = false;
+        if (floodgate != null) {
+            try {
+                Class<?> apiType = Class.forName("org.geysermc.floodgate.api.FloodgateApi",
+                        true, floodgate.getClass().getClassLoader());
+                Object api = apiType.getMethod("getInstance").invoke(null);
+                Object result = apiType.getMethod("isFloodgatePlayer", java.util.UUID.class)
+                        .invoke(api, viewer.getUniqueId());
+                if (result instanceof Boolean detected) {
+                    floodgateApiAvailable = true;
+                    floodgatePlayer = detected;
+                }
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException ignored) {
+                // A detected but unusable Bedrock API must never break the encounter.
+            }
+        }
+        return BedrockCompatibilityPolicy.usePacketPlayer(
+                geyserInstalled, floodgateApiAvailable, floodgatePlayer);
     }
 
     private static Map<org.bukkit.inventory.EquipmentSlot, ItemStack> clientEquipment(ArmorStand actor) {
