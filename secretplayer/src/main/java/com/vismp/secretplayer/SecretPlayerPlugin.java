@@ -29,6 +29,7 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomClientEntityRegistry clientEntities;
     private PhantomClientEntitySessionService clientEntitySessions;
     private PhantomTabService tabService;
+    private org.bukkit.scheduler.BukkitTask clientEntityCleanupTask;
     private PhantomActorService actors;
     private HorrorEventService horrorEvents;
     private PlayerActivityTracker activityTracker;
@@ -121,6 +122,18 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
                         + error.getClass().getSimpleName() + ": " + error.getMessage());
             }
         }
+        if (clientEntitySessions != null) {
+            clientEntityCleanupTask = Bukkit.getScheduler().runTaskTimer(this, () -> {
+                for (Player viewer : Bukkit.getOnlinePlayers()) {
+                    try {
+                        clientEntitySessions.retryPendingDestroy(viewer.getUniqueId());
+                    } catch (RuntimeException error) {
+                        getLogger().fine("Pending phantom entity cleanup will be retried: "
+                                + error.getClass().getSimpleName());
+                    }
+                }
+            }, 20L, 20L);
+        }
         if (autopilotEnabled) horrorEvents.start();
         getLogger().info("SecretPlayer " + getDescription().getVersion() + " enabled with "
                 + registry.names().size() + " phantom identity/identities.");
@@ -128,6 +141,10 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
 
     @Override
     public void onDisable() {
+        if (clientEntityCleanupTask != null) {
+            clientEntityCleanupTask.cancel();
+            clientEntityCleanupTask = null;
+        }
         unregisterAllDynamicCommands();
         if (tabService != null && registry != null) {
             for (String name : registry.names()) tabService.hideFromAll(name);
