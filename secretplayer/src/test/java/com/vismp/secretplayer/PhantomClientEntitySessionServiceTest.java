@@ -187,6 +187,54 @@ class PhantomClientEntitySessionServiceTest {
         assertEquals(4, transport.events.size());
     }
 
+    @Test
+    void failedDestroyIsRetainedAndCanBeRetried() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        transport.failDestroy = true;
+
+        assertThrows(IllegalStateException.class, () -> service.destroy(VIEWER_A, PHANTOM));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(1, service.pendingDestroyCount(VIEWER_A));
+
+        transport.failDestroy = false;
+        assertEquals(1, service.retryPendingDestroy(VIEWER_A));
+        assertEquals(0, service.pendingDestroyCount(VIEWER_A));
+        assertEquals(3, transport.events.size());
+        assertEquals("destroy:" + VIEWER_A + ":-1", transport.events.get(2));
+    }
+
+    @Test
+    void failedSpawnCleanupIsRetainedForRetry() {
+        RecordingTransport transport = new RecordingTransport();
+        transport.failSpawn = true;
+        transport.failDestroy = true;
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+
+        assertThrows(IllegalStateException.class,
+                () -> service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3)));
+        assertEquals(1, service.pendingDestroyCount(VIEWER_A));
+
+        transport.failSpawn = false;
+        transport.failDestroy = false;
+        assertEquals(1, service.retryPendingDestroy(VIEWER_A));
+        assertEquals(0, service.pendingDestroyCount(VIEWER_A));
+    }
+
+    @Test
+    void forgetViewerDropsPendingCleanupAfterDisconnect() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        transport.failDestroy = true;
+
+        assertThrows(IllegalStateException.class, () -> service.destroy(VIEWER_A, PHANTOM));
+        assertEquals(1, service.forgetViewer(VIEWER_A));
+        assertEquals(0, service.pendingDestroyCount(VIEWER_A));
+        assertEquals(0, service.forgetViewer(VIEWER_A));
+    }
+
     private static PhantomClientEntityPose pose(double x, double y, double z) {
         return new PhantomClientEntityPose("minecraft:overworld", x, y, z, 0, 0, 0);
     }
