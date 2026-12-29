@@ -27,6 +27,7 @@ import java.util.Set;
 public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     private PhantomRegistry registry;
     private PhantomClientEntityRegistry clientEntities;
+    private PhantomClientEntitySessionService clientEntitySessions;
     private PhantomTabService tabService;
     private PhantomActorService actors;
     private HorrorEventService horrorEvents;
@@ -102,6 +103,13 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
             try {
                 ProtocolManager protocol = ProtocolLibrary.getProtocolManager();
                 tabService = new PhantomTabService(this, protocol);
+                ProtocolLibPhantomPlayerTransport playerTransport = new ProtocolLibPhantomPlayerTransport(
+                        this, protocol, tabService,
+                        phantomId -> registry.names().stream()
+                                .filter(name -> PhantomTabService.phantomUuid(name).equals(phantomId))
+                                .findFirst().orElse(null)
+                );
+                clientEntitySessions = new PhantomClientEntitySessionService(playerTransport);
                 Bukkit.getScheduler().runTaskLater(this, () -> {
                     for (Player player : Bukkit.getOnlinePlayers()) {
                         tabService.showAllTo(player, registry.names());
@@ -126,6 +134,10 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
         }
         if (horrorEvents != null) horrorEvents.stop();
         if (actors != null) actors.shutdown();
+        if (clientEntitySessions != null) {
+            try { clientEntitySessions.clear(); }
+            catch (RuntimeException error) { getLogger().log(java.util.logging.Level.WARNING, "Could not clear all client phantom sessions during shutdown", error); }
+        }
         if (clientEntities != null) clientEntities.clear();
         saveState();
     }
@@ -239,12 +251,22 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     }
 
     private void releaseViewerClientEntityMappings(Player viewer) {
-        if (clientEntities == null || viewer == null) return;
-        clientEntities.untrackViewer(viewer.getUniqueId());
+        if (viewer == null) return;
+        if (clientEntitySessions != null) {
+            try { clientEntitySessions.destroyViewer(viewer.getUniqueId()); }
+            catch (RuntimeException error) {
+                getLogger().log(java.util.logging.Level.WARNING,
+                        "Could not fully destroy client phantoms for " + viewer.getName(), error);
+            } finally {
+                clientEntitySessions.forgetViewer(viewer.getUniqueId());
+            }
+        }
+        if (clientEntities != null) clientEntities.untrackViewer(viewer.getUniqueId());
     }
 
     public PhantomRegistry registry() { return registry; }
     public PhantomClientEntityRegistry clientEntities() { return clientEntities; }
+    public PhantomClientEntitySessionService clientEntitySessions() { return clientEntitySessions; }
     public PhantomActorService actors() { return actors; }
     public PlayerActivityTracker activityTracker() { return activityTracker; }
     public boolean isAutopilotEnabled() { return autopilotEnabled; }
