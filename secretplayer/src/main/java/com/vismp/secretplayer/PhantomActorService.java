@@ -949,6 +949,7 @@ public final class PhantomActorService {
             return false;
         }
         actor.getEquipment().setItemInMainHand(new ItemStack(material));
+        syncClientEquipment(actor);
         return true;
     }
     public void stop(String phantom){stopTask(phantom);}
@@ -1257,6 +1258,15 @@ public final class PhantomActorService {
                 secret.clientEntitySessions().spawn(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
                 activeClientPlayers.add(actorId);
                 clientPlayerViewers.put(actorId, viewer.getUniqueId());
+                try {
+                    secret.clientEntitySessions().setEquipment(viewer.getUniqueId(), phantomId, clientEquipment(actor));
+                    // A subtle hand swing makes the first reveal feel like a living player,
+                    // rather than a static profile suddenly appearing.
+                    secret.clientEntitySessions().animate(viewer.getUniqueId(), phantomId, 0);
+                } catch (RuntimeException | LinkageError packetFailure) {
+                    destroyClientPlayer(actorId);
+                    throw packetFailure;
+                }
                 BukkitTask old = clientPlayerSyncTasks.remove(actorId);
                 if (old != null) old.cancel();
                 clientPlayerSyncTasks.put(actorId, Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -1299,6 +1309,43 @@ public final class PhantomActorService {
             secret.clientEntitySessions().destroy(viewerId, phantomId);
         } catch (RuntimeException | LinkageError failure) {
             plugin.getLogger().warning("Player-shaped phantom cleanup will be retried by session service: "
+                    + failure.getClass().getSimpleName());
+        }
+    }
+
+    private static Map<org.bukkit.inventory.EquipmentSlot, ItemStack> clientEquipment(ArmorStand actor) {
+        var equipment = actor.getEquipment();
+        Map<org.bukkit.inventory.EquipmentSlot, ItemStack> items =
+                new java.util.EnumMap<>(org.bukkit.inventory.EquipmentSlot.class);
+        if (equipment == null) return items;
+        items.put(org.bukkit.inventory.EquipmentSlot.HAND, cloneItem(equipment.getItemInMainHand()));
+        items.put(org.bukkit.inventory.EquipmentSlot.OFF_HAND, cloneItem(equipment.getItemInOffHand()));
+        items.put(org.bukkit.inventory.EquipmentSlot.HEAD, cloneItem(equipment.getHelmet()));
+        items.put(org.bukkit.inventory.EquipmentSlot.CHEST, cloneItem(equipment.getChestplate()));
+        items.put(org.bukkit.inventory.EquipmentSlot.LEGS, cloneItem(equipment.getLeggings()));
+        items.put(org.bukkit.inventory.EquipmentSlot.FEET, cloneItem(equipment.getBoots()));
+        return items;
+    }
+
+    private static ItemStack cloneItem(ItemStack item) {
+        return item == null ? new ItemStack(Material.AIR) : item.clone();
+    }
+
+    private void syncClientEquipment(ArmorStand actor) {
+        java.util.UUID actorId = actor.getUniqueId();
+        if (!activeClientPlayers.contains(actorId)
+                || !(plugin instanceof SecretPlayerPlugin secret)
+                || secret.clientEntitySessions() == null) return;
+        java.util.UUID viewerId = clientPlayerViewers.get(actorId);
+        java.util.UUID phantomId = phantomIdFor(actor);
+        if (viewerId == null || phantomId == null) return;
+        try {
+            secret.clientEntitySessions().setEquipment(viewerId, phantomId, clientEquipment(actor));
+        } catch (RuntimeException | LinkageError failure) {
+            Player viewer = Bukkit.getPlayer(viewerId);
+            destroyClientPlayer(actorId);
+            if (viewer != null && actor.isValid()) viewer.showEntity(plugin, actor);
+            plugin.getLogger().warning("Phantom equipment update failed; restored ArmorStand fallback: "
                     + failure.getClass().getSimpleName());
         }
     }
