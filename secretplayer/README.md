@@ -1,3 +1,9 @@
+## Client entity cleanup reliability (1.9.8)
+- Failed client-side destroy writes are retained by viewer and can be retried without losing the synthetic entity ID.
+- Cleanup continues across every viewer/entity even when one packet send fails; successful retries are removed from the queue.
+- Pending cleanup can be discarded when the viewer disconnects, because that client's entity world is no longer retained.
+- This is transport/session reliability groundwork, not a completed player NPC implementation. The in-world actor is still an ArmorStand until a concrete player packet transport is integrated and verified in a Java client.
+
 ## Client entity lifecycle groundwork (1.9.7)
 - Added a tested per-viewer registry for synthetic client entity IDs. IDs are negative, stable for a viewer/phantom pair, unique across allocations, and not recycled after removal.
 - Viewer disconnect cleanup is isolated so one viewer's cleanup cannot affect another viewer's phantom.
