@@ -102,6 +102,37 @@ class PhantomClientEntitySessionServiceTest {
     }
 
     @Test
+    void failedSpawnAttemptsBestEffortDestroy() {
+        RecordingTransport transport = new RecordingTransport();
+        transport.failSpawn = true;
+        transport.failDestroy = true;
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+
+        IllegalStateException failure = assertThrows(IllegalStateException.class,
+                () -> service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3)));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(2, transport.events.size());
+        assertEquals("destroy:" + VIEWER_A + ":-1", transport.events.get(1));
+        assertEquals(1, failure.getSuppressed().length);
+    }
+
+    @Test
+    void destroyViewerAttemptsEveryEntityWhenOneDestroyFails() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        UUID secondPhantom = UUID.fromString("00000000-0000-0000-0000-000000000004");
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        service.spawn(VIEWER_A, secondPhantom, pose(4, 5, 6));
+        transport.failDestroy = true;
+
+        assertThrows(IllegalStateException.class, () -> service.destroyViewer(VIEWER_A));
+        assertEquals(0, service.trackedCount(VIEWER_A));
+        assertEquals(4, transport.events.size());
+        assertTrue(transport.events.get(2).startsWith("destroy:"));
+        assertTrue(transport.events.get(3).startsWith("destroy:"));
+    }
+
+    @Test
     void repeatedDestroyIsIdempotent() {
         RecordingTransport transport = new RecordingTransport();
         PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
@@ -132,7 +163,7 @@ class PhantomClientEntitySessionServiceTest {
     private static final class RecordingTransport implements PhantomClientEntitySessionService.Transport {
         private final List<String> events = new ArrayList<>();
         private boolean failSpawn;
-        private boolean failUpdate;
+        private boolean failUpdate;\n        private boolean failDestroy;
 
         @Override
         public void spawn(PhantomClientEntityStateRegistry.Spawn spawn) {
@@ -148,7 +179,7 @@ class PhantomClientEntitySessionServiceTest {
 
         @Override
         public void destroy(UUID viewerId, int entityId) {
-            events.add("destroy:" + viewerId + ":" + entityId);
+            events.add("destroy:" + viewerId + ":" + entityId);\n            if (failDestroy) throw new IllegalStateException("destroy failed");
         }
     }
 }
