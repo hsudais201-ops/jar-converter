@@ -163,7 +163,8 @@ class PhantomClientEntitySessionServiceTest {
     private static final class RecordingTransport implements PhantomClientEntitySessionService.Transport {
         private final List<String> events = new ArrayList<>();
         private boolean failSpawn;
-        private boolean failUpdate;\n        private boolean failDestroy;
+        private boolean failUpdate;
+        private boolean failDestroy;
 
         @Override
         public void spawn(PhantomClientEntityStateRegistry.Spawn spawn) {
@@ -179,7 +180,8 @@ class PhantomClientEntitySessionServiceTest {
 
         @Override
         public void destroy(UUID viewerId, int entityId) {
-            events.add("destroy:" + viewerId + ":" + entityId);\n            if (failDestroy) throw new IllegalStateException("destroy failed");
+            events.add("destroy:" + viewerId + ":" + entityId);
+            if (failDestroy) throw new IllegalStateException("destroy failed");
         }
     }
 }
