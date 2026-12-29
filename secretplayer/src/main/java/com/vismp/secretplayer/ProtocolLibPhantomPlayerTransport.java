@@ -86,8 +86,7 @@ public final class ProtocolLibPhantomPlayerTransport implements PhantomClientEnt
 
         if (update.teleport()) {
             if (!viewer.getWorld().getKey().toString().equals(update.pose().worldKey())) {
-                destroy(viewerId, entityUpdate.entityId());
-                return;
+                throw new IllegalStateException("Viewer and phantom entered different worlds; session must be recreated");
             }
             PacketContainer packet = protocol.createPacket(PacketType.Play.Server.ENTITY_TELEPORT);
             packet.getIntegers().write(0, entityUpdate.entityId());
