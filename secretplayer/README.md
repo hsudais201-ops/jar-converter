@@ -1,13 +1,18 @@
-## Client entity cleanup reliability (1.9.8)
-- Failed client-side destroy writes are retained by viewer and can be retried without losing the synthetic entity ID.
-- Cleanup continues across every viewer/entity even when one packet send fails; successful retries are removed from the queue.
-- Pending cleanup can be discarded when the viewer disconnects, because that client's entity world is no longer retained.
-- This is transport/session reliability groundwork, not a completed player NPC implementation. The in-world actor is still an ArmorStand until a concrete player packet transport is integrated and verified in a Java client.
+## Player-shaped phantom actors (1.9.9)
+- With ProtocolLib enabled, encounter actors now spawn as viewer-only fake player entities using the phantom's deterministic profile UUID. The ArmorStand remains hidden from that target only after player spawning succeeds; it remains the safe fallback on packet failure.
+- Position, body rotation, and head rotation are synchronized during encounter movement. The initial player loadout mirrors the ArmorStand's hand and armor slots, and a main-hand swing animation plays on reveal.
+- Profile removal, entity destroy retry, viewer changes, target lifecycle events, chunk unload, and plugin shutdown are wired into cleanup. Failed destroy/profile-removal packets are retried once per second for online viewers.
+- Geyser/Floodgate detection routes identified Bedrock players to the ArmorStand fallback. If Geyser is present but Floodgate cannot identify a client, the plugin conservatively uses the fallback.
+- The player-shaped transport is compile- and unit-tested, but a live Paper 1.21.4 Java-client/skin test and a real Geyser server test are still required before claiming universal client compatibility.
 
-## Client entity lifecycle groundwork (1.9.7)
+## Client entity cleanup reliability (1.9.8)
+- Failed client-side destroy writes are retained by viewer and retried without losing the synthetic entity ID.
+- Cleanup continues across every viewer/entity even when one packet send fails; successful retries are removed from the queue.
+- Pending cleanup is discarded when the viewer disconnects, because that client's entity world is no longer retained.
+
+## Client entity lifecycle foundation (1.9.7)
 - Added a tested per-viewer registry for synthetic client entity IDs. IDs are negative, stable for a viewer/phantom pair, unique across allocations, and not recycled after removal.
 - Viewer disconnect cleanup is isolated so one viewer's cleanup cannot affect another viewer's phantom.
-- Important: this is groundwork only. The live in-world actor is still an ArmorStand; client-side player spawning, skin rendering, movement/equipment synchronization, and packet cleanup are not implemented yet.
 
 ## Configuration cleanup (1.9.6)
 - Removed a duplicate root-level `tab-list` YAML section so the Tab integration settings and optional skin settings live in one unambiguous section.
@@ -19,7 +24,7 @@
 ## Player profile foundation (1.8.8)
 - Phantom identities now use a validated profile model with deterministic UUIDs derived from the case-insensitive registered name.
 - ProtocolLib Tab entries consume this shared profile, establishing a consistent identity source for future player-entity rendering.
-- This is profile metadata only: it does not yet spawn a real client-side player entity or provide player animation. The optional skin texture applies to the Tab profile; the in-world proxy remains an ArmorStand.
+- The shared profile is used by both Tab-list metadata and the optional player-shaped client entity. The optional texture and signature apply to the fake player's skin; unsupported clients receive the ArmorStand fallback.
 
 **Not everyone on the list is real.**
 
@@ -77,7 +82,7 @@ Standalone Paper plugin for the VisSMP ARG. Targets **Paper 1.21.4** and **Java 
 - When the player moves toward the phantom's last known hiding area, the phantom attempts an immediate bounded retreat instead of waiting for the player to regain direct sight.
 - While already in its preferred distance band, the phantom sometimes pauses for a short, variable interval rather than continuously adjusting position. Pause chances are lower while the player is moving; each stalk session has its own seed, and pause state is cleared when stalking stops or changes worlds.
 - Pause settings: `phantom.stalk-pause-chance-percent` defaults to 14, `phantom.moving-pause-chance-percent` defaults to 5, and `phantom.max-stalk-pause-updates` defaults to 3. Each update is 10 ticks (0.5 seconds); all values are bounded internally.
-- Proxies are named ArmorStands, not real player NPCs and have no player skin.
+- The server-side proxy remains an ArmorStand for compatibility and fallback. When ProtocolLib is available, supported Java clients see the viewer-only player-shaped representation; this is a client-side visual, not a real Bukkit Player.
 
 ## Stalking personalities and distant watching
 - Each phantom receives a stable, deterministic stalking profile derived from its registered identity. Profiles vary preferred following distance, pause tendency, and how often they stop to watch from farther away.
@@ -208,11 +213,11 @@ Without ProtocolLib, identity storage and world proxy commands can still load, b
 
 ## Build
 Run `mvn --batch-mode clean verify` from this directory.
-Output: `target/SecretPlayer-1.9.8.jar`
+Output: `target/SecretPlayer-1.9.9.jar`
 
 ## Install
 1. Install Paper 1.21.4 and ProtocolLib 5.4.0.
-2. Put `SecretPlayer-1.9.8.jar` in the server `plugins` folder.
+2. Put `SecretPlayer-1.9.9.jar` in the server `plugins` folder.
 3. Run `/fake add SleepyyHedd` as operator.
 4. Try `/sleepyyhedd stalk YourPlayerName`; turn around and look at the phantom to trigger retreat.
 
