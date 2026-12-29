@@ -42,7 +42,7 @@ public final class PhantomTabService {
         for (Player viewer : Bukkit.getOnlinePlayers()) show(viewer, name);
     }
 
-    public void show(Player viewer, String name) {
+    public boolean show(Player viewer, String name) {
         try {
             PhantomProfile phantom = PhantomProfile.forName(name);
             UUID uuid = phantom.uniqueId();
@@ -63,8 +63,10 @@ public final class PhantomTabService {
             ));
             packet.getPlayerInfoDataLists().write(0, List.of(data));
             protocol.sendServerPacket(viewer, packet);
+            return true;
         } catch (LinkageError | RuntimeException exception) {
             plugin.getLogger().log(Level.WARNING, "Could not add phantom Tab entry '" + name + "' for " + viewer.getName(), exception);
+            return false;
         }
     }
 
