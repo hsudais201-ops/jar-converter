@@ -6,6 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.Map;
+import org.bukkit.Material;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -49,6 +53,43 @@ class PhantomClientEntitySessionServiceTest {
         assertTrue(result.isPresent());
         assertEquals("update:-1", transport.events.get(1));
         assertTrue(service.update(VIEWER_B, PHANTOM, pose(2, 3, 4)).isEmpty());
+    }
+
+    @Test
+    void equipmentAndAnimationAreSentOnlyForTrackedClientPlayers() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+
+        assertTrue(service.setEquipment(VIEWER_A, PHANTOM,
+                Map.of(EquipmentSlot.HAND, new ItemStack(Material.DIAMOND_SWORD))));
+        assertTrue(service.animate(VIEWER_A, PHANTOM, 0));
+        assertFalse(service.setEquipment(VIEWER_B, PHANTOM, Map.of()));
+        assertFalse(service.animate(VIEWER_B, PHANTOM, 0));
+        assertEquals(List.of("spawn:-1", "equipment:-1:DIAMOND_SWORD", "animate:-1:0"), transport.events);
+    }
+
+    @Test
+    void equipmentIsDefensivelyCopiedBeforeTransport() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+        service.spawn(VIEWER_A, PHANTOM, pose(1, 2, 3));
+        ItemStack sword = new ItemStack(Material.DIAMOND_SWORD);
+
+        service.setEquipment(VIEWER_A, PHANTOM, Map.of(EquipmentSlot.HAND, sword));
+        sword.setType(Material.STICK);
+
+        assertEquals(Material.DIAMOND_SWORD, transport.lastEquipment.get(EquipmentSlot.HAND).getType());
+    }
+
+    @Test
+    void animationRejectsUnknownVanillaAnimationIds() {
+        RecordingTransport transport = new RecordingTransport();
+        PhantomClientEntitySessionService service = new PhantomClientEntitySessionService(transport);
+
+        assertThrows(IllegalArgumentException.class, () -> service.animate(VIEWER_A, PHANTOM, -1));
+        assertThrows(IllegalArgumentException.class, () -> service.animate(VIEWER_A, PHANTOM, 6));
+        assertTrue(transport.events.isEmpty());
     }
 
     @Test
@@ -244,6 +285,7 @@ class PhantomClientEntitySessionServiceTest {
         private boolean failSpawn;
         private boolean failUpdate;
         private boolean failDestroy;
+        private Map<EquipmentSlot, ItemStack> lastEquipment = Map.of();
 
         @Override
         public void spawn(PhantomClientEntityStateRegistry.Spawn spawn) {
@@ -261,6 +303,21 @@ class PhantomClientEntitySessionServiceTest {
         public void destroy(UUID viewerId, int entityId) {
             events.add("destroy:" + viewerId + ":" + entityId);
             if (failDestroy) throw new IllegalStateException("destroy failed");
+        }
+
+        @Override
+        public void equipment(UUID viewerId, int entityId, Map<EquipmentSlot, ItemStack> equipment) {
+            Map<EquipmentSlot, ItemStack> copy = new java.util.EnumMap<>(EquipmentSlot.class);
+            equipment.forEach((slot, item) -> copy.put(slot, item == null ? null : item.clone()));
+            lastEquipment = java.util.Collections.unmodifiableMap(copy);
+            ItemStack hand = equipment.get(EquipmentSlot.HAND);
+            events.add("equipment:" + entityId + ":" +
+                    (hand == null ? "AIR" : hand.getType().name()));
+        }
+
+        @Override
+        public void animate(UUID viewerId, int entityId, int animationId) {
+            events.add("animate:" + entityId + ":" + animationId);
         }
     }
 }
