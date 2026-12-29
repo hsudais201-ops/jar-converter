@@ -44,6 +44,7 @@ public final class PhantomActorService {
     private final Map<java.util.UUID, java.util.UUID> actorViewers = new HashMap<>();
     private final Map<java.util.UUID, BukkitTask> clientPlayerSyncTasks = new HashMap<>();
     private final Set<java.util.UUID> activeClientPlayers = new java.util.HashSet<>();
+    private final Map<java.util.UUID, java.util.UUID> clientPlayerViewers = new HashMap<>();
     private final Map<String,BukkitTask> tasks=new HashMap<>();
     private final Map<String,BukkitTask> sceneTasks=new HashMap<>();
     private final Map<String,BukkitTask> idleAnimations=new HashMap<>();
@@ -951,7 +952,7 @@ public final class PhantomActorService {
         return true;
     }
     public void stop(String phantom){stopTask(phantom);}
-    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.remove(key(phantom));if(a!=null){destroyClientPlayer(a.getUniqueId());actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
+    public void remove(String phantom){stopTask(phantom);stopIdleAnimation(key(phantom));recentPeekPositions.remove(key(phantom));recentCoverPositions.remove(key(phantom));ArmorStand a=actors.get(key(phantom));if(a!=null){destroyClientPlayer(a.getUniqueId());actors.remove(key(phantom));actorViewers.remove(a.getUniqueId());if(a.isValid())a.remove();}}
     /**
      * Removes proxies whose backing chunk is unloading. A proxy must not leave
      * a running encounter task behind while its entity is temporarily absent.
@@ -991,7 +992,7 @@ public final class PhantomActorService {
         for (java.util.UUID actorId : Set.copyOf(clientPlayerSyncTasks.keySet())) destroyClientPlayer(actorId);
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();actorViewers.clear();
         for (BukkitTask task : clientPlayerSyncTasks.values()) task.cancel();
-        clientPlayerSyncTasks.clear(); activeClientPlayers.clear();
+        clientPlayerSyncTasks.clear(); activeClientPlayers.clear(); clientPlayerViewers.clear();
     }
     private int boundedConfig(String path, int fallback, int minimum, int maximum) {
         return Math.max(minimum, Math.min(maximum, plugin.getConfig().getInt(path, fallback)));
@@ -1255,6 +1256,7 @@ public final class PhantomActorService {
             if (!activeClientPlayers.contains(actorId)) {
                 secret.clientEntitySessions().spawn(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
                 activeClientPlayers.add(actorId);
+                clientPlayerViewers.put(actorId, viewer.getUniqueId());
                 BukkitTask old = clientPlayerSyncTasks.remove(actorId);
                 if (old != null) old.cancel();
                 clientPlayerSyncTasks.put(actorId, Bukkit.getScheduler().runTaskTimer(plugin, () -> {
@@ -1289,7 +1291,7 @@ public final class PhantomActorService {
         if (task != null) task.cancel();
         if (!activeClientPlayers.remove(actorId)) return;
         if (!(plugin instanceof SecretPlayerPlugin secret) || secret.clientEntitySessions() == null) return;
-        java.util.UUID viewerId = actorViewers.get(actorId);
+        java.util.UUID viewerId = clientPlayerViewers.remove(actorId);
         java.util.UUID phantomId = phantomIdForActorId(actorId);
         if (viewerId == null || phantomId == null) return;
         try {
