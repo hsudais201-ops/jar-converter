@@ -83,14 +83,16 @@ public final class PhantomTabService {
         }
     }
 
-    public void hide(Player viewer, UUID phantomId) {
+    public boolean hide(Player viewer, UUID phantomId) {
         try {
             PacketContainer packet = protocol.createPacket(PacketType.Play.Server.PLAYER_INFO_REMOVE);
             packet.getUUIDLists().write(0, List.of(phantomId));
             protocol.sendServerPacket(viewer, packet);
+            return true;
         } catch (LinkageError | RuntimeException exception) {
             plugin.getLogger().log(Level.WARNING,
                     "Could not remove phantom Tab entry " + phantomId + " for " + viewer.getName(), exception);
+            return false;
         }
     }
 
