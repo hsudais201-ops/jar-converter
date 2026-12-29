@@ -136,6 +136,11 @@ public final class SecretPlayerPlugin extends JavaPlugin implements Listener {
     }
 
     @EventHandler
+    public void onChunkUnload(org.bukkit.event.world.ChunkUnloadEvent event) {
+        if (actors != null) actors.removeActorsInChunk(event.getChunk());
+    }
+
+    @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
         releaseViewerClientEntityMappings(event.getPlayer());
         String joinedName = event.getPlayer().getName();
