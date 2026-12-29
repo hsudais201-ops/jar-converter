@@ -1270,6 +1270,7 @@ public final class PhantomActorService {
                         secret.clientEntitySessions().update(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
                     } catch (RuntimeException | LinkageError failure) {
                         activeClientPlayers.remove(actorId);
+                        clientPlayerViewers.remove(actorId);
                         BukkitTask task = clientPlayerSyncTasks.remove(actorId);
                         if (task != null) task.cancel();
                         viewer.showEntity(plugin, actor);
