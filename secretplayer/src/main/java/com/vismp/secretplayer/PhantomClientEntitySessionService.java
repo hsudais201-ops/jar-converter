@@ -1,6 +1,9 @@
 package com.vismp.secretplayer;
 
 import java.util.HashSet;
+import java.util.EnumMap;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -153,6 +156,36 @@ public final class PhantomClientEntitySessionService {
         return pendingDestroyByViewer.getOrDefault(viewerId, Set.of()).size();
     }
 
+    public synchronized boolean setEquipment(
+            UUID viewerId, UUID phantomId, Map<EquipmentSlot, ItemStack> equipment
+    ) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        Objects.requireNonNull(equipment, "equipment");
+        OptionalInt entityId = states.entityId(viewerId, phantomId);
+        if (entityId.isEmpty()) return false;
+        Map<EquipmentSlot, ItemStack> copy = new EnumMap<>(EquipmentSlot.class);
+        equipment.forEach((slot, item) -> {
+            Objects.requireNonNull(slot, "equipment slot");
+            copy.put(slot, item == null ? null : item.clone());
+        });
+        transport.equipment(viewerId, entityId.getAsInt(), Map.copyOf(copy));
+        return true;
+    }
+
+    /** Sends one of the vanilla player animation IDs (0..5) to a tracked viewer. */
+    public synchronized boolean animate(UUID viewerId, UUID phantomId, int animationId) {
+        Objects.requireNonNull(viewerId, "viewerId");
+        Objects.requireNonNull(phantomId, "phantomId");
+        if (animationId < 0 || animationId > 5) {
+            throw new IllegalArgumentException("animationId must be between 0 and 5");
+        }
+        OptionalInt entityId = states.entityId(viewerId, phantomId);
+        if (entityId.isEmpty()) return false;
+        transport.animate(viewerId, entityId.getAsInt(), animationId);
+        return true;
+    }
+
     public synchronized int trackedCount(UUID viewerId) {
         return states.trackedCount(viewerId);
     }
@@ -199,5 +232,7 @@ public final class PhantomClientEntitySessionService {
         void spawn(PhantomClientEntityStateRegistry.Spawn spawn);
         void update(UUID viewerId, PhantomClientEntityStateRegistry.EntityUpdate update);
         void destroy(UUID viewerId, int entityId);
+        default void equipment(UUID viewerId, int entityId, Map<EquipmentSlot, ItemStack> equipment) { }
+        default void animate(UUID viewerId, int entityId, int animationId) { }
     }
 }
