@@ -990,7 +990,7 @@ public final class PhantomActorService {
         focusedEncounters.clear();sharedEncounterMemory.clear();
         stalkPauseSeeds.clear();coordinationAssignments.clear();sceneRanks.clear();sceneTargets.clearAll();encounterAbandonUpdates.clear();discoveryCounts.clear();recentPeekPositions.clear();coverDestinations.clear();recentCoverPositions.clear();compromisedCoverPositions.clear();orbitAngleOffsets.clear();stalkTargets.clearAll();activeTargets.clearAll();
         for(BukkitTask animation:idleAnimations.values())animation.cancel();idleAnimations.clear();
-        for (java.util.UUID actorId : Set.copyOf(clientPlayerSyncTasks.keySet())) destroyClientPlayer(actorId);
+        for (java.util.UUID actorId : Set.copyOf(activeClientPlayers)) destroyClientPlayer(actorId);
         for(ArmorStand a:actors.values())if(a.isValid())a.remove();actors.clear();actorViewers.clear();
         for (BukkitTask task : clientPlayerSyncTasks.values()) task.cancel();
         clientPlayerSyncTasks.clear(); activeClientPlayers.clear(); clientPlayerViewers.clear();
@@ -1278,7 +1278,10 @@ public final class PhantomActorService {
                         return;
                     }
                     try {
-                        secret.clientEntitySessions().update(viewer.getUniqueId(), phantomId, clientPose(actor.getLocation()));
+                        if (secret.clientEntitySessions().update(viewer.getUniqueId(), phantomId,
+                                clientPose(actor.getLocation())).isEmpty()) {
+                            throw new IllegalStateException("Client phantom session disappeared during movement");
+                        }
                     } catch (RuntimeException | LinkageError failure) {
                         activeClientPlayers.remove(actorId);
                         clientPlayerViewers.remove(actorId);
@@ -1292,6 +1295,7 @@ public final class PhantomActorService {
             }
             return true;
         } catch (RuntimeException | LinkageError failure) {
+            destroyClientPlayer(actorId);
             plugin.getLogger().warning("Player-shaped phantom spawn failed; using ArmorStand fallback: "
                     + failure.getClass().getSimpleName());
             return false;
