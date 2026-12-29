@@ -169,7 +169,7 @@ public final class PhantomClientEntitySessionService {
             Objects.requireNonNull(slot, "equipment slot");
             copy.put(slot, item == null ? null : item.clone());
         });
-        transport.equipment(viewerId, entityId.getAsInt(), Map.copyOf(copy));
+        transport.equipment(viewerId, entityId.getAsInt(), java.util.Collections.unmodifiableMap(copy));
         return true;
     }
 
