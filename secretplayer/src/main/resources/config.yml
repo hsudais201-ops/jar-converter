@@ -1,0 +1,94 @@
+# SecretPlayer — Not everyone on the list is real.
+# Phantom identities persist across restarts; world proxies are temporary and cleaned up on shutdown.
+phantom:
+  # Armor-stand proxy appearance. Use matching Bukkit armor material names or AIR.
+  appearance:
+    helmet: LEATHER_HELMET
+    chestplate: LEATHER_CHESTPLATE
+    leggings: LEATHER_LEGGINGS
+    boots: LEATHER_BOOTS
+    # Optional item in the right hand; AIR leaves it empty.
+    main-hand: AIR
+    # Subtle head and arm movement, updated every 5 ticks.
+    idle-animation: true
+  # Consecutive 10-tick look-away samples required before a watched stalker reappears.
+  look-away-reveal-updates: 2
+  # Proactively retreat when a nearby target is moving toward the stalker.
+  proactive-retreat-distance-blocks: 6
+  # Chance per 10-tick sample to pause while already inside the preferred stalking distance band.
+  stalk-pause-chance-percent: 14
+  # Lower pause chance while the target is moving.
+  moving-pause-chance-percent: 5
+  # Maximum pause duration in 10-tick samples (1 sample = 0.5 seconds).
+  max-stalk-pause-updates: 3
+  # Distance-band watching uses a stable personality per phantom (4–8 blocks from target).
+  distant-watch-enabled: true
+  # After this many separate direct discoveries, the phantom abandons the encounter.
+  encounter-abandonment-enabled: true
+  abandon-after-discoveries: 3
+  # Delay before a concealed alternate hiding position is selected (seconds).
+  abandon-min-seconds: 8
+  abandon-max-seconds: 16
+scenes:
+  # Temporary plugin-owned clue signs are removed after this many seconds (30–3600).
+  sign-lifetime-seconds: 300
+  # Short screen blackout pulse used by the blackout scene (1–40 ticks; default 12).
+  blindness-pulse-ticks: 12
+  # Add up to 24 custom scenes; each has at most 16 steps.
+  # Supported actions: APPROACH_TARGET, KNOCK, WHISPER, FOOTSTEP, GLASS_TAP, DOOR_CREAK, BLINDNESS_PULSE, WAIT, LEAVE_SIGN, SHOW_TITLE, SHOW_ACTION_BAR, PARTICLE_BURST, AMBIENT_SOUND, VANISH.
+  # Every scene must end with VANISH. Delays are ticks (20 ticks = 1 second).
+  custom:
+    distant_call:
+      steps:
+        - action: APPROACH_TARGET
+        - action: WAIT
+          delay-ticks: 40
+        - action: WHISPER
+        - action: WAIT
+          delay-ticks: 20
+        - action: VANISH
+phantoms:
+  max: 10
+  names: []
+  ever-joined: []
+autopilot:
+  enabled: false
+  max: 3
+  # Automatic events never target players with secretplayer.autopilot-opt-out when this is true.
+  respect-opt-out-permission: true
+  # Exact world names excluded from automatic horror events.
+  disabled-worlds: []
+  # Automatic scenes are opt-in. Times are seconds.
+  min-interval-seconds: 600
+  max-interval-seconds: 1200
+  player-cooldown-seconds: 900
+  # Recent player actions used to tailor scene choice.
+  activity-memory-seconds: 180
+  movement-sample-seconds: 5
+  # Number of previous scenes avoided for each player (0 disables repeat avoidance).
+  recent-scene-history: 2
+  # Nearby player radius used to classify an encounter as alone or grouped.
+  isolation-radius-blocks: 24
+  # A player count at or above this value means the target is grouped.
+  grouped-player-threshold: 1
+  # Prefer an isolated eligible target; fall back to all eligible players if none are alone.
+  prefer-isolated-targets: true
+  # Vertical distance below the local surface that counts as underground.
+  underground-depth-blocks: 8
+  # Weather and time awareness use the target world's current state; no world changes are made.
+  world-conditions-aware: true
+  gaze-awareness-radius-blocks: 12
+  # Chance to choose one validated custom scene instead of the context-matched built-in (0–50).
+  custom-scene-chance-percent: 15
+  familiarity-decay-minutes: 10
+
+# Fake player-info entries are optional and require ProtocolLib.
+tab-list:
+  enabled: true
+  # Text prepended to phantom names in the Tab list.
+  display-name-prefix: ""
+  # Optional signed Minecraft skin property; leave both values empty for default skin.
+  # The texture value is Base64-encoded profile texture JSON.
+  skin:
+    texture-value: ""
+    signature: ""

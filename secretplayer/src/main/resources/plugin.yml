@@ -1,0 +1,25 @@
+name: SecretPlayer
+version: 1.9.9
+main: com.vismp.secretplayer.SecretPlayerPlugin
+api-version: '1.21.4'
+authors: [Flame Labs]
+description: "Not everyone on the list is real."
+softdepend: [ProtocolLib, Geyser-Spigot, floodgate]
+commands:
+  fake:
+    description: Manage SecretPlayer phantom identities.
+    usage: /fake <add|remove|list|auto|scenes>
+    permission: secretplayer.admin
+  calm:
+    description: Stop phantom stalking directed at you.
+    usage: /calm
+permissions:
+  secretplayer.admin:
+    description: Manage SecretPlayer phantoms.
+    default: op
+  secretplayer.autopilot-opt-out:
+    description: Exclude yourself from automatic SecretPlayer horror events.
+    default: false
+  secretplayer.scene-effects-opt-out:
+    description: Disable SecretPlayer scene sounds, visual cues, titles, and short screen effects for yourself.
+    default: false
