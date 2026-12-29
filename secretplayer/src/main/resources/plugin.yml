@@ -4,7 +4,7 @@ main: com.vismp.secretplayer.SecretPlayerPlugin
 api-version: '1.21.4'
 authors: [Flame Labs]
 description: "Not everyone on the list is real."
-softdepend: [ProtocolLib]
+softdepend: [ProtocolLib, Geyser-Spigot, floodgate]
 commands:
   fake:
     description: Manage SecretPlayer phantom identities.
