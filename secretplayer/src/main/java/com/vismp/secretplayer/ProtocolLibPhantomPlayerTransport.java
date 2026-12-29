@@ -3,9 +3,16 @@ package com.vismp.secretplayer;
 import com.comphenix.protocol.PacketType;
 import com.comphenix.protocol.ProtocolManager;
 import com.comphenix.protocol.events.PacketContainer;
+import com.comphenix.protocol.wrappers.EnumWrappers;
+import com.comphenix.protocol.wrappers.Pair;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.Material;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -53,7 +60,9 @@ public final class ProtocolLibPhantomPlayerTransport implements PhantomClientEnt
         }
 
         // The profile must be known to the client before the named-player spawn.
-        tabService.show(viewer, profileName);
+        if (!tabService.show(viewer, profileName)) {
+            throw new IllegalStateException("Could not install phantom player profile before entity spawn");
+        }
         PacketContainer packet = protocol.createPacket(PacketType.Play.Server.NAMED_ENTITY_SPAWN);
         packet.getIntegers().write(0, spawn.entityId());
         packet.getUUIDs().write(0, spawn.phantomId());
@@ -112,6 +121,46 @@ public final class ProtocolLibPhantomPlayerTransport implements PhantomClientEnt
             head.getBytes().write(0, update.headYaw());
             protocol.sendServerPacket(viewer, head);
         }
+    }
+
+    @Override
+    public synchronized void equipment(UUID viewerId, int entityId, Map<EquipmentSlot, ItemStack> equipment) {
+        Player viewer = requireViewer(viewerId);
+        List<Pair<EnumWrappers.ItemSlot, ItemStack>> slots = new ArrayList<>(6);
+        addEquipment(slots, equipment, EquipmentSlot.HAND, EnumWrappers.ItemSlot.MAINHAND);
+        addEquipment(slots, equipment, EquipmentSlot.OFF_HAND, EnumWrappers.ItemSlot.OFFHAND);
+        addEquipment(slots, equipment, EquipmentSlot.FEET, EnumWrappers.ItemSlot.FEET);
+        addEquipment(slots, equipment, EquipmentSlot.LEGS, EnumWrappers.ItemSlot.LEGS);
+        addEquipment(slots, equipment, EquipmentSlot.CHEST, EnumWrappers.ItemSlot.CHEST);
+        addEquipment(slots, equipment, EquipmentSlot.HEAD, EnumWrappers.ItemSlot.HEAD);
+
+        PacketContainer packet = protocol.createPacket(PacketType.Play.Server.ENTITY_EQUIPMENT);
+        packet.getIntegers().write(0, entityId);
+        packet.getSlotStackPairLists().write(0, slots);
+        protocol.sendServerPacket(viewer, packet);
+    }
+
+    private static void addEquipment(
+            List<Pair<EnumWrappers.ItemSlot, ItemStack>> target,
+            Map<EquipmentSlot, ItemStack> source,
+            EquipmentSlot bukkitSlot,
+            EnumWrappers.ItemSlot packetSlot
+    ) {
+        ItemStack item = source.get(bukkitSlot);
+        target.add(new Pair<>(packetSlot,
+                item == null || item.getType().isAir() ? new ItemStack(Material.AIR) : item.clone()));
+    }
+
+    @Override
+    public synchronized void animate(UUID viewerId, int entityId, int animationId) {
+        Player viewer = requireViewer(viewerId);
+        if (animationId < 0 || animationId > 5) {
+            throw new IllegalArgumentException("animationId must be between 0 and 5");
+        }
+        PacketContainer packet = protocol.createPacket(PacketType.Play.Server.ANIMATION);
+        packet.getIntegers().write(0, entityId);
+        packet.getBytes().write(0, (byte) animationId);
+        protocol.sendServerPacket(viewer, packet);
     }
 
     @Override
